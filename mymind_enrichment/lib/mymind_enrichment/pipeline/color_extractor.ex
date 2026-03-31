@@ -34,7 +34,9 @@ defmodule MymindEnrichment.Pipeline.ColorExtractor do
         end)
 
       total = Enum.sum(Enum.map(palette, & &1.weight))
-      palette = Enum.map(palette, fn c -> %{c | weight: Float.round(c.weight / max(total, 1), 3)} end)
+
+      palette =
+        Enum.map(palette, fn c -> %{c | weight: Float.round(c.weight / max(total, 1), 3)} end)
 
       category = categorize_palette(palette)
 
@@ -52,6 +54,7 @@ defmodule MymindEnrichment.Pipeline.ColorExtractor do
 
       {:ok, %{palette: palette, category: category}} ->
         palette_json = Jason.encode!(palette)
+
         sql = """
         UPDATE cards
         SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object(
@@ -60,6 +63,7 @@ defmodule MymindEnrichment.Pipeline.ColorExtractor do
         )
         WHERE id = $1
         """
+
         MymindEnrichment.Repo.query(sql, [card_id, palette_json, category])
         {:ok, %{palette: palette, category: category}}
 
@@ -72,10 +76,11 @@ defmodule MymindEnrichment.Pipeline.ColorExtractor do
   # --- Image fetching ---
 
   defp fetch_and_decode_image(url) do
-    request = Finch.build(:get, url, [
-      {"User-Agent", "Mozilla/5.0 (compatible; MymindBot/1.0)"},
-      {"Accept", "image/*"}
-    ])
+    request =
+      Finch.build(:get, url, [
+        {"User-Agent", "Mozilla/5.0 (compatible; MymindBot/1.0)"},
+        {"Accept", "image/*"}
+      ])
 
     case Finch.request(request, MymindEnrichment.Finch, receive_timeout: @timeout_ms) do
       {:ok, %Finch.Response{status: status, body: body}} when status in 200..299 ->
@@ -150,6 +155,7 @@ defmodule MymindEnrichment.Pipeline.ColorExtractor do
           center
         else
           n = length(cluster)
+
           [
             div(Enum.sum(Enum.map(cluster, fn [r, _, _] -> r end)), n),
             div(Enum.sum(Enum.map(cluster, fn [_, g, _] -> g end)), n),
@@ -245,19 +251,14 @@ defmodule MymindEnrichment.Pipeline.ColorExtractor do
     cond do
       # Monochrome: low saturation across all dominant colors
       avg_sat < 0.15 -> "monochrome"
-
       # Vibrant: high saturation
       avg_sat > 0.6 -> "vibrant"
-
       # Warm: dominant hues in red/orange/yellow range (0-60 or 300-360)
       Enum.all?(hues, fn h -> h < 60 or h > 300 end) -> "warm"
-
       # Cool: dominant hues in blue/green range (150-270)
       Enum.all?(hues, fn h -> h > 150 and h < 270 end) -> "cool"
-
       # Muted: moderate saturation, mid lightness
       avg_sat < 0.4 and avg_light > 0.3 and avg_light < 0.7 -> "muted"
-
       # Default
       true -> "mixed"
     end

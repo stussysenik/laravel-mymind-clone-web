@@ -24,11 +24,13 @@ defmodule MymindEnrichment.Repo do
   def query_maps(sql, params \\ []) do
     case query(sql, params) do
       {:ok, %Postgrex.Result{columns: columns, rows: rows}} ->
-        maps = Enum.map(rows, fn row ->
-          columns
-          |> Enum.zip(row)
-          |> Map.new()
-        end)
+        maps =
+          Enum.map(rows, fn row ->
+            columns
+            |> Enum.zip(row)
+            |> Map.new()
+          end)
+
         {:ok, maps}
 
       {:error, _} = error ->

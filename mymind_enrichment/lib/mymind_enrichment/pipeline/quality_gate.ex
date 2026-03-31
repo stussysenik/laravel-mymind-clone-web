@@ -11,46 +11,189 @@ defmodule MymindEnrichment.Pipeline.QualityGate do
   alias MymindEnrichment.Pipeline.Classifier.Classification
 
   @blocked_tags MapSet.new([
-    "website", "link", "saved", "explore", "social", "page", "content",
-    "post", "share", "online", "web", "internet", "digital", "media",
-    "news", "update", "info", "information", "resource", "tool",
-    "twitter", "instagram", "reddit", "youtube", "github", "medium",
-    "substack", "linkedin", "facebook", "tiktok", "pinterest",
-    "mastodon", "bluesky", "threads", "x"
-  ])
+                  "website",
+                  "link",
+                  "saved",
+                  "explore",
+                  "social",
+                  "page",
+                  "content",
+                  "post",
+                  "share",
+                  "online",
+                  "web",
+                  "internet",
+                  "digital",
+                  "media",
+                  "news",
+                  "update",
+                  "info",
+                  "information",
+                  "resource",
+                  "tool",
+                  "twitter",
+                  "instagram",
+                  "reddit",
+                  "youtube",
+                  "github",
+                  "medium",
+                  "substack",
+                  "linkedin",
+                  "facebook",
+                  "tiktok",
+                  "pinterest",
+                  "mastodon",
+                  "bluesky",
+                  "threads",
+                  "x"
+                ])
 
   # Common English stopwords that should never be tags
   @stopwords MapSet.new([
-    "the", "and", "for", "are", "but", "not", "you", "all", "can", "had",
-    "her", "was", "one", "our", "out", "has", "have", "been", "from",
-    "that", "this", "with", "they", "will", "each", "make", "like",
-    "just", "over", "such", "take", "than", "them", "very", "some",
-    "could", "would", "about", "which", "come", "more", "also", "back",
-    "after", "into", "most", "only", "other", "then", "what", "when",
-    "your", "best", "know", "want", "here", "much", "every", "good",
-    "well", "items", "rules", "voice", "head", "been", "contact",
-    "slideshow", "twin", "company", "offices", "bottled", "finally",
-    "gallery", "cant"
-  ])
+               "the",
+               "and",
+               "for",
+               "are",
+               "but",
+               "not",
+               "you",
+               "all",
+               "can",
+               "had",
+               "her",
+               "was",
+               "one",
+               "our",
+               "out",
+               "has",
+               "have",
+               "been",
+               "from",
+               "that",
+               "this",
+               "with",
+               "they",
+               "will",
+               "each",
+               "make",
+               "like",
+               "just",
+               "over",
+               "such",
+               "take",
+               "than",
+               "them",
+               "very",
+               "some",
+               "could",
+               "would",
+               "about",
+               "which",
+               "come",
+               "more",
+               "also",
+               "back",
+               "after",
+               "into",
+               "most",
+               "only",
+               "other",
+               "then",
+               "what",
+               "when",
+               "your",
+               "best",
+               "know",
+               "want",
+               "here",
+               "much",
+               "every",
+               "good",
+               "well",
+               "items",
+               "rules",
+               "voice",
+               "head",
+               "been",
+               "contact",
+               "slideshow",
+               "twin",
+               "company",
+               "offices",
+               "bottled",
+               "finally",
+               "gallery",
+               "cant"
+             ])
 
   @aesthetic_vocabulary MapSet.new([
-    # Tone
-    "dark-mode", "light-mode", "high-contrast", "muted", "monochrome", "neon", "pastel", "saturated",
-    # Texture
-    "film-grain", "glossy", "matte", "textured", "flat", "3d", "hand-drawn", "pixel-art",
-    # Layout
-    "grid-layout", "whitespace-heavy", "dense", "full-bleed", "card-based", "asymmetric", "single-column", "split-screen",
-    # Typography
-    "serif", "sans-serif", "monospace", "display-type", "hand-lettered", "brutalist-type",
-    # Photo style
-    "portrait", "aerial", "macro", "street-photo", "studio-lit", "natural-light", "bokeh", "long-exposure",
-    # Design era
-    "brutalist", "retro", "y2k", "swiss", "art-deco", "vaporwave", "skeuomorphic",
-    # Mood
-    "cozy", "clinical", "editorial", "playful", "corporate", "indie", "luxe", "raw",
-    # Motion
-    "animated", "interactive", "parallax", "scroll-driven", "static"
-  ])
+                          # Tone
+                          "dark-mode",
+                          "light-mode",
+                          "high-contrast",
+                          "muted",
+                          "monochrome",
+                          "neon",
+                          "pastel",
+                          "saturated",
+                          # Texture
+                          "film-grain",
+                          "glossy",
+                          "matte",
+                          "textured",
+                          "flat",
+                          "3d",
+                          "hand-drawn",
+                          "pixel-art",
+                          # Layout
+                          "grid-layout",
+                          "whitespace-heavy",
+                          "dense",
+                          "full-bleed",
+                          "card-based",
+                          "asymmetric",
+                          "single-column",
+                          "split-screen",
+                          # Typography
+                          "serif",
+                          "sans-serif",
+                          "monospace",
+                          "display-type",
+                          "hand-lettered",
+                          "brutalist-type",
+                          # Photo style
+                          "portrait",
+                          "aerial",
+                          "macro",
+                          "street-photo",
+                          "studio-lit",
+                          "natural-light",
+                          "bokeh",
+                          "long-exposure",
+                          # Design era
+                          "brutalist",
+                          "retro",
+                          "y2k",
+                          "swiss",
+                          "art-deco",
+                          "vaporwave",
+                          "skeuomorphic",
+                          # Mood
+                          "cozy",
+                          "clinical",
+                          "editorial",
+                          "playful",
+                          "corporate",
+                          "indie",
+                          "luxe",
+                          "raw",
+                          # Motion
+                          "animated",
+                          "interactive",
+                          "parallax",
+                          "scroll-driven",
+                          "static"
+                        ])
 
   @default_aesthetic %{
     "article" => "editorial",
@@ -97,13 +240,18 @@ defmodule MymindEnrichment.Pipeline.QualityGate do
     tags = classification.tags
 
     # Step 1: Remove blocked tags and stopwords
-    cleaned = Enum.reject(tags, fn t ->
-      lower = String.downcase(t)
-      MapSet.member?(@blocked_tags, lower) or MapSet.member?(@stopwords, lower)
-    end)
+    cleaned =
+      Enum.reject(tags, fn t ->
+        lower = String.downcase(t)
+        MapSet.member?(@blocked_tags, lower) or MapSet.member?(@stopwords, lower)
+      end)
 
     if cleaned == [] do
-      id_str = if is_binary(card_id) and byte_size(card_id) == 16, do: Base.encode16(card_id, case: :lower), else: "#{card_id}"
+      id_str =
+        if is_binary(card_id) and byte_size(card_id) == 16,
+          do: Base.encode16(card_id, case: :lower),
+          else: "#{card_id}"
+
       Logger.warning("[QualityGate] Card #{id_str}: ALL tags were blocked: #{inspect(tags)}")
       {:error, "All tags are generic/blocked"}
     else
@@ -116,9 +264,14 @@ defmodule MymindEnrichment.Pipeline.QualityGate do
       # Step 4: Cap at 5, keeping aesthetic
       final = cap_tags(with_aesthetic, 5)
 
-      id_str = if is_binary(card_id) and byte_size(card_id) == 16, do: Base.encode16(card_id, case: :lower), else: "#{card_id}"
+      id_str =
+        if is_binary(card_id) and byte_size(card_id) == 16,
+          do: Base.encode16(card_id, case: :lower),
+          else: "#{card_id}"
+
       removed = max(0, length(tags) - length(final))
       added = max(0, length(final) - length(cleaned))
+
       Logger.info(
         "[QualityGate] Card #{id_str}: #{inspect(final)} " <>
           "(#{removed} removed, #{added} added, #{length(final)} final)"
@@ -138,8 +291,12 @@ defmodule MymindEnrichment.Pipeline.QualityGate do
       matching = Enum.filter(acc, &(&1 in group))
 
       case matching do
-        [] -> acc
-        [_single] -> acc
+        [] ->
+          acc
+
+        [_single] ->
+          acc
+
         multiples ->
           # Keep the longest (most specific) tag
           keeper = Enum.max_by(multiples, &String.length/1)

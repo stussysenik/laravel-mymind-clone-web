@@ -42,7 +42,8 @@ defmodule MymindEnrichment.Pipeline.Embedder do
     unless api_key do
       {:error, "GOOGLE_API_KEY not set"}
     else
-      url = "https://generativelanguage.googleapis.com/v1beta/models/#{model}:embedContent?key=#{api_key}"
+      url =
+        "https://generativelanguage.googleapis.com/v1beta/models/#{model}:embedContent?key=#{api_key}"
 
       body =
         %{

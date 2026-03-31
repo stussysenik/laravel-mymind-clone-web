@@ -55,10 +55,13 @@ defmodule MymindEnrichment.Pipeline.Classifier do
 
     {result, source} =
       case result do
-        {:ok, _} -> {result, "kimi"}
+        {:ok, _} ->
+          {result, "kimi"}
+
         {:error, kimi_reason} ->
           Logger.warning("[Classifier] Kimi K2.5 failed: #{kimi_reason}, trying GLM")
           glm_result = try_glm(system_prompt, user_message, image_url)
+
           case glm_result do
             {:ok, _} -> {glm_result, "glm"}
             _ -> {glm_result, "fallback"}
@@ -102,7 +105,9 @@ defmodule MymindEnrichment.Pipeline.Classifier do
     # Try vision first if image available, then text-only. No retry — go to fallback.
     if image_url && image_url != "" && !bad_image_host?(image_url) do
       case try_glm_vision(system_prompt, user_message, image_url) do
-        {:ok, _} = ok -> ok
+        {:ok, _} = ok ->
+          ok
+
         {:error, reason} ->
           Logger.warning("[Classifier] GLM vision failed: #{reason}, trying text-only")
           try_glm_text(system_prompt, user_message)
@@ -114,10 +119,12 @@ defmodule MymindEnrichment.Pipeline.Classifier do
 
   # Skip GLM vision for hosts that always return error 1210
   defp bad_image_host?(url) do
-    host = case URI.parse(url) do
-      %URI{host: h} when is_binary(h) -> String.downcase(h)
-      _ -> ""
-    end
+    host =
+      case URI.parse(url) do
+        %URI{host: h} when is_binary(h) -> String.downcase(h)
+        _ -> ""
+      end
+
     String.contains?(host, ["pbs.twimg.com", "video.twimg.com", "ton.twitter.com"])
   end
 
@@ -134,7 +141,9 @@ defmodule MymindEnrichment.Pipeline.Classifier do
       ]
 
       call_glm(
-        api_base, api_key, @glm_vision_model,
+        api_base,
+        api_key,
+        @glm_vision_model,
         [
           %{role: "system", content: system_prompt},
           %{role: "user", content: user_content}
@@ -152,7 +161,9 @@ defmodule MymindEnrichment.Pipeline.Classifier do
       {:error, "ZHIPU_API_KEY not set"}
     else
       call_glm(
-        api_base, api_key, @glm_text_model,
+        api_base,
+        api_key,
+        @glm_text_model,
         [
           %{role: "system", content: system_prompt},
           %{role: "user", content: user_message}
@@ -178,10 +189,15 @@ defmodule MymindEnrichment.Pipeline.Classifier do
       |> Jason.encode!()
 
     request =
-      Finch.build(:post, url, [
-        {"Content-Type", "application/json"},
-        {"Authorization", "Bearer #{api_key}"}
-      ], body)
+      Finch.build(
+        :post,
+        url,
+        [
+          {"Content-Type", "application/json"},
+          {"Authorization", "Bearer #{api_key}"}
+        ],
+        body
+      )
 
     case Finch.request(request, MymindEnrichment.Finch, receive_timeout: timeout_ms) do
       {:ok, %Finch.Response{status: 200, body: resp_body}} ->
@@ -213,10 +229,15 @@ defmodule MymindEnrichment.Pipeline.Classifier do
       |> Jason.encode!()
 
     request =
-      Finch.build(:post, url, [
-        {"Content-Type", "application/json"},
-        {"Authorization", "Bearer #{api_key}"}
-      ], body)
+      Finch.build(
+        :post,
+        url,
+        [
+          {"Content-Type", "application/json"},
+          {"Authorization", "Bearer #{api_key}"}
+        ],
+        body
+      )
 
     case Finch.request(request, MymindEnrichment.Finch, receive_timeout: timeout_ms) do
       {:ok, %Finch.Response{status: 200, body: resp_body}} ->
@@ -238,7 +259,8 @@ defmodule MymindEnrichment.Pipeline.Classifier do
   # Parse OpenAI-compatible response (NIM/Kimi — returns JSON in content)
   defp parse_openai_response(body) do
     case Jason.decode(body) do
-      {:ok, %{"choices" => [%{"message" => %{"content" => content}} | _]}} when is_binary(content) ->
+      {:ok, %{"choices" => [%{"message" => %{"content" => content}} | _]}}
+      when is_binary(content) ->
         parse_json_from_content(content)
 
       {:ok, %{"choices" => [%{"message" => message} | _]}} ->
@@ -280,7 +302,9 @@ defmodule MymindEnrichment.Pipeline.Classifier do
     # Extract JSON from content (may be fenced or raw)
     json_str =
       case Regex.run(~r/```(?:json)?\s*([\s\S]*?)```/, content) do
-        [_, captured] -> captured
+        [_, captured] ->
+          captured
+
         nil ->
           case Regex.run(~r/(\{[\s\S]*\})/, content) do
             [_, captured] -> captured
@@ -335,9 +359,13 @@ defmodule MymindEnrichment.Pipeline.Classifier do
       end
 
     {platform, guideline} =
-      Enum.find_value(@platform_guidelines, {"General", "Focus: core subject, key entities."}, fn {key, guide} ->
-        if String.contains?(host, key), do: {String.capitalize(key), guide}
-      end)
+      Enum.find_value(
+        @platform_guidelines,
+        {"General", "Focus: core subject, key entities."},
+        fn {key, guide} ->
+          if String.contains?(host, key), do: {String.capitalize(key), guide}
+        end
+      )
 
     {platform, guideline}
   end
@@ -411,7 +439,17 @@ defmodule MymindEnrichment.Pipeline.Classifier do
           properties: %{
             type: %{
               type: "string",
-              enum: ["article", "image", "note", "product", "book", "video", "audio", "social", "movie"],
+              enum: [
+                "article",
+                "image",
+                "note",
+                "product",
+                "book",
+                "video",
+                "audio",
+                "social",
+                "movie"
+              ],
               description: "The primary content type."
             },
             title: %{
@@ -487,7 +525,9 @@ defmodule MymindEnrichment.Pipeline.Classifier do
       case URI.parse(url || "") do
         %URI{host: host} when is_binary(host) ->
           host |> String.replace(~r/^www\./, "") |> String.split(".") |> hd()
-        _ -> nil
+
+        _ ->
+          nil
       end
 
     platform_tag =

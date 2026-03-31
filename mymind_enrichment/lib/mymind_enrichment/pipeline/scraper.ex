@@ -60,39 +60,46 @@ defmodule MymindEnrichment.Pipeline.Scraper do
     parts = []
 
     # og:title
-    parts = case Regex.run(~r/<meta[^>]+property="og:title"[^>]+content="([^"]*)"/, html) do
-      [_, val] -> ["Title: #{val}" | parts]
-      _ -> parts
-    end
+    parts =
+      case Regex.run(~r/<meta[^>]+property="og:title"[^>]+content="([^"]*)"/, html) do
+        [_, val] -> ["Title: #{val}" | parts]
+        _ -> parts
+      end
 
     # og:description
-    parts = case Regex.run(~r/<meta[^>]+property="og:description"[^>]+content="([^"]*)"/, html) do
-      [_, val] -> ["Description: #{val}" | parts]
-      _ ->
-        # Try name="description" as fallback
-        case Regex.run(~r/<meta[^>]+name="description"[^>]+content="([^"]*)"/, html) do
-          [_, val] -> ["Description: #{val}" | parts]
-          _ -> parts
-        end
-    end
+    parts =
+      case Regex.run(~r/<meta[^>]+property="og:description"[^>]+content="([^"]*)"/, html) do
+        [_, val] ->
+          ["Description: #{val}" | parts]
+
+        _ ->
+          # Try name="description" as fallback
+          case Regex.run(~r/<meta[^>]+name="description"[^>]+content="([^"]*)"/, html) do
+            [_, val] -> ["Description: #{val}" | parts]
+            _ -> parts
+          end
+      end
 
     # og:site_name
-    parts = case Regex.run(~r/<meta[^>]+property="og:site_name"[^>]+content="([^"]*)"/, html) do
-      [_, val] -> ["Site: #{val}" | parts]
-      _ -> parts
-    end
+    parts =
+      case Regex.run(~r/<meta[^>]+property="og:site_name"[^>]+content="([^"]*)"/, html) do
+        [_, val] -> ["Site: #{val}" | parts]
+        _ -> parts
+      end
 
     # Twitter card description
-    parts = case Regex.run(~r/<meta[^>]+name="twitter:description"[^>]+content="([^"]*)"/, html) do
-      [_, val] when val != "" -> ["Tweet: #{val}" | parts]
-      _ -> parts
-    end
+    parts =
+      case Regex.run(~r/<meta[^>]+name="twitter:description"[^>]+content="([^"]*)"/, html) do
+        [_, val] when val != "" -> ["Tweet: #{val}" | parts]
+        _ -> parts
+      end
 
     # HTML title tag
-    parts = case Regex.run(~r/<title[^>]*>([^<]+)<\/title>/i, html) do
-      [_, val] -> ["Page title: #{String.trim(val)}" | parts]
-      _ -> parts
-    end
+    parts =
+      case Regex.run(~r/<title[^>]*>([^<]+)<\/title>/i, html) do
+        [_, val] -> ["Page title: #{String.trim(val)}" | parts]
+        _ -> parts
+      end
 
     parts
     |> Enum.reverse()

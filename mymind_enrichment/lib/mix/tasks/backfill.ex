@@ -19,7 +19,9 @@ defmodule Mix.Tasks.Backfill do
 
   @impl Mix.Task
   def run(args) do
-    {opts, _, _} = OptionParser.parse(args, strict: [limit: :integer, dry_run: :boolean, fix_bad: :boolean])
+    {opts, _, _} =
+      OptionParser.parse(args, strict: [limit: :integer, dry_run: :boolean, fix_bad: :boolean])
+
     limit = Keyword.get(opts, :limit, 100)
     dry_run = Keyword.get(opts, :dry_run, false)
     fix_bad = Keyword.get(opts, :fix_bad, false)
@@ -27,45 +29,48 @@ defmodule Mix.Tasks.Backfill do
     # Start the application (boots Repo, Finch, etc.)
     Mix.Task.run("app.start")
 
-    Logger.info("[Backfill] Starting backfill (limit: #{limit}, dry_run: #{dry_run}, fix_bad: #{fix_bad})")
+    Logger.info(
+      "[Backfill] Starting backfill (limit: #{limit}, dry_run: #{dry_run}, fix_bad: #{fix_bad})"
+    )
 
     # Find cards that need enrichment
-    sql = if fix_bad do
-      # Target cards with stale/bad tags: fallback source, generic tags, or stopword tags
-      """
-      SELECT id, url, title, content, image_url, tags, metadata, type
-      FROM cards
-      WHERE deleted_at IS NULL
-        AND (metadata->>'processing')::text IS DISTINCT FROM 'true'
-        AND (
-          metadata->>'tagsSource' = 'fallback'
-          OR metadata->>'tagsSource' IS NULL
-          OR tags @> '{"editorial"}'
-          OR tags @> '{"design"}'
-          OR tags @> '{"technology"}'
-          OR tags @> '{"ai"}'
-          OR tags @> '{"this"}'
-          OR tags @> '{"that"}'
-          OR tags @> '{"blame"}'
-          OR tags @> '{"knew"}'
-          OR tags @> '{"website"}'
-          OR tags @> '{"link"}'
-          OR (array_length(tags, 1) IS NULL OR array_length(tags, 1) = 0)
-        )
-      ORDER BY created_at DESC
-      LIMIT $1
-      """
-    else
-      """
-      SELECT id, url, title, content, image_url, tags, metadata, type
-      FROM cards
-      WHERE (metadata->>'tagsSource') IS NULL
-        AND (metadata->>'processing')::text IS DISTINCT FROM 'true'
-        AND deleted_at IS NULL
-      ORDER BY created_at DESC
-      LIMIT $1
-      """
-    end
+    sql =
+      if fix_bad do
+        # Target cards with stale/bad tags: fallback source, generic tags, or stopword tags
+        """
+        SELECT id, url, title, content, image_url, tags, metadata, type
+        FROM cards
+        WHERE deleted_at IS NULL
+          AND (metadata->>'processing')::text IS DISTINCT FROM 'true'
+          AND (
+            metadata->>'tagsSource' = 'fallback'
+            OR metadata->>'tagsSource' IS NULL
+            OR tags @> '{"editorial"}'
+            OR tags @> '{"design"}'
+            OR tags @> '{"technology"}'
+            OR tags @> '{"ai"}'
+            OR tags @> '{"this"}'
+            OR tags @> '{"that"}'
+            OR tags @> '{"blame"}'
+            OR tags @> '{"knew"}'
+            OR tags @> '{"website"}'
+            OR tags @> '{"link"}'
+            OR (array_length(tags, 1) IS NULL OR array_length(tags, 1) = 0)
+          )
+        ORDER BY created_at DESC
+        LIMIT $1
+        """
+      else
+        """
+        SELECT id, url, title, content, image_url, tags, metadata, type
+        FROM cards
+        WHERE (metadata->>'tagsSource') IS NULL
+          AND (metadata->>'processing')::text IS DISTINCT FROM 'true'
+          AND deleted_at IS NULL
+        ORDER BY created_at DESC
+        LIMIT $1
+        """
+      end
 
     case MymindEnrichment.Repo.query_maps(sql, [limit]) do
       {:ok, cards} ->
@@ -74,10 +79,12 @@ defmodule Mix.Tasks.Backfill do
 
         if dry_run do
           IO.puts("\n=== DRY RUN — would enrich #{total} cards ===")
+
           for card <- Enum.take(cards, 10) do
             id = format_uuid(card["id"])
             IO.puts("  #{id} | #{String.slice(card["url"] || card["title"] || "no-url", 0, 60)}")
           end
+
           if total > 10, do: IO.puts("  ... and #{total - 10} more")
         else
           IO.puts("\n=== Backfilling #{total} cards ===\n")
@@ -99,7 +106,8 @@ defmodule Mix.Tasks.Backfill do
       card_id = card["id"]
       url = card["url"] || card["title"] || "unknown"
       IO.write("[#{idx}/#{total}] #{String.slice(url, 0, 50)}... ")
-      IO.write("")  # flush
+      # flush
+      IO.write("")
 
       started = System.monotonic_time(:millisecond)
 
@@ -121,7 +129,8 @@ defmodule Mix.Tasks.Backfill do
             end
 
           # Classify (always returns {:ok, ...} — handles errors internally)
-          {:ok, classification} = MymindEnrichment.Pipeline.Classifier.classify(normalized, content)
+          {:ok, classification} =
+            MymindEnrichment.Pipeline.Classifier.classify(normalized, content)
 
           # Quality gate
           case MymindEnrichment.Pipeline.QualityGate.validate(card_id, classification) do
@@ -171,7 +180,14 @@ defmodule Mix.Tasks.Backfill do
     WHERE id = $1
     """
 
-    MymindEnrichment.Repo.query(sql, [card_id, classification.tags, classification.type, now, summary_text, tags_source])
+    MymindEnrichment.Repo.query(sql, [
+      card_id,
+      classification.tags,
+      classification.type,
+      now,
+      summary_text,
+      tags_source
+    ])
   end
 
   defp write_fallback(card_id, reason) do
@@ -204,7 +220,10 @@ defmodule Mix.Tasks.Backfill do
   defp print_results(results) do
     ok = Enum.count(results, fn r -> match?({:ok, _, _}, r) end)
     fallback = Enum.count(results, fn r -> match?({:fallback, _, _}, r) end)
-    errors = Enum.count(results, fn r -> match?({:error, _, _}, r) or match?({:crash, _, _}, r) end)
+
+    errors =
+      Enum.count(results, fn r -> match?({:error, _, _}, r) or match?({:crash, _, _}, r) end)
+
     total = length(results)
 
     avg_ms =
@@ -213,7 +232,7 @@ defmodule Mix.Tasks.Backfill do
       |> Enum.map(fn {_, _, ms} -> ms end)
       |> then(fn
         [] -> 0
-        durations -> Enum.sum(durations) / length(durations) |> round()
+        durations -> (Enum.sum(durations) / length(durations)) |> round()
       end)
 
     IO.puts("\n=== BACKFILL RESULTS ===")
