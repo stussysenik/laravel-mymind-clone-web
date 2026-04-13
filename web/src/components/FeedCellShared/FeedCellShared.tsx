@@ -275,11 +275,20 @@ export function FeedCardVisual({
   variant = 'stacked',
   showBadges = true,
   showProcessingIndicator = true,
+  fill = false,
 }: {
   card: FeedCardRecord
   variant?: 'stacked' | 'row'
   showBadges?: boolean
   showProcessingIndicator?: boolean
+  /**
+   * Fill the parent container instead of letting the image define its own
+   * height. When true, the visual spans 100% of its parent's width and height
+   * and uses `object-fit: contain` so the image keeps its intrinsic aspect
+   * ratio (are.na-style visual fidelity). The parent must provide a bounded
+   * height (e.g. `flex-1` inside a flex column).
+   */
+  fill?: boolean
 }) {
   const [failedSources, setFailedSources] = useState<string[]>([])
   const isNote = isNoteCard(card)
@@ -298,10 +307,15 @@ export function FeedCardVisual({
     <div
       className="overflow-hidden"
       style={{
-        borderRadius: variant === 'row' ? '14px' : '12px 12px 0 0',
+        borderRadius: fill
+          ? 0
+          : variant === 'row'
+            ? '14px'
+            : '12px 12px 0 0',
         aspectRatio: 'auto',
         backgroundColor: 'var(--shimmer-base)',
         width: '100%',
+        height: fill ? '100%' : undefined,
       }}
     >
       <img
@@ -314,7 +328,7 @@ export function FeedCardVisual({
           width: '100%',
           height: '100%',
           display: 'block',
-          objectFit: 'cover',
+          objectFit: fill ? 'contain' : 'cover',
         }}
         onError={() => {
           setFailedSources((current) =>
@@ -336,22 +350,22 @@ export function FeedCardVisual({
   )
 
   return (
-    <div className="relative">
+    <div className={fill ? 'relative h-full w-full' : 'relative'}>
       {visual}
       {showBadges && visualBadges.length > 0 && (
         <div
-          className="absolute bottom-2 left-2 z-[1] flex flex-wrap gap-1.5"
+          className="absolute bottom-2 left-2.5 z-[1] flex flex-wrap gap-2"
           aria-hidden="true"
         >
           {visualBadges.map((badge) => (
             <span
               key={badge}
-              className="rounded-full px-2.5 py-1 text-[10px] font-medium"
+              className="text-[11px] font-semibold"
               style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.88)',
-                color: 'var(--foreground)',
-                backdropFilter: 'blur(10px)',
-                boxShadow: 'var(--shadow-sm)',
+                color: 'rgba(255, 255, 255, 0.96)',
+                textShadow:
+                  '0 1px 3px rgba(0, 0, 0, 0.55), 0 0 14px rgba(0, 0, 0, 0.35)',
+                letterSpacing: '0.01em',
               }}
             >
               {badge}
