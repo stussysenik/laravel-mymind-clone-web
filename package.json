@@ -7,7 +7,20 @@
     ]
   },
   "scripts": {
-    "dev": "yarn rw dev",
+    "dev": "turbo run dev",
+    "dev:redwood": "yarn rw dev",
+    "build": "turbo run build",
+    "build:redwood": "yarn rw build",
+    "typecheck": "turbo run typecheck",
+    "type-check": "turbo run typecheck",
+    "typecheck:redwood": "yarn rw type-check",
+    "lint": "oxlint api/src web/src scripts playwright.config.ts cypress.config.ts jest.config.js graphql.config.js web/vite.config.ts",
+    "lint:fix": "oxlint --fix api/src web/src scripts playwright.config.ts cypress.config.ts jest.config.js graphql.config.js web/vite.config.ts",
+    "lint:redwood": "yarn rw lint",
+    "format": "oxfmt --check api/src web/src package.json api/package.json web/package.json redwood.toml playwright.config.ts cypress.config.ts jest.config.js graphql.config.js web/vite.config.ts",
+    "format:fix": "oxfmt api/src web/src package.json api/package.json web/package.json redwood.toml playwright.config.ts cypress.config.ts jest.config.js graphql.config.js web/vite.config.ts",
+    "quality": "turbo run lint typecheck",
+    "quality:fix": "turbo run lint:fix",
     "cypress:open": "cypress open",
     "cypress:run": "cypress run"
   },
@@ -22,7 +35,10 @@
     "chromatic": "^16.0.0",
     "cypress": "^13",
     "daisyui": "^5.5.19",
-    "prettier-plugin-tailwindcss": "^0.5.12"
+    "oxfmt": "^0.47.0",
+    "oxlint": "^1.62.0",
+    "prettier-plugin-tailwindcss": "^0.5.12",
+    "turbo": "^2.9.6"
   },
   "eslintConfig": {
     "extends": "@redwoodjs/eslint-config",

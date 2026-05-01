@@ -2,6 +2,11 @@
   "name": "web",
   "version": "0.0.0",
   "private": true,
+  "scripts": {
+    "dev": "yarn --cwd .. rw dev web",
+    "build": "yarn --cwd .. rw build web",
+    "typecheck": "yarn --cwd .. rw type-check web"
+  },
   "browserslist": {
     "development": [
       "last 1 version"

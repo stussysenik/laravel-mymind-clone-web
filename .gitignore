@@ -13,6 +13,7 @@ dev.db*
 dist
 dist-babel
 node_modules
+.turbo
 yarn-error.log
 web/public/mockServiceWorker.js
 web/types/graphql.d.ts
