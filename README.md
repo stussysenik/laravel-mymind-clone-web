@@ -4,7 +4,7 @@ A visual knowledge engine for saving, organizing, and rediscovering everything t
 
 Built for creative professionals who think in images and need to rediscover things months later.
 
-**Stack:** [RedwoodJS](https://redwoodjs.com) | React | GraphQL | Prisma | Supabase | Pinecone | Tailwind CSS
+**Stack:** [RedwoodJS](https://redwoodjs.com) | React | GraphQL | Prisma | Supabase Auth | PostgreSQL (self-hosted) | Pinecone | Tailwind CSS
 
 ---
 
@@ -84,6 +84,14 @@ byoa/
 User interaction -> React component -> GraphQL mutation/query
   -> RedwoodJS resolver -> Service logic -> Prisma ORM
   -> PostgreSQL (Supabase) -> Response -> UI update
+
+New-card enrichment path:
+  Redwood saveCard/createCard -> enqueue to Phoenix sidecar (preferred)
+    -> OTP-supervised enrichment worker -> card metadata/title/tag updates
+    -> replay + diagnostics available per card
+
+Fallback path:
+  if sidecar dispatch fails, Redwood runs the legacy local enrichment path
 ```
 
 ### Key Patterns
@@ -92,6 +100,28 @@ User interaction -> React component -> GraphQL mutation/query
 - **Optimistic mutations** — `makeOptimisticCardAction` helper for instant UI feedback
 - **Platform-specific renderers** — Lazy-loaded card components for each content type
 - **Search broker** — Intelligent routing between full-text and semantic search based on query analysis
+- **Canonical card text** — `title` is the single-line display label and `metadata.scrapedDescription` is the primary source description. AI summaries are enrichment provenance, not the default visible description for the knowledge graph.
+- **Sidecar-first enrichment** — unstable scrape/classify/title work should run in Phoenix first. The sidecar persists an `enrichmentTrace` in card metadata and exposes replay/diagnostics endpoints so failed or odd decisions can be inspected after the fact.
+- **Provenance-first enrichment** — cards now carry machine-readable enrichment provenance: dispatch route, per-stage trace events, classification model attempts, tag recovery diagnostics, lifecycle attempts, contract snapshots, and attention events. Fallback and recovery are visible states, not silent behavior.
+- **Operational feedback loop** — degraded runs can emit attention notifications and bounded auto-retries so timeout/fallback cards become diagnosable incidents instead of silent regressions.
+- **State direction** — The frontend should converge on predictable atom/store state instead of incidental local drift. `nanostores` is the preferred direction for shared client state, with `zustand`/`jotai` acceptable only when a narrower fit is justified.
+
+### Knowledge Integrity
+
+BYOA is a knowledge project first. Visible card text has to stay deterministic and contamination-resistant:
+
+- **Title** is a one-line label shared by grid, list, graph, and detail surfaces.
+- **Description** comes from source extraction first (`scrapedDescription` or extracted body text), not from a secondary AI rewrite.
+- **Tags** are generated metadata and can be regenerated; they are not the canonical memory of the card.
+- **UI surfaces** should resolve visible text from the same shared contract so preview and detail never drift.
+
+### Tooling Direction
+
+The current app already runs on Vite. Long-term project defaults should continue moving toward:
+
+- **Bun** for package/runtime workflows where Redwood compatibility allows it.
+- **OXC** for fast lint/parse infrastructure as the repo tooling modernizes.
+- **Store-first React state** (`nanostores` preferred) for cross-surface card state that needs to stay predictable and testable.
 
 ---
 
@@ -141,6 +171,14 @@ Web: `http://localhost:8913` | API: `http://localhost:8912`
 | `PINECONE_API_KEY` | Yes | Pinecone vector DB key |
 | `REDWOOD_ENV_SENTRY_DSN` | No | Sentry error tracking |
 | `REDWOOD_ENV_POSTHOG_KEY` | No | PostHog analytics |
+| `NIM_API_KEY` | No | NVIDIA NIM API key used by sidecar and local fallback classification |
+| `NIM_CLASSIFICATION_MODEL` | No | Current NIM chat model id for classification, default `deepseek-ai/deepseek-v3.2` |
+| `ENRICHMENT_SERVICE_URL` | No | Phoenix sidecar base URL for background enrichment dispatch |
+| `ENRICHMENT_SERVICE_TIMEOUT_MS` | No | Timeout for sidecar enqueue requests |
+| `ENRICHMENT_API_TOKEN` | No | Shared secret sent as `x-enrichment-token` to sidecar enqueue/replay/diagnostics endpoints |
+| `ENRICHMENT_AUTO_RETRY_LIMIT` | No | Maximum automatic replay attempts for retryable failures or degraded fallback outputs, default `2` |
+| `ENRICHMENT_AUTO_RETRY_DELAY_MS` | No | Base delay before an automatic replay is enqueued, default `15000` |
+| `ENRICHMENT_ALERT_WEBHOOK_URL` | No | Optional webhook that receives structured enrichment attention events |
 
 ---
 
@@ -171,16 +209,28 @@ Two core models in PostgreSQL with pgvector extension:
 
 ## Deployment
 
-BYOA deploys to [Railway](https://railway.app) via a multi-stage Docker build:
+BYOA is self-hosted on [Hetzner](https://hetzner.cloud) (cpx22, 4GB RAM, Nuremberg) with PostgreSQL + pgvector running alongside the app on the same VPS:
+
+| Service | URL |
+|---|---|
+| **Production** | [byoa.stussysenik.com](https://byoa.stussysenik.com) |
+| **Coolify dashboard** | http://178.105.136.131:8000 |
+| **PostgreSQL** | postgresql://postgres@localhost:5432/byoa |
 
 ```bash
-# Railway auto-deploys on push to main
-git push origin main
+# Deploy on push (manual rebuild on VPS):
+ssh root@178.105.136.131
+cd /app && git pull
+docker build -t byoa-app .
+docker rm -f byoa-app
+docker run -d --name byoa-app --network host --restart unless-stopped \
+  -e DATABASE_URL=postgresql://postgres:<password>@localhost:5432/byoa \
+  -e REDWOOD_ENV_SUPABASE_URL=<url> \
+  -e REDWOOD_ENV_SUPABASE_ANON_KEY=<key> \
+  byoa-app
 ```
 
-The Dockerfile uses Node 22-slim, builds both API and Web with `yarn rw build`, and serves via `rw-server`. Railway health checks hit `/` with auto-restart on failure (max 3 retries).
-
-See [`Dockerfile`](Dockerfile) and [`railway.toml`](railway.toml) for configuration.
+SSL via Caddy with automatic Let's Encrypt renewal. DNS managed through Spaceship API.
 
 ---
 
