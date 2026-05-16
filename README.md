@@ -16,6 +16,8 @@ Built for creative professionals who think in images and need to rediscover thin
 - **AI Classification** — Every card is auto-tagged and classified into one of 10 types (article, image, note, product, book, video, audio, social, movie, website) via a GLM + DSPy + embeddings pipeline.
 - **Semantic Search** — Hybrid search combining full-text keyword matching with Pinecone vector embeddings (1536-dim pgvector). Find content by meaning, not just words.
 - **Card Lifecycle** — Default, Archive, Trash states with soft-delete timestamps. Bulk restore and permanent delete. Search works across all states.
+- **Schema Hardening** — Production-ready database schema with verified `tag_confidence` and `tags_edited_at` columns, ensuring enrichment metadata is preserved during pipeline runs.
+
 
 ### Visualization
 
@@ -209,28 +211,23 @@ Two core models in PostgreSQL with pgvector extension:
 
 ## Deployment
 
-BYOA is self-hosted on [Hetzner](https://hetzner.cloud) (cpx22, 4GB RAM, Nuremberg) with PostgreSQL + pgvector running alongside the app on the same VPS:
+BYOA is self-hosted on [Hetzner](https://hetzner.cloud) (cpx22, 4GB RAM, Nuremberg) via [Coolify](https://coolify.io). The architecture is designed for safe coexistence with other projects on the same VPS.
 
 | Service | URL |
 |---|---|
 | **Production** | [byoa.stussysenik.com](https://byoa.stussysenik.com) |
-| **Coolify dashboard** | http://178.105.136.131:8000 |
-| **PostgreSQL** | postgresql://postgres@localhost:5432/byoa |
+| **Coolify Dashboard** | [http://178.105.136.131:8000](http://178.105.136.131:8000) |
+| **PostgreSQL** | Self-hosted via Supabase/Postgres with pgvector |
 
-```bash
-# Deploy on push (manual rebuild on VPS):
-ssh root@178.105.136.131
-cd /app && git pull
-docker build -t byoa-app .
-docker rm -f byoa-app
-docker run -d --name byoa-app --network host --restart unless-stopped \
-  -e DATABASE_URL=postgresql://postgres:<password>@localhost:5432/byoa \
-  -e REDWOOD_ENV_SUPABASE_URL=<url> \
-  -e REDWOOD_ENV_SUPABASE_ANON_KEY=<key> \
-  byoa-app
-```
+### Safe Automated Migrations
+The deployment pipeline uses `yarn rw prisma migrate deploy` within the `docker-entrypoint.sh`. This ensures:
+- **Zero-downtime Schema Updates:** New migrations are applied automatically on every deploy.
+- **Data Integrity:** Unlike `migrate dev`, it **never** resets or drops existing tables, making it safe for production databases shared across multiple services.
+- **Coexistence:** Projects on the same Hetzner node can scale and update their schemas independently without risk of cross-project data loss.
 
-SSL via Caddy with automatic Let's Encrypt renewal. DNS managed through Spaceship API.
+### Deployment Workflow
+Coolify handles the build and deployment automatically on push to `main`. The `Dockerfile` and `docker-entrypoint.sh` orchestrate the migration and service startup.
+
 
 ---
 
