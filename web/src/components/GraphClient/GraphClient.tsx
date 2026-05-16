@@ -721,7 +721,7 @@ export function GraphClient({ nodes, links, rendererBackend = 'canvas', graphDim
 		const tagsMap: Record<string, readonly string[]> = {};
 
 		for (const n of graphData.nodes) {
-			titleMap[n.id] = n.title || 'Untitled';
+			titleMap[n.id] = n.title || 'Saved Reference';
 			typeMap[n.id] = n.type;
 			colorMap[n.id] = n.color || '#6B7280';
 			tagsMap[n.id] = n.tags;
@@ -770,7 +770,7 @@ export function GraphClient({ nodes, links, rendererBackend = 'canvas', graphDim
 				const meta = neighborIndex.linkMeta[key];
 				return {
 					id: nid,
-					title: neighborIndex.titleMap[nid] || 'Untitled',
+					title: neighborIndex.titleMap[nid] || 'Saved Reference',
 					type: neighborIndex.typeMap[nid] || 'article',
 					color: neighborIndex.colorMap[nid] || '#6B7280',
 					sharedTags: meta?.sharedTags || [],
@@ -856,7 +856,7 @@ export function GraphClient({ nodes, links, rendererBackend = 'canvas', graphDim
 			if (!neighbors) return [];
 			return Array.from(neighbors)
 				.slice(0, 5)
-				.map((id) => neighborIndex.titleMap[id] || 'Untitled');
+				.map((id) => neighborIndex.titleMap[id] || 'Saved Reference');
 		},
 		[neighborIndex]
 	);
@@ -1213,7 +1213,7 @@ export function GraphClient({ nodes, links, rendererBackend = 'canvas', graphDim
 	const focusedHeadItem: ConnectionItem | null = focusedNodeId
 		? {
 				id: focusedNodeId,
-				title: neighborIndex.titleMap[focusedNodeId] || 'Untitled',
+				title: neighborIndex.titleMap[focusedNodeId] || 'Saved Reference',
 				type: neighborIndex.typeMap[focusedNodeId] || 'article',
 				color: neighborIndex.colorMap[focusedNodeId] || '#6B7280',
 				sharedTags: [],

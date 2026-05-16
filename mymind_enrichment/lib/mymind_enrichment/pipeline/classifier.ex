@@ -1,7 +1,7 @@
 defmodule MymindEnrichment.Pipeline.Classifier do
   @moduledoc """
   Classifies card content using a multi-model strategy:
-  1. Kimi K2.5 via NVIDIA NIM (primary — fast, reliable, free tier)
+  1. NVIDIA NIM text model (primary, env-configurable)
   2. GLM-4.7 text-only (fallback if Kimi fails)
   3. Title/platform-based tags (last resort)
 
@@ -9,10 +9,10 @@ defmodule MymindEnrichment.Pipeline.Classifier do
   """
   require Logger
 
-  # Primary: Kimi K2.5 via NVIDIA NIM (free, reliable, 10-20s responses)
-  @kimi_model "moonshotai/kimi-k2.5"
-  @kimi_api_base "https://integrate.api.nvidia.com/v1"
-  @kimi_timeout_ms 60_000
+  # Primary: NVIDIA NIM text model. Default matches the current Node pipeline.
+  @default_nim_model "deepseek-ai/deepseek-v3.2"
+  @nim_api_base "https://integrate.api.nvidia.com/v1"
+  @nim_timeout_ms 60_000
 
   # Fallback: GLM-4.7 via Zhipu (paid, 25% timeout rate)
   @glm_text_model "glm-4.7"
@@ -24,7 +24,7 @@ defmodule MymindEnrichment.Pipeline.Classifier do
 
   defmodule Classification do
     @moduledoc false
-    defstruct [:type, :title, :tags, :summary, :platform, source: "unknown"]
+    defstruct [:type, :title, :tags, :summary, :platform, :provenance, source: "unknown"]
 
     @type t :: %__MODULE__{
             type: String.t(),
@@ -32,6 +32,7 @@ defmodule MymindEnrichment.Pipeline.Classifier do
             tags: [String.t()],
             summary: String.t(),
             platform: String.t() | nil,
+            provenance: map() | nil,
             source: String.t()
           }
   end
@@ -50,48 +51,77 @@ defmodule MymindEnrichment.Pipeline.Classifier do
     system_prompt = build_system_prompt(platform, guideline)
     user_message = build_user_message(content, url, title)
 
-    # Strategy chain: Kimi K2.5 → GLM vision → GLM text → fallback
-    result = try_kimi(system_prompt, user_message)
+    nim_model = System.get_env("NIM_CLASSIFICATION_MODEL") || @default_nim_model
 
-    {result, source} =
-      case result do
-        {:ok, _} -> {result, "kimi"}
-        {:error, kimi_reason} ->
-          Logger.warning("[Classifier] Kimi K2.5 failed: #{kimi_reason}, trying GLM")
-          glm_result = try_glm(system_prompt, user_message, image_url)
-          case glm_result do
-            {:ok, _} -> {glm_result, "glm"}
-            _ -> {glm_result, "fallback"}
+    # Strategy chain: NIM → GLM vision/text → heuristic fallback
+    {result, source, attempts} =
+      case try_nim(system_prompt, user_message, nim_model) do
+        {:ok, _} = ok ->
+          {ok, "nim", [attempt("nim", nim_model, "ok")]}
+
+        {:error, nim_reason} ->
+          Logger.warning("[Classifier] NIM #{nim_model} failed: #{nim_reason}, trying GLM")
+
+          case try_glm(system_prompt, user_message, image_url) do
+            {:ok, _} = ok ->
+              {ok, "glm", [attempt("nim", nim_model, "error", nim_reason), attempt("glm", glm_mode(image_url), "ok")]}
+
+            {:error, glm_reason} = err ->
+              {err, "fallback", [
+                attempt("nim", nim_model, "error", nim_reason),
+                attempt("glm", glm_mode(image_url), "error", glm_reason)
+              ]}
           end
       end
 
     case result do
       {:ok, classification} ->
-        {:ok, %{classification | source: source}}
+        {:ok,
+         %{
+           classification
+           | source: source,
+             provenance: build_provenance(card, content, attempts, source, classification.tags)
+         }}
 
       {:error, reason} ->
         Logger.warning("[Classifier] All strategies failed: #{reason}, generating fallback")
-        {:ok, %{generate_fallback(url, content, title) | source: "fallback"}}
+
+        fallback = generate_fallback(url, content, title)
+
+        {:ok,
+         %{
+           fallback
+           | source: "fallback",
+             provenance:
+               build_provenance(
+                 card,
+                 content,
+                 attempts ++ [attempt("fallback", "heuristic", "ok", reason)],
+                 "fallback",
+                 fallback.tags,
+                 %{"reason" => reason}
+               )
+         }}
     end
   end
 
-  # --- Kimi K2.5 via NVIDIA NIM ---
+  # --- NVIDIA NIM ---
 
-  defp try_kimi(system_prompt, user_message) do
+  defp try_nim(system_prompt, user_message, model) do
     api_key = System.get_env("NIM_API_KEY")
 
     unless api_key do
       {:error, "NIM_API_KEY not set"}
     else
       call_openai_compatible(
-        @kimi_api_base,
+        @nim_api_base,
         api_key,
-        @kimi_model,
+        model,
         [
           %{role: "system", content: system_prompt},
           %{role: "user", content: user_message}
         ],
-        @kimi_timeout_ms
+        @nim_timeout_ms
       )
     end
   end
@@ -301,7 +331,8 @@ defmodule MymindEnrichment.Pipeline.Classifier do
            title: String.slice(title, 0, 120),
            tags: tags |> Enum.map(&String.downcase/1) |> Enum.take(8),
            summary: summary,
-           platform: data["platform"]
+           platform: data["platform"],
+           provenance: nil
          }}
 
       {:ok, _} ->
@@ -459,7 +490,8 @@ defmodule MymindEnrichment.Pipeline.Classifier do
       title: title || "Untitled",
       tags: tags,
       summary: String.slice(content || "", 0, 200),
-      platform: nil
+      platform: nil,
+      provenance: nil
     }
   end
 
@@ -506,6 +538,49 @@ defmodule MymindEnrichment.Pipeline.Classifier do
       |> Enum.uniq()
       |> Enum.take(5)
 
-    if tags == [], do: ["saved"], else: tags
+    if tags == [] do
+      ["reference", fallback_aesthetic(url), "bookmark"]
+    else
+      tags
+    end
+  end
+
+  defp fallback_aesthetic(url) do
+    cond do
+      String.contains?(url || "", ["instagram.com", "pinterest.com"]) -> "studio-lit"
+      String.contains?(url || "", ["twitter.com", "x.com", "reddit.com"]) -> "raw"
+      true -> "editorial"
+    end
+  end
+
+  defp glm_mode(image_url) when is_binary(image_url) and image_url != "", do: @glm_vision_model
+  defp glm_mode(_image_url), do: @glm_text_model
+
+  defp attempt(stage, model, status, reason \\ nil) do
+    base = %{
+      "stage" => stage,
+      "model" => model,
+      "status" => status,
+      "at" => DateTime.utc_now() |> DateTime.to_iso8601()
+    }
+
+    if reason, do: Map.put(base, "reason", reason), else: base
+  end
+
+  defp build_provenance(card, content, attempts, source, tags, extra \\ %{}) do
+    %{
+      "route" => "phoenix-sidecar",
+      "source" => source,
+      "attempts" => attempts,
+      "input" => %{
+        "url" => card["url"],
+        "title" => card["title"],
+        "contentLength" => String.length(content || ""),
+        "hasImageUrl" => is_binary(card["imageUrl"]) and card["imageUrl"] != ""
+      },
+      "rawTagCount" => length(tags || []),
+      "capturedAt" => DateTime.utc_now() |> DateTime.to_iso8601(),
+      "details" => extra
+    }
   end
 end

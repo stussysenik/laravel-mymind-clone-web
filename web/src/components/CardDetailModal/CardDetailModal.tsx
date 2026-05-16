@@ -11,7 +11,7 @@
  * Features preserved:
  * - Image carousel with navigation
  * - Responsive mobile/desktop split view with swipe navigation
- * - Editable title, summary, notes, and tags with autosave
+ * - Editable title, notes, and tags with autosave
  * - AI enrichment status display and re-analysis
  * - Color palette overlay, video player, tweet layout
  * - Escape key to close, pending save flush on unmount
@@ -52,6 +52,12 @@ import {
   getFallbackScreenshotUrl,
   getTrustedCardVisualSources,
 } from 'src/lib/imageProxy'
+import {
+  normalizeCardTitleText,
+  resolveCardTitleText,
+  resolveCardTitleTooltip,
+  resolveCardDescriptionText,
+} from 'src/lib/cardText'
 import { normalizeEnrichmentStage } from 'src/lib/semantic'
 import type { Card } from 'src/lib/types'
 import { ImageLightbox } from 'src/components/ImageLightbox/ImageLightbox'
@@ -179,6 +185,8 @@ interface CardDetailModalProps {
   availableSpaces?: string[]
 }
 
+const EMPTY_SPACES: string[] = []
+
 // =============================================================================
 // MAIN COMPONENT
 // =============================================================================
@@ -191,7 +199,7 @@ export function CardDetailModal({
   onRestore,
   restoreLabel = 'Restore',
   onArchive,
-  availableSpaces = [],
+  availableSpaces = EMPTY_SPACES,
 }: CardDetailModalProps) {
   const { showConfirm, showToast } = useToast()
   // ---------------------------------------------------------------------------
@@ -221,25 +229,19 @@ export function CardDetailModal({
   const currentNoteRef = useRef<string>(card?.metadata?.note || '')
   const [isReAnalyzing, setIsReAnalyzing] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
-  const [title, setTitle] = useState(decodeHtmlEntities(card?.title || ''))
-  const [summary, setSummary] = useState(
-    decodeHtmlEntities(card?.metadata?.summary || '')
-  )
-  const [hasUserEditedSummary, setHasUserEditedSummary] = useState(false)
-  const originalSummaryRef = useRef<string>(
-    decodeHtmlEntities(card?.metadata?.summary || '')
+  const [title, setTitle] = useState(() =>
+    resolveCardTitleText({
+      title: card?.title,
+      content: card?.content,
+      url: card?.url,
+      type: card?.type,
+      metadata: card?.metadata,
+    })
   )
   const [isSavingTitle, setIsSavingTitle] = useState(false)
   const [titleSaved, setTitleSaved] = useState(false)
-  const [isSavingSummary, setIsSavingSummary] = useState(false)
-  const [summarySaved, setSummarySaved] = useState(false)
   const titleSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const summarySaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  )
-  const [summaryExpanded, setSummaryExpanded] = useState(false)
   const [notesExpanded, setNotesExpanded] = useState(false)
-  const [isEditingSummary, setIsEditingSummary] = useState(false)
   const [isRegeneratingTags, setIsRegeneratingTags] = useState(false)
 
   // ---------------------------------------------------------------------------
@@ -266,16 +268,18 @@ export function CardDetailModal({
   const enrichmentStage =
     normalizeEnrichmentStage(card?.metadata?.enrichmentStage) ||
     (card?.metadata?.processing ? 'queued' : undefined)
-  const enrichmentConfidence = card?.metadata?.enrichmentConfidence
-  const hasFallbackEnrichment =
-    card?.metadata?.summarySource === 'fallback' ||
-    card?.metadata?.tagsSource === 'fallback'
-  const enrichmentTone = hasFallbackEnrichment
-    ? 'bg-amber-50/80 border-amber-200 text-amber-800'
-    : 'bg-emerald-50/80 border-emerald-200 text-emerald-800'
-  const enrichmentLabel = hasFallbackEnrichment
-    ? 'Fallback metadata'
-    : 'AI enriched'
+  const modalDescription = resolveCardDescriptionText({
+    title: card?.title,
+    content: card?.content,
+    metadata: card?.metadata,
+  })
+  const titleTooltip = resolveCardTitleTooltip({
+    title: card?.title,
+    content: card?.content,
+    url: card?.url,
+    type: card?.type,
+    metadata: card?.metadata,
+  })
 
   // Video position tracking for carousel indicators
   const videoPositions = card?.metadata?.videoPositions || []
@@ -339,8 +343,15 @@ export function CardDetailModal({
             if (stage === 'complete' || stage === 'failed') {
               // Update local state with new data
               setTags(updated.tags || [])
-              setSummary(decodeHtmlEntities(updated.metadata?.summary || ''))
-              setTitle(decodeHtmlEntities(updated.title || ''))
+              setTitle(
+                resolveCardTitleText({
+                  title: updated.title,
+                  content: card.content,
+                  url: card.url,
+                  type: card.type,
+                  metadata: updated.metadata,
+                })
+              )
               showToast(
                 stage === 'complete'
                   ? 'AI analysis updated'
@@ -368,7 +379,7 @@ export function CardDetailModal({
     if (!card || isReAnalyzing) return
 
     showConfirm(
-      'Re-analyze will replace AI-generated title, summary, and tags with a fresh pass. Continue?',
+      'Re-analyze will refresh the generated title and tags with a fresh pass. Continue?',
       () => {
         void handleReAnalyze()
       },
@@ -399,30 +410,22 @@ export function CardDetailModal({
   }, [card, isRegeneratingTags, enrichCard])
 
   // ---------------------------------------------------------------------------
-  // Sync state when card prop is refreshed (same ID) from AI updates
-  // Implements AI Summary Merge: combines user text + AI summary
+  // Sync tag state when the backing card refreshes in place.
   // ---------------------------------------------------------------------------
   useEffect(() => {
     if (card) {
-      // 1. Tags Sync
       if (JSON.stringify(card.tags) !== JSON.stringify(tags)) {
         setTags(card.tags || [])
       }
-
-      // 2. Summary Sync with AI Merge Logic
-      const newAiSummary = decodeHtmlEntities(card.metadata.summary || '')
-      const userHasContent = hasUserEditedSummary && summary.trim()
-      const aiHasNewContent =
-        newAiSummary && newAiSummary !== originalSummaryRef.current
-
-      if (userHasContent && aiHasNewContent) {
-        const merged = `${summary}\n\n---\n\nAI Summary:\n${newAiSummary}`
-        setSummary(merged)
-        originalSummaryRef.current = merged
-        setHasUserEditedSummary(false)
-      } else if (!userHasContent && aiHasNewContent) {
-        setSummary(newAiSummary)
-        originalSummaryRef.current = newAiSummary
+      const nextTitle = resolveCardTitleText({
+        title: card.title,
+        content: card.content,
+        url: card.url,
+        type: card.type,
+        metadata: card.metadata,
+      })
+      if (nextTitle !== title) {
+        setTitle(nextTitle)
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -462,49 +465,14 @@ export function CardDetailModal({
   )
 
   const handleTitleChange = (val: string) => {
-    setTitle(val)
+    const normalized = normalizeCardTitleText(val)
+    setTitle(normalized)
     setTitleSaved(true)
     if (titleSaveTimeoutRef.current) clearTimeout(titleSaveTimeoutRef.current)
-    titleSaveTimeoutRef.current = setTimeout(() => saveTitle(val), 150)
-  }
-
-  // ---------------------------------------------------------------------------
-  // Debounced save for Summary
-  // ---------------------------------------------------------------------------
-  const saveSummary = useCallback(
-    async (newSummary: string) => {
-      if (!card) return
-      setIsSavingSummary(true)
-      setSummarySaved(false)
-
-      const updatedMeta = {
-        ...card.metadata,
-        summary: newSummary,
-        summaryEditedAt: new Date().toISOString(),
-      }
-
-      try {
-        await updateCard({
-          variables: { id: card.id, input: { metadata: updatedMeta } },
-        })
-        setSummarySaved(true)
-        setTimeout(() => setSummarySaved(false), 2000)
-      } catch (err) {
-        console.error('Failed to save summary:', err)
-      } finally {
-        setIsSavingSummary(false)
-      }
-    },
-    [card, updateCard]
-  )
-
-  const handleSummaryChange = (val: string) => {
-    setSummary(val)
-    setHasUserEditedSummary(val !== originalSummaryRef.current)
-    setSummarySaved(true)
-    if (summarySaveTimeoutRef.current)
-      clearTimeout(summarySaveTimeoutRef.current)
-    summarySaveTimeoutRef.current = setTimeout(() => saveSummary(val), 300)
+    titleSaveTimeoutRef.current = setTimeout(
+      () => saveTitle(normalized),
+      150
+    )
   }
 
   // ---------------------------------------------------------------------------
@@ -1280,9 +1248,10 @@ export function CardDetailModal({
                     type="text"
                     value={title}
                     onChange={(e) => handleTitleChange(e.target.value)}
+                    data-testid="card-detail-title-input"
                     className="-ml-2 mb-3 min-h-[44px] w-full rounded border border-transparent bg-transparent px-2 py-1 font-display text-lg font-medium leading-snug text-gray-900 transition-colors focus:border-gray-200 focus:bg-gray-50 focus:outline-none md:text-xl"
-                    placeholder="Untitled"
-                    title={title}
+                    placeholder="Saved Web Reference"
+                    title={titleTooltip}
                     style={{ textOverflow: 'ellipsis' }}
                   />
                   {isSavingTitle && (
@@ -1292,6 +1261,14 @@ export function CardDetailModal({
                     <Check className="absolute right-2 top-3 h-4 w-4 text-green-500" />
                   )}
                 </div>
+                {modalDescription && (
+                  <p
+                    className="mb-3 text-sm leading-relaxed text-[var(--foreground-muted)]"
+                    data-testid="card-detail-description"
+                  >
+                    {modalDescription}
+                  </p>
+                )}
                 <div className="flex flex-col gap-1.5 text-sm font-medium text-gray-400">
                   {/* Added Date */}
                   <div className="flex items-center gap-2">
@@ -1356,58 +1333,9 @@ export function CardDetailModal({
 
               {/* Silently handle processing — no error banners shown to user */}
 
-              {/* AI Summary Section - Editable with Comfortable Reading */}
-              {(card.metadata.summary ||
-                card.metadata.processing ||
-                summary ||
-                isEditingSummary) && (
-                <div className="mb-6 border-b border-gray-100 pb-6">
-                  <div className="hover:border-[var(--accent-primary)]/30 group rounded-xl border border-gray-100 bg-gray-50/50 p-4 transition-all">
-                    <div className="mb-3 flex items-center justify-between">
-                      <h4 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]"></span>
-                        AI Summary
-                      </h4>
-                      <div className="flex items-center gap-1">
-                        {isSavingSummary && (
-                          <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-primary)]" />
-                        )}
-                        {summarySaved && (
-                          <Check className="h-4 w-4 text-green-500" />
-                        )}
-                        <button
-                          onClick={() => setSummaryExpanded(!summaryExpanded)}
-                          className="-mr-2 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 active:bg-gray-200"
-                          title={
-                            summaryExpanded ? 'Collapse' : 'Expand for reading'
-                          }
-                        >
-                          {summaryExpanded ? (
-                            <ChevronUp className="h-5 w-5" />
-                          ) : (
-                            <ChevronDown className="h-5 w-5" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                    <textarea
-                      autoFocus={isEditingSummary}
-                      value={summary}
-                      onChange={(e) => handleSummaryChange(e.target.value)}
-                      className={`w-full resize-none break-words border-none bg-transparent p-0 leading-relaxed text-gray-700 transition-all duration-300 placeholder:text-gray-400 focus:ring-0 ${
-                        summaryExpanded
-                          ? 'min-h-[320px] text-base'
-                          : 'min-h-[120px] text-sm'
-                      }`}
-                      placeholder={
-                        isEditingSummary
-                          ? 'Write your summary...'
-                          : 'Add AI summary...'
-                      }
-                    />
-                  </div>
-                </div>
-              )}
+              {/* Visible description now lives in the title header block and is
+                  sourced from scrape-first metadata instead of an editable
+                  AI summary panel. */}
 
               {/* Tags Section */}
               <div className="mb-6 w-full border-b border-gray-100 pb-6">

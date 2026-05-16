@@ -1,7 +1,6 @@
-import { v4 as uuidv4 } from 'uuid'
+import { randomUUID } from 'node:crypto'
 import archiver from 'archiver'
 import stream from 'stream'
-import fetch from 'node-fetch'
 import { db } from 'src/lib/db'
 import { logger } from 'src/lib/logger'
 import { uploadToR2 } from 'src/lib/r2'
@@ -15,7 +14,7 @@ export const exportJob = ({ jobId }) => {
 }
 
 export const startExport = async ({ options }) => {
-  const jobId = uuidv4()
+  const jobId = randomUUID()
   const userId = context.currentUser.id
 
   jobs[jobId] = {
@@ -121,7 +120,7 @@ async function runExportTask(jobId, userId, options) {
           try {
             const response = await fetch(card.imageUrl, { signal: AbortSignal.timeout(10000) })
             if (response.ok) {
-              const buffer = await response.buffer()
+              const buffer = await responseToBuffer(response)
               const ext = getExtension(card.imageUrl, response.headers.get('content-type'))
               archive.append(buffer, { name: `media/${card.id}.${ext}` })
             }
@@ -138,7 +137,7 @@ async function runExportTask(jobId, userId, options) {
             try {
               const response = await fetch(imgUrl, { signal: AbortSignal.timeout(10000) })
               if (response.ok) {
-                const buffer = await response.buffer()
+                const buffer = await responseToBuffer(response)
                 const ext = getExtension(imgUrl, response.headers.get('content-type'))
                 archive.append(buffer, { name: `media/${card.id}_${j + 1}.${ext}` })
               }
@@ -180,6 +179,11 @@ async function runExportTask(jobId, userId, options) {
     jobs[jobId].status = 'FAILED'
     jobs[jobId].error = error.message
   }
+}
+
+async function responseToBuffer(response: Response): Promise<Buffer> {
+  const arrayBuffer = await response.arrayBuffer()
+  return Buffer.from(arrayBuffer)
 }
 
 function serializeCard(card, categories) {

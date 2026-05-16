@@ -20,7 +20,11 @@ import {
 import { getPlatformAwarePrompt } from './prompts/classification';
 import { getInstagramPrompt } from './prompts/instagram';
 import { getTwitterPrompt, detectThreadIntent } from './prompts/twitter';
-import { buildHeuristicSourceTitle, isWeakTitle } from './titleOptimization';
+import {
+	buildHeuristicSourceTitle,
+	compactTitleText,
+	isWeakTitle,
+} from './titleOptimization';
 
 export type { CardType, ClassificationResult } from 'src/lib/semantic';
 
@@ -94,7 +98,7 @@ async function importGLMDeps() {
 			throw error;
 		}
 
-		return import('./glmClient');
+		return import('./glmClient.js');
 	}
 }
 
@@ -194,7 +198,7 @@ function detectPlatformFromUrl(url: string | null): string {
 
 /**
  * NVIDIA NIM OpenAI-compatible endpoint. Hosts multiple models — we default
- * to Deepseek V3.1 (~2s latency) and support Kimi K2.5 as an alternate via
+ * to DeepSeek V3.2 and support overrides via
  * the NIM_CLASSIFICATION_MODEL env var.
  *
  * This strategy runs BEFORE glm-content so that Zhipu GLM billing exhaustion
@@ -202,7 +206,7 @@ function detectPlatformFromUrl(url: string | null): string {
  * GLM remains as a fallback for when NIM is slow or unreachable.
  */
 const NIM_API_BASE = 'https://integrate.api.nvidia.com/v1';
-const DEFAULT_NIM_MODEL = 'deepseek-ai/deepseek-v3.1';
+const DEFAULT_NIM_MODEL = 'deepseek-ai/deepseek-v3.2';
 const NIM_ATTEMPT_TIMEOUT_MS = 25000; // Deepseek ~2s, Kimi ~19s, margin for both
 
 /**
@@ -776,7 +780,12 @@ export function generateFallbackTags(
 	const finalTags = sanitizeTags(tags, { contentType: type });
 
 	// Extract title
-	let fallbackTitle = title || 'Untitled';
+	let fallbackTitle = compactTitleText(title) || buildHeuristicSourceTitle({
+		content,
+		summary: content,
+		url,
+		author: null,
+	}) || 'Saved Web Reference';
 	if (isWeakTitle(fallbackTitle)) {
 		fallbackTitle =
 			buildHeuristicSourceTitle({
@@ -784,7 +793,7 @@ export function generateFallbackTags(
 				summary: content,
 				url,
 				author: null,
-			}) || fallbackTitle;
+			}) || compactTitleText(fallbackTitle) || 'Saved Web Reference';
 	}
 
 	// Generate summary

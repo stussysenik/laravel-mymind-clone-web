@@ -10,6 +10,7 @@ import { useState, useRef } from 'react';
 import { Play, Instagram, Globe } from 'lucide-react';
 import { ExternalLinkIcon } from '@radix-ui/react-icons';
 import { useMutation } from '@redwoodjs/web';
+import { normalizeCardTitleText } from 'src/lib/cardText';
 import type { Card } from 'src/lib/types';
 import { TagDisplay, TagShimmerPlaceholder } from '../TagDisplay';
 import { AuthorDisplay } from '../AuthorDisplay';
@@ -118,7 +119,7 @@ export function InstagramCard({ card, index, onDelete, onArchive, onRestore, onC
 				{currentImageUrl ? (
 					<img
 						src={currentImageUrl}
-						alt={card.title || 'Instagram post'}
+						alt={normalizeCardTitleText(card.title, 'Instagram post')}
 						className="object-cover w-full h-full"
 						loading={isPriority ? "eager" : "lazy"}
 						onError={handleImageError}
@@ -253,10 +254,10 @@ export function InstagramCard({ card, index, onDelete, onArchive, onRestore, onC
 					)}
 				</div>
 
-				{/* Title (AI-generated summary) */}
+				{/* Title */}
 				{card.title && (
 					<h3 className="text-sm font-medium text-[var(--foreground)] line-clamp-2 leading-snug mb-1">
-						{card.title}
+						{normalizeCardTitleText(card.title)}
 					</h3>
 				)}
 

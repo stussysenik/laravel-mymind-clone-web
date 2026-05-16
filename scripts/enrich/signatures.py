@@ -10,29 +10,29 @@ import dspy
 
 class TitleSignature(dspy.Signature):
     """
-    You are a smart librarian labeling saved web items.
-    Generate a crisp, descriptive title of EXACTLY 3-5 words.
+    You are a smart librarian creating a personalized "save-it-later" memory label.
+    Generate a crisp, personalized recall title of EXACTLY 2-4 words.
     Rules:
     - Title case (capitalize main words)
     - No punctuation at the end
-    - Do NOT start with an article (a, an, the)
-    - Capture the specific subject, not just the category
-    - If the item is a tweet/social post, summarize the key claim
-    - Output ONLY the title — nothing else
+    - Aim for "recall value": how would the user remember this in their own mind?
+    - Avoid literal source titles; transform them into a concise mnemonic.
+    - If the item is a tweet/social post, capture the core "brainrot" or insight.
+    - Output ONLY the title — nothing else.
     """
     url: str       = dspy.InputField(desc="Source URL of the saved item")
     content: str   = dspy.InputField(desc="Content snippet, AI summary, or caption (may be empty)")
     tags: str      = dspy.InputField(desc="Comma-separated tags as context (may be empty)")
     card_type: str = dspy.InputField(desc="Card type: article | image | note | social | video | book | product | website")
-    title: str     = dspy.OutputField(desc="3-5 word title, title case, no trailing punctuation")
+    title: str     = dspy.OutputField(desc="2-4 word personalized recall label")
 
 
 class TitleQualitySignature(dspy.Signature):
     """
     Score a proposed title for a saved web item on a 0.0–1.0 scale.
-    Score 1.0: specific, 3-5 words, immediately tells you what the item is about.
-    Score 0.5: somewhat specific but vague or slightly off-topic.
-    Score 0.0: generic, wrong length, or reads like a category not a title.
+    Score 1.0: specific, 2-4 words, feels like a personalized memory label.
+    Score 0.5: too literal, too long, or slightly off-topic.
+    Score 0.0: generic, wrong length, or just a copy of the raw source title.
     """
     proposed_title: str = dspy.InputField(desc="The proposed title to score")
     url: str            = dspy.InputField(desc="Source URL for context")
@@ -41,23 +41,37 @@ class TitleQualitySignature(dspy.Signature):
     critique: str       = dspy.OutputField(desc="One-sentence critique or confirmation")
 
 
+class TagSignature(dspy.Signature):
+    """
+    You are an expert indexer for a polymath's personal encyclopedia (DK Encyclopedia style).
+    Generate a high-density set of 8-15 tags that exhaust the creative potential of the resource.
+    Rules:
+    - Include specific subjects, niche interests, and cross-disciplinary connections.
+    - Capture the 'vibe', aesthetic, and emotional resonance.
+    - Use interdisciplinary terms (e.g., 'computational-design', 'cybernetics', 'behavioral-economics').
+    - Aim for "connection-ready" tags that bridge disparate topics.
+    - Output ONLY comma-separated tags.
+    """
+    url: str       = dspy.InputField(desc="Source URL")
+    content: str   = dspy.InputField(desc="Content snippet or caption")
+    title: str     = dspy.InputField(desc="Personalized recall title")
+    card_type: str = dspy.InputField(desc="Card type")
+    tags: str      = dspy.OutputField(desc="8-15 comma-separated tags")
+
+
 class TagQualitySignature(dspy.Signature):
     """
-    You are evaluating whether a tag on a saved web item is useful.
-    A tag is USEFUL if:
-    - It is specific enough to meaningfully distinguish this item from others
-    - A user would realistically search for it to find THIS item
-    - It adds information beyond what the card type already implies
-    A tag is NOT USEFUL if:
-    - It is too generic to narrow a search (e.g. 'visual', 'content', 'design')
-    - It is vague sentiment or quality (e.g. 'dense', 'great', 'interesting')
-    - It duplicates the card type (e.g. tag='article' on an article card)
+    Score a set of tags for "Polymath Indexing" quality on a 0.0–1.0 scale.
+    Score 1.0: 8-15 tags, specific, interdisciplinary, captures vibe, high connection potential.
+    Score 0.5: too few tags, too literal, or missing the broader context.
+    Score 0.0: generic, repetitive, or duplicates card type/title without adding value.
     """
-    tag: str        = dspy.InputField(desc="The tag to evaluate")
-    card_title: str = dspy.InputField(desc="The card's title for context")
-    card_type: str  = dspy.InputField(desc="The card type")
-    is_useful: bool = dspy.OutputField(desc="True if the tag meaningfully helps find this item")
-    reason: str     = dspy.OutputField(desc="One short phrase explaining the judgment")
+    tags: str           = dspy.InputField(desc="The proposed tags to score")
+    url: str            = dspy.InputField(desc="Source URL for context")
+    content: str        = dspy.InputField(desc="Content snippet for context")
+    title: str          = dspy.InputField(desc="Card title for context")
+    score: float        = dspy.OutputField(desc="Float 0.0–1.0")
+    critique: str       = dspy.OutputField(desc="One-sentence critique or confirmation")
 
 
 class DescriptionSignature(dspy.Signature):

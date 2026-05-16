@@ -1,6 +1,6 @@
 import { createCardForUser } from './cards'
 import { db } from 'src/lib/db'
-import { enrichCardPipeline } from 'src/services/enrichment/enrichment'
+import { dispatchCardEnrichment } from 'src/lib/enrichmentDispatcher'
 
 jest.mock('src/lib/db', () => ({
   db: {
@@ -10,14 +10,14 @@ jest.mock('src/lib/db', () => ({
   },
 }))
 
-jest.mock('src/services/enrichment/enrichment', () => ({
-  enrichCardPipeline: jest.fn().mockResolvedValue(undefined),
+jest.mock('src/lib/enrichmentDispatcher', () => ({
+  dispatchCardEnrichment: jest.fn().mockResolvedValue('phoenix-sidecar'),
 }))
 
 const mockDb = db as unknown as {
   card: { create: jest.Mock }
 }
-const mockEnrich = enrichCardPipeline as unknown as jest.Mock
+const mockDispatch = dispatchCardEnrichment as unknown as jest.Mock
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -68,11 +68,11 @@ describe('createCardForUser', () => {
 
   it('enqueues enrichment for the new card id (fire-and-forget)', async () => {
     await createCardForUser('user_1', { url: 'https://example.com' })
-    expect(mockEnrich).toHaveBeenCalledWith('card_1')
+    expect(mockDispatch).toHaveBeenCalledWith('card_1')
   })
 
   it('does not throw if enrichment rejects (fire-and-forget)', async () => {
-    mockEnrich.mockRejectedValueOnce(new Error('enrichment blew up'))
+    mockDispatch.mockRejectedValueOnce(new Error('enrichment blew up'))
     await expect(
       createCardForUser('user_1', { url: 'https://example.com' })
     ).resolves.toBeDefined()

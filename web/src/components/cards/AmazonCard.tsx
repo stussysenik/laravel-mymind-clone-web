@@ -9,6 +9,7 @@
 
 import { useState } from 'react';
 import { Package, Star, Globe } from 'lucide-react';
+import { normalizeCardTitleText } from 'src/lib/cardText';
 import type { Card } from 'src/lib/types';
 import { MASONRY_IMAGE_SIZES, PRIORITY_CARD_COUNT } from 'src/lib/image-config';
 import { TagDisplay, TagShimmerPlaceholder } from '../TagDisplay';
@@ -54,7 +55,7 @@ export function AmazonCard({ card, index, onDelete, onArchive, onRestore, onClic
 				{card.imageUrl && !imageError ? (
 					<img
 						src={card.imageUrl}
-						alt={card.title || 'Product image'}
+						alt={normalizeCardTitleText(card.title, 'Product image')}
 						className="object-contain p-4 w-full h-full"
 						loading={isPriority ? "eager" : "lazy"}
 						onError={() => setImageError(true)}
@@ -100,7 +101,7 @@ export function AmazonCard({ card, index, onDelete, onArchive, onRestore, onClic
 			{/* Content */}
 			<div className="p-3">
 				<h3 className="text-sm font-medium text-[var(--foreground)] line-clamp-2 leading-snug">
-					{card.title}
+					{normalizeCardTitleText(card.title)}
 				</h3>
 				{rating && (
 					<div className="flex items-center gap-1 mt-1">

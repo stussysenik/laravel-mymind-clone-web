@@ -17,10 +17,15 @@ import { Globe, ExternalLink, Play, StickyNote, FileText, ShoppingBag, BookOpen,
 import { useMutation } from '@redwoodjs/web';
 import { AnalyzingIndicator } from 'src/components/AnalyzingIndicator';
 import { TagDisplay, TagShimmerPlaceholder } from 'src/components/TagDisplay';
+import {
+	resolveCardTitleText,
+	resolveCardTitleTooltip,
+	normalizeCardBodyText,
+	resolveCardDescriptionText,
+} from 'src/lib/cardText';
 import type { Card as CardType } from 'src/lib/types';
 import { detectPlatform, getPlatformInfo, extractDomain } from 'src/lib/platforms';
 import { useWebGPU } from 'src/lib/webgpu/context';
-import { decodeHtmlEntities } from 'src/lib/text-utils';
 import { getProcessingState } from 'src/lib/enrichment-timing';
 import { isCardProcessing } from 'src/components/cards/CardProcessingBadge';
 import { MASONRY_IMAGE_SIZES, PRIORITY_CARD_COUNT } from 'src/lib/image-config';
@@ -159,6 +164,25 @@ const GenericCard = memo(function GenericCard({ card, index, onDelete, onArchive
 	const TypeIcon = TYPE_ICONS[card.type];
 	const isVideo = card.url?.includes('vimeo');
 	const browserImageUrl = getBrowserImageUrl(card.imageUrl);
+	const displayTitle = resolveCardTitleText({
+		title: card.title,
+		content: card.content,
+		url: card.url,
+		type: card.type,
+		metadata: card.metadata,
+	});
+	const titleTooltip = resolveCardTitleTooltip({
+		title: card.title,
+		content: card.content,
+		url: card.url,
+		type: card.type,
+		metadata: card.metadata,
+	});
+	const normalizedDescription = resolveCardDescriptionText({
+		title: card.title,
+		content: card.content,
+		metadata: card.metadata,
+	});
 
 	// Processing updates are now handled by Supabase realtime in CardGridClient
 	// (targeted UPDATE events update cards in-place, no polling needed)
@@ -274,10 +298,10 @@ const GenericCard = memo(function GenericCard({ card, index, onDelete, onArchive
 				<div className="p-4 bg-gradient-to-br from-amber-50 to-orange-50 min-h-[120px]">
 					<h4 className="text-xs font-semibold text-orange-600 mb-2 flex items-center gap-1.5 uppercase tracking-wide">
 						<span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
-						{decodeHtmlEntities(card.title || 'Add a New Note')}
+						{displayTitle}
 					</h4>
 					<p className="text-sm text-gray-700 whitespace-pre-wrap line-clamp-6">
-						{decodeHtmlEntities(card.content?.slice(0, 200) || 'Start typing here...')}
+						{normalizeCardBodyText(card.content?.slice(0, 200), 'Start typing here...')}
 					</p>
 				</div>
 			);
@@ -345,16 +369,23 @@ const GenericCard = memo(function GenericCard({ card, index, onDelete, onArchive
 			{/* Content Section */}
 			<div className="flex flex-col p-3 gap-2">
 				{/* Title */}
-				{card.title && card.type !== 'note' && (
-					<h3 className="text-sm font-medium text-[var(--foreground)] line-clamp-2 leading-snug">
-						{decodeHtmlEntities(card.title)}
+				{card.type !== 'note' && (
+					<h3
+						className="text-sm font-medium text-[var(--foreground)] line-clamp-2 leading-snug"
+						data-testid="card-title"
+						title={titleTooltip}
+					>
+						{displayTitle}
 					</h3>
 				)}
 
 				{/* Summary */}
-				{card.metadata.summary && card.type !== 'note' && (
-					<p className="text-xs text-[var(--foreground-muted)] line-clamp-2">
-						{decodeHtmlEntities(card.metadata.summary)}
+				{normalizedDescription && card.type !== 'note' && (
+					<p
+						className="text-xs text-[var(--foreground-muted)] line-clamp-2"
+						data-testid="card-description"
+					>
+						{normalizedDescription}
 					</p>
 				)}
 

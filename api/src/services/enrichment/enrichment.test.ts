@@ -45,6 +45,7 @@ describe('buildScrapedCardUpdate', () => {
     expect(update.analysisImageUrl).toBe('https://example.com/hero.jpg')
     expect(update.imageCount).toBe(2)
     expect(update.metadata.scrapedTitle).toBe('Visual system teardown')
+    expect(update.metadata.scrapedDescription).toBe('Short caption')
     expect(update.metadata.scrapedImageUrl).toBe('https://example.com/hero.jpg')
     expect(update.metadata.images).toEqual([
       'https://example.com/hero.jpg',
@@ -257,6 +258,29 @@ describe('buildScrapedCardUpdate', () => {
       sourceTextCoverageTarget: 0.8,
       coverageTargetMet: true,
     })
+  })
+
+  it('derives a canonical scraped description from content when the scraper omits one', () => {
+    const update = buildScrapedCardUpdate(
+      {
+        title: 'Untitled',
+        content: null,
+        imageUrl: null,
+        url: 'https://example.com/article',
+        metadata: {},
+      },
+      {
+        title: 'Precision Extraction',
+        content:
+          'First paragraph from the article.\n\nSecond paragraph with more detail.',
+        domain: 'example.com',
+        url: 'https://example.com/article',
+      }
+    )
+
+    expect(update.metadata.scrapedDescription).toBe(
+      'First paragraph from the article.'
+    )
   })
 
   it('marks coverage misses and rendered recovery details when source text is still larger than extracted text', () => {

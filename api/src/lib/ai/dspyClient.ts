@@ -10,6 +10,7 @@
 
 import type { CardType, DSPyTagsResponse as SharedDSPyTagsResponse } from 'src/lib/semantic';
 import { DSPyTagsResponseSchema, flattenDSPyTags } from 'src/lib/semantic';
+import { compactTitleText } from './titleOptimization';
 
 // =============================================================================
 // CONFIGURATION
@@ -398,7 +399,8 @@ export async function extractTitleWithDSPy(
   // Remove leading separators
   cleanContent = cleanContent.replace(/^[\s\-:·]+/, '');
 
-  const title = cleanContent.slice(0, 80).trim() || 'Untitled';
+  const title =
+    compactTitleText(cleanContent.slice(0, 80).trim()) || 'Saved Visual Reference';
 
   return {
     title,

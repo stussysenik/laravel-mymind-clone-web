@@ -30,6 +30,7 @@ import {
 import { useQuery } from '@redwoodjs/web'
 
 import { CardDetailModal } from 'src/components/CardDetailModal/CardDetailModal'
+import { resolveCardTitleText, resolveCardTitleTooltip } from 'src/lib/cardText'
 import { haptic } from 'src/lib/haptics'
 import {
   type FeedCardRecord,
@@ -131,6 +132,24 @@ export function ShuffleModal({ onClose }: ShuffleModalProps) {
   // archive mutation and the clamp effect below.
   const safeIndex = cards.length === 0 ? 0 : Math.min(index, cards.length - 1)
   const currentCard = cards[safeIndex]
+  const currentCardTitle = currentCard
+    ? resolveCardTitleText({
+        title: currentCard.title,
+        content: currentCard.content,
+        url: currentCard.url,
+        type: currentCard.type,
+        metadata: currentCard.metadata,
+      })
+    : ''
+  const currentCardTooltip = currentCard
+    ? resolveCardTitleTooltip({
+        title: currentCard.title,
+        content: currentCard.content,
+        url: currentCard.url,
+        type: currentCard.type,
+        metadata: currentCard.metadata,
+      })
+    : ''
 
   const prev = useCallback(() => {
     if (safeIndex > 0) {
@@ -481,9 +500,10 @@ export function ShuffleModal({ onClose }: ShuffleModalProps) {
                     <div className="px-5 py-4" style={{ borderTop: '1px solid var(--border-subtle)' }}>
                       <h3
                         className="line-clamp-2 text-base font-semibold"
+                        title={currentCardTooltip}
                         style={{ color: 'var(--foreground)' }}
                       >
-                        {currentCard.title || 'Untitled Card'}
+                        {currentCardTitle}
                       </h3>
                       <div className="mt-2 flex items-center justify-between">
                         <span

@@ -9,9 +9,9 @@
 import { ExternalLink, Trash2, RotateCcw, Globe } from 'lucide-react';
 import { StackIcon } from '@radix-ui/react-icons';
 import { useState } from 'react';
+import { normalizeCardBodyText, normalizeCardTitleText } from 'src/lib/cardText';
 import type { Card } from 'src/lib/types';
 import { TagDisplay, TagShimmerPlaceholder } from '../TagDisplay';
-import { decodeHtmlEntities } from 'src/lib/text-utils';
 import { CardProcessingBadge, isCardProcessing } from './CardProcessingBadge';
 import { MASONRY_IMAGE_SIZES, PRIORITY_CARD_COUNT } from 'src/lib/image-config';
 
@@ -43,8 +43,7 @@ export function TwitterCard({ card, index, onDelete, onArchive, onRestore, onCli
 	const authorName = card.metadata.authorName || card.metadata.author || '';
 	const authorHandle = card.metadata.authorHandle || '';
 	const authorAvatar = card.metadata.authorAvatar || '';
-	// Decode HTML entities that may have been encoded by the scraper/API
-	const tweetText = decodeHtmlEntities(card.content || card.title || '');
+	const tweetText = normalizeCardBodyText(card.content || card.title || '');
 	// Multi-image support
 	const tweetImages = card.metadata.images as string[] | undefined;
 	const imageCount = tweetImages?.length ?? (card.imageUrl ? 1 : 0);
@@ -133,7 +132,7 @@ export function TwitterCard({ card, index, onDelete, onArchive, onRestore, onCli
 			<div className="flex flex-col gap-1 px-3 py-2 border-t border-[var(--border)]">
 				{card.title && (
 					<h3 className="text-sm font-medium text-[var(--foreground)] line-clamp-2 leading-snug">
-						{decodeHtmlEntities(card.title)}
+						{normalizeCardTitleText(card.title)}
 					</h3>
 				)}
 				<div className="text-xs text-[var(--foreground-muted)]">

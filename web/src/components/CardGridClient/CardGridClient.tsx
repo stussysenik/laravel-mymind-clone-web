@@ -27,6 +27,7 @@ import { navigate, useLocation } from '@redwoodjs/router'
 import { useMutation } from '@redwoodjs/web'
 import { Sparkles, X, Plus } from 'lucide-react'
 import { useToast } from 'src/components/Toast/Toast'
+import { resolveCardDescriptionText } from 'src/lib/cardText'
 import type { Card } from 'src/lib/types'
 import { Card as CardComponent } from 'src/components/Card/Card'
 import { TagScroller } from 'src/components/TagScroller/TagScroller'
@@ -205,7 +206,13 @@ function searchCardsByQuery(cards: Card[], query: string): Card[] {
 
   return cards.filter((card) => {
     const title = normalizeSearchValue(card.title)
-    const summary = normalizeSearchValue(card.metadata?.summary)
+    const summary = normalizeSearchValue(
+      resolveCardDescriptionText({
+        title: card.title,
+        content: card.content,
+        metadata: card.metadata,
+      })
+    )
     const content = normalizeSearchValue(card.content?.slice(0, 1200))
     const tags = card.tags.map((t) => normalizeSearchValue(t))
     const author = normalizeSearchValue(

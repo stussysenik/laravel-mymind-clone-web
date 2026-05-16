@@ -18,7 +18,11 @@ import { navigate } from '@redwoodjs/router'
 
 import { AnalyzingIndicator } from 'src/components/AnalyzingIndicator'
 import { getTagColor } from 'src/components/TagDisplay/TagDisplay'
-import { decodeHtmlEntities } from 'src/lib/text-utils'
+import {
+  resolveCardTitleText,
+  resolveCardTitleTooltip,
+  resolveCardDescriptionText,
+} from 'src/lib/cardText'
 import {
   formatRemainingTime,
   getEnrichmentProgress,
@@ -175,17 +179,18 @@ function getVisualSources(
 }
 
 function getDisplayTitle(card: FeedCardRecord): string {
-  const title = card.title?.trim()
-  if (title) {
-    return decodeHtmlEntities(title)
-  }
-
   if (getProcessingState(card.metadata) !== 'idle') {
     const source = getHumanSourceLabel(card.url)
     return source ? `Saving from ${source}` : 'Saving item'
   }
 
-  return 'Untitled'
+  return resolveCardTitleText({
+    title: card.title,
+    content: card.content,
+    url: card.url,
+    type: card.type,
+    metadata: card.metadata,
+  })
 }
 
 function getProcessingCopy(card: FeedCardRecord): {
@@ -539,11 +544,22 @@ export function FeedCardBody({
   card: FeedCardRecord
   showSummary?: boolean
 }) {
-  const summary = card.metadata?.summary
+  const title = resolveCardTitleText({
+    title: card.title,
+    content: card.content,
+    url: card.url,
+    type: card.type,
+    metadata: card.metadata,
+  })
+  const summary = resolveCardDescriptionText({
+    title: card.title,
+    content: card.content,
+    metadata: card.metadata,
+  })
 
   return (
     <div style={{ padding: '12px 14px 14px' }}>
-      {card.title && (
+      {title && (
         <h3
           style={{
             fontSize: 15,
@@ -558,7 +574,7 @@ export function FeedCardBody({
             textWrap: 'pretty',
           }}
         >
-          {card.title}
+          {title}
         </h3>
       )}
 
@@ -631,7 +647,13 @@ export function FeedCardDenseRow({
         className="min-w-0 flex-1 truncate text-[13px] tracking-tight font-medium"
         style={{ color: 'var(--foreground)' }}
       >
-        {decodeHtmlEntities(card.title || 'Untitled')}
+        {resolveCardTitleText({
+          title: card.title,
+          content: card.content,
+          url: card.url,
+          type: card.type,
+          metadata: card.metadata,
+        })}
       </span>
       {domain && (
         <span
@@ -660,13 +682,24 @@ export function FeedCardListItem({
   onOpen: () => void
   showSummary?: boolean
 }) {
-  const summary = card.metadata?.summary
+  const summary = resolveCardDescriptionText({
+    title: card.title,
+    content: card.content,
+    metadata: card.metadata,
+  })
   const domainLabel = getDomainLabel(card.url)
   const visualBadges = getVisualBadges(card).filter(
     (badge) => badge !== domainLabel
   )
   const processingCopy = getProcessingCopy(card)
   const displayTitle = getDisplayTitle(card)
+  const displayTooltip = resolveCardTitleTooltip({
+    title: card.title,
+    content: card.content,
+    url: card.url,
+    type: card.type,
+    metadata: card.metadata,
+  })
   const fallbackSummary =
     !summary && processingCopy
       ? 'Capturing the visual, title, and source details before it settles into your library.'
@@ -729,6 +762,7 @@ export function FeedCardListItem({
 
             <h3
               className="font-display font-semibold leading-[1.25]"
+              title={displayTooltip}
               style={{
                 color: 'var(--foreground)',
                 fontSize: '1.15rem',
@@ -755,7 +789,7 @@ export function FeedCardListItem({
                   wordBreak: 'break-word',
                 }}
               >
-                {decodeHtmlEntities(summary || fallbackSummary || '')}
+                {summary || fallbackSummary || ''}
               </p>
             )}
           </div>

@@ -1,6 +1,5 @@
 import { startExport, exportJob } from './export'
 import { db } from 'src/lib/db'
-import * as r2 from 'src/lib/r2'
 
 jest.mock('src/lib/db', () => ({
   db: {
@@ -15,15 +14,19 @@ jest.mock('src/lib/r2', () => ({
   uploadToR2: jest.fn().mockResolvedValue('https://r2.com/export.zip'),
 }))
 
-// Mock node-fetch
-jest.mock('node-fetch', () => jest.fn())
-const fetch = require('node-fetch')
+declare const mockCurrentUser: (user: unknown) => void
 
 describe('export service', () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    // Reset global context for test
-    global.context = { currentUser: { id: 'user-1' } }
+    mockCurrentUser({ id: 'user-1' })
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      headers: {
+        get: jest.fn().mockReturnValue('image/jpeg'),
+      },
+      arrayBuffer: jest.fn().mockResolvedValue(new ArrayBuffer(0)),
+    }) as jest.MockedFunction<typeof fetch>
   })
 
   it('starts an export job', async () => {

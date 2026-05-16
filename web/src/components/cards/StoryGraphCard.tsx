@@ -9,6 +9,7 @@
 
 import { useState } from 'react';
 import { Star, BookMarked, Globe } from 'lucide-react';
+import { normalizeCardTitleText } from 'src/lib/cardText';
 import type { Card } from 'src/lib/types';
 import { MASONRY_IMAGE_SIZES, PRIORITY_CARD_COUNT } from 'src/lib/image-config';
 import { TagDisplay, TagShimmerPlaceholder } from '../TagDisplay';
@@ -54,7 +55,7 @@ export function StoryGraphCard({ card, index, onDelete, onArchive, onRestore, on
 				{card.imageUrl && !imageError ? (
 					<img
 						src={card.imageUrl}
-						alt={card.title || 'Book cover'}
+						alt={normalizeCardTitleText(card.title, 'Book cover')}
 						className="object-cover w-full h-full"
 						loading={isPriority ? "eager" : "lazy"}
 						onError={() => setImageError(true)}
@@ -101,7 +102,7 @@ export function StoryGraphCard({ card, index, onDelete, onArchive, onRestore, on
 			{/* Content */}
 			<div className="p-3 bg-[#1A1625]">
 				<h3 className="text-sm font-medium text-white line-clamp-2 leading-snug">
-					{card.title}
+					{normalizeCardTitleText(card.title)}
 				</h3>
 				{author && (
 					<p className="mt-1 text-xs text-[#9B7EBD]">by {author}</p>

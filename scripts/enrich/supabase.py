@@ -201,12 +201,24 @@ def needs_description(card: dict) -> bool:
 # ── Writes ───────────────────────────────────────────────────────────────────
 
 
-def write_title(card_id: str, new_title: str, confidence: float) -> bool:
+def write_tags(card_id: str, tags: list[str], confidence: float) -> bool:
     return supabase_patch(
         "cards",
         {"id": f"eq.{card_id}"},
-        {"title": new_title, "title_confidence": confidence},
+        {"tags": tags, "tag_confidence": confidence},
     )
+
+
+def needs_tags(card: dict) -> bool:
+    if card.get("tags_edited_at"):
+        return False
+    tags = card.get("tags") or []
+    # If fewer than 5 tags (the old limit), it's a candidate for "exhaustive" re-tagging
+    if len(tags) < 5:
+        return True
+    if card.get("tag_confidence") is None:
+        return True
+    return False
 
 
 def write_description(

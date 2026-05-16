@@ -95,6 +95,8 @@ export interface CardMetadata {
   vectorBackend?: SharedVectorBackend
   previewSource?: SharedPreviewSource
   previewAspectRatio?: string
+  scrapedTitle?: string
+  scrapedDescription?: string
 
   // Social engagement
   engagement?: {

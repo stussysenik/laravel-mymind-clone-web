@@ -2,6 +2,7 @@ import type { CardQuery, CardQueryVariables } from 'types/graphql'
 import type { CellSuccessProps, CellFailureProps } from '@redwoodjs/web'
 
 import { getBrowserImageUrl } from 'src/lib/imageProxy'
+import { resolveCardTitleText } from 'src/lib/cardText'
 
 export const QUERY = gql`
   query CardQuery($id: String!) {
@@ -53,6 +54,16 @@ export const Success = ({
   card,
 }: CellSuccessProps<CardQuery, CardQueryVariables>) => {
   if (!card) return <Empty />
+  const displayTitle = resolveCardTitleText({
+    title: card.title,
+    content: card.content,
+    url: card.url,
+    type: card.type,
+    metadata:
+      card.metadata && typeof card.metadata === 'object'
+        ? (card.metadata as Record<string, unknown>)
+        : undefined,
+  })
 
   return (
     <div
@@ -65,7 +76,7 @@ export const Success = ({
       {card.imageUrl && (
         <img
           src={getBrowserImageUrl(card.imageUrl) || card.imageUrl}
-          alt={card.title || ''}
+          alt={displayTitle}
           className="w-full object-cover"
           style={{ maxHeight: '400px' }}
         />
@@ -74,8 +85,9 @@ export const Success = ({
         <h2
           className="font-display text-xl mb-2"
           style={{ color: 'var(--foreground)' }}
+          title={displayTitle}
         >
-          {card.title || 'Untitled'}
+          {displayTitle}
         </h2>
         {(card.metadata as any)?.summary && (
           <p

@@ -31,16 +31,18 @@ except ImportError:
 
 from .gates import apply_gate, env_thresholds
 from .lm import configure_lm
-from .pipeline import DescriptionPipeline, TitlePipeline
+from .pipeline import DescriptionPipeline, TagPipeline, TitlePipeline
 from .supabase import (
     SupabaseError,
     fetch_weak_cards,
     finish_batch_stats,
     needs_description,
+    needs_tags,
     needs_title,
     start_batch_stats,
     upsert_review_item,
     write_description,
+    write_tags,
     write_title,
 )
 

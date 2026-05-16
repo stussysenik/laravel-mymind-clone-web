@@ -201,6 +201,37 @@ function pickText(value: unknown): string | null {
   return trimmed ? trimmed : null
 }
 
+function deriveCanonicalDescription(
+  title: string | null,
+  description: string | null,
+  content: string | null
+): string | null {
+  const normalizedTitle = pickText(title)
+  const explicitDescription = pickText(description)
+  if (explicitDescription) {
+    return explicitDescription
+  }
+
+  const normalizedContent = pickText(content)
+  if (!normalizedContent) {
+    return null
+  }
+
+  const excerpt = normalizedContent
+    .split(/\n{2,}/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .find((part) => !normalizedTitle || part !== normalizedTitle)
+
+  if (!excerpt) {
+    return null
+  }
+
+  return excerpt.length > 280
+    ? excerpt.slice(0, 279).trimEnd() + '…'
+    : excerpt
+}
+
 type GeneratedTagOptions = Parameters<typeof sanitizeGeneratedTags>[1]
 
 function buildGeneratedTagOptions(args: {
@@ -479,7 +510,11 @@ export function buildScrapedCardUpdate(
 
   const scrapedTitle = pickText(scraped?.title)
   const scrapedContent = pickText(scraped?.content)
-  const scrapedDescription = pickText(scraped?.description)
+  const scrapedDescription = deriveCanonicalDescription(
+    scrapedTitle,
+    pickText(scraped?.description),
+    scrapedContent
+  )
   const directScrapedImageUrl =
     pickText(scraped?.imageUrl) || pickText(scraped?.images?.[0])
   const scrapedImages = toStringArray(scraped?.images)

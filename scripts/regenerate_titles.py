@@ -84,6 +84,11 @@ def heuristic_title(card: dict) -> str | None:
     meta   = card.get("metadata") or {}
     tags   = card.get("tags") or []
 
+    # 0. Prefer scraper-resolved metadata already stored on the card.
+    for field in [meta.get("scrapedTitle"), meta.get("title")]:
+        if field and isinstance(field, str) and not is_weak_title(field):
+            return field.strip()[:80]
+
     # 1. Try the URL slug (last meaningful path segment)
     if url:
         try:
@@ -102,7 +107,7 @@ def heuristic_title(card: dict) -> str | None:
             pass
 
     # 2. Try first sentence of content/summary
-    for field in [meta.get("summary"), content]:
+    for field in [meta.get("scrapedDescription"), meta.get("summary"), content]:
         if field and isinstance(field, str) and len(field) > 10:
             # Extract first sentence
             sentence = re.split(r'[.!?]\s', field.strip())[0]
@@ -189,7 +194,7 @@ def fetch_weak_title_cards(conn, limit: int) -> list[dict]:
                   'untitled','untitled note','link','saved link',
                   'saved item','website','instagram post','twitter post','x post'
                 ])
-                OR LOWER(title) LIKE 'untitled%'
+                OR LOWER(title) LIKE 'untitled%%'
                 OR title ~ '^https?://'
                 OR LENGTH(TRIM(title)) < 5
               )

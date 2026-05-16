@@ -94,17 +94,19 @@ export async function upsertRecord(
   try {
     const vector = await embedDocument(record.text)
     const provenance = getEmbeddingProvenance()
-    await index.upsert([
-      {
-        id: record.id,
-        values: vector,
-        metadata: {
-          ...(record.metadata || {}),
-          embedding_provider: provenance.provider || '',
-          embedding_model: provenance.model || '',
+    await index.upsert({
+      records: [
+        {
+          id: record.id,
+          values: vector,
+          metadata: {
+            ...(record.metadata || {}),
+            embedding_provider: provenance.provider || '',
+            embedding_model: provenance.model || '',
+          },
         },
-      },
-    ])
+      ],
+    })
 
     console.log(`[Pinecone] Upserted record: ${record.id}`)
     return true
@@ -172,7 +174,7 @@ export async function deleteRecord(id: string): Promise<boolean> {
   }
 
   try {
-    await index.deleteOne(id)
+    await index.deleteOne({ id })
     console.log(`[Pinecone] Deleted record: ${id}`)
     return true
   } catch (error) {

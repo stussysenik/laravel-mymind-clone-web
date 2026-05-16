@@ -85,15 +85,16 @@ defmodule MymindEnrichment.Pipeline.QualityGate do
 
   @doc """
   Validate a classification result. Returns {:ok, cleaned_classification}
-  or {:error, reason} if the result is unsalvageable.
+  with deterministic recovery when model tags are generic or empty.
 
   Fixes applied:
   1. Remove blocked tags
   2. Deduplicate near-synonyms (keep the most specific one)
   3. Ensure aesthetic tag presence
   4. Cap at 5 tags with aesthetic guaranteed
+  5. Recover deterministic tags when the model output collapses to generic noise
   """
-  def validate(card_id, %Classification{} = classification) do
+  def validate(card_id, %Classification{} = classification, context \\ %{}) do
     tags = classification.tags
 
     # Step 1: Remove blocked tags and stopwords
@@ -102,30 +103,48 @@ defmodule MymindEnrichment.Pipeline.QualityGate do
       MapSet.member?(@blocked_tags, lower) or MapSet.member?(@stopwords, lower)
     end)
 
-    if cleaned == [] do
-      id_str = if is_binary(card_id) and byte_size(card_id) == 16, do: Base.encode16(card_id, case: :lower), else: "#{card_id}"
-      Logger.warning("[QualityGate] Card #{id_str}: ALL tags were blocked: #{inspect(tags)}")
-      {:error, "All tags are generic/blocked"}
-    else
-      # Step 2: Deduplicate near-synonyms
-      deduped = dedup_synonyms(cleaned)
+    recovered? = cleaned == []
 
-      # Step 3: Ensure aesthetic tag
-      with_aesthetic = ensure_aesthetic(deduped, classification.type)
+    normalized_input =
+      if recovered? do
+        id_str = if is_binary(card_id) and byte_size(card_id) == 16, do: Base.encode16(card_id, case: :lower), else: "#{card_id}"
+        Logger.warning("[QualityGate] Card #{id_str}: ALL tags were blocked: #{inspect(tags)} — recovering heuristically")
+        recover_tags(context, classification.type)
+      else
+        cleaned
+      end
 
-      # Step 4: Cap at 5, keeping aesthetic
-      final = cap_tags(with_aesthetic, 5)
+    # Step 2: Deduplicate near-synonyms
+    deduped = dedup_synonyms(normalized_input)
 
-      id_str = if is_binary(card_id) and byte_size(card_id) == 16, do: Base.encode16(card_id, case: :lower), else: "#{card_id}"
-      removed = max(0, length(tags) - length(final))
-      added = max(0, length(final) - length(cleaned))
-      Logger.info(
-        "[QualityGate] Card #{id_str}: #{inspect(final)} " <>
-          "(#{removed} removed, #{added} added, #{length(final)} final)"
-      )
+    # Step 3: Ensure aesthetic tag
+    with_aesthetic = ensure_aesthetic(deduped, classification.type)
 
-      {:ok, %{classification | tags: final}}
-    end
+    # Step 4: Cap at 5, keeping aesthetic
+    final = cap_tags(with_aesthetic, 5)
+
+    id_str = if is_binary(card_id) and byte_size(card_id) == 16, do: Base.encode16(card_id, case: :lower), else: "#{card_id}"
+    removed = max(0, length(tags) - length(final))
+    added = max(0, length(final) - length(cleaned))
+    Logger.info(
+      "[QualityGate] Card #{id_str}: #{inspect(final)} " <>
+        "(#{removed} removed, #{added} added, #{length(final)} final, recovered=#{recovered?})"
+    )
+
+    {:ok,
+     %{
+       classification
+       | tags: final,
+         provenance: merge_provenance(classification.provenance, %{
+           "qualityGate" => %{
+             "blockedInputTags" => tags,
+             "removedCount" => removed,
+             "addedCount" => added,
+             "recovered" => recovered?,
+             "finalTags" => final
+           }
+         })
+     }}
   end
 
   # --- Synonym deduplication ---
@@ -177,4 +196,77 @@ defmodule MymindEnrichment.Pipeline.QualityGate do
       Enum.take(tags, max)
     end
   end
+
+  defp recover_tags(context, content_type) do
+    title_tokens =
+      tokenize(context[:title] || context["title"])
+
+    content_tokens =
+      tokenize(context[:content] || context["content"])
+      |> Enum.take(3)
+
+    url_tokens =
+      extract_url_tokens(context[:url] || context["url"])
+
+    recovered =
+      (title_tokens ++ content_tokens ++ url_tokens)
+      |> Enum.reject(&MapSet.member?(@blocked_tags, &1))
+      |> Enum.reject(&MapSet.member?(@stopwords, &1))
+      |> Enum.uniq()
+      |> Enum.take(4)
+
+    base =
+      case recovered do
+        [] -> [default_subject_tag(content_type)]
+        _ -> recovered
+      end
+
+    ensure_aesthetic(base, content_type)
+  end
+
+  defp tokenize(value) when is_binary(value) do
+    value
+    |> String.downcase()
+    |> String.replace(~r/[^a-z0-9\s-]/u, " ")
+    |> String.split(~r/\s+/, trim: true)
+    |> Enum.filter(&(String.length(&1) > 3))
+  end
+
+  defp tokenize(_), do: []
+
+  defp extract_url_tokens(value) when is_binary(value) and value != "" do
+    case URI.parse(value) do
+      %URI{host: host, path: path} ->
+        host_tokens =
+          (host || "")
+          |> String.downcase()
+          |> String.replace_prefix("www.", "")
+          |> String.split(".")
+          |> Enum.reject(&(&1 in ["com", "net", "org", "io", "co", "app"]))
+          |> Enum.filter(&(String.length(&1) > 2))
+
+        path_tokens =
+          (path || "")
+          |> String.replace(~r/[_\/-]+/u, " ")
+          |> tokenize()
+
+        host_tokens ++ path_tokens
+
+      _ ->
+        []
+    end
+  end
+
+  defp extract_url_tokens(_), do: []
+
+  defp default_subject_tag("product"), do: "product-reference"
+  defp default_subject_tag("video"), do: "motion-reference"
+  defp default_subject_tag("social"), do: "social-reference"
+  defp default_subject_tag("image"), do: "visual-reference"
+  defp default_subject_tag("book"), do: "reading-reference"
+  defp default_subject_tag("movie"), do: "cinema-reference"
+  defp default_subject_tag(_), do: "reference"
+
+  defp merge_provenance(nil, patch), do: patch
+  defp merge_provenance(provenance, patch) when is_map(provenance), do: Map.merge(provenance, patch)
 end

@@ -130,144 +130,40 @@ export const TYPE_FALLBACK_TAGS: Record<CardType, readonly string[]> = {
 
 export const BLOCKED_TAG_VALUES = [
   'a',
-  'ai',
-  'amazing',
   'an',
   'app',
-  'article',
-  'art',
-  'artificial-intelligence',
-  'artistic',
-  'awesome',
-  'beautiful',
-  'behance',
-  'best',
-  'beginner',
-  'bluesky',
-  'book',
   'bookmark',
-  'business',
-  'clean',
-  'code',
-  'coding',
-  'computer-science',
-  'complex',
-  'contemporary',
-  'content',
-  'cool',
-  'creative',
-  'cracked',
-  'culture',
-  'data',
-  'data-science',
-  'design',
-  'development',
-  'digital',
-  'dribbble',
-  'educational',
-  'efficient',
-  'elegant',
-  'engineering',
-  'exploratory',
-  'explore',
-  'facebook',
-  'favorite',
-  'film',
-  'fun',
-  'functional',
-  'general',
-  'github',
-  'good',
-  'google',
-  'great',
-  'helpful',
-  'important',
-  'information',
-  'informative',
-  'instagram',
-  'interesting',
-  'internet',
-  'innovative',
-  'inspiring',
-  'letterboxd',
-  'light',
-  'link',
-  'linkedin',
   'loading',
-  'machine-learning',
-  'mastodon',
-  'media',
-  'misc',
-  'modern',
-  'modernism',
-  'music',
   'my',
-  'netflix',
-  'new',
-  'news',
-  'nice',
-  'note',
-  'old',
-  'online',
-  'open-source',
-  'other',
   'page',
-  'photo',
-  'popular',
-  'post',
-  'precise',
-  'premium',
-  'programming',
-  'project',
-  'promotional',
-  'quality',
-  'random',
-  'reading',
   'redirect',
-  'reddit',
-  'resource',
   'saved',
   'share',
   'sharing',
-  'simple',
   'site',
-  'slick',
-  'social',
-  'software',
-  'solid',
-  'some',
-  'soundcloud',
-  'stuff',
-  'style',
-  'technical',
-  'technology',
-  'tech',
   'the',
-  'things',
-  'thoughts',
-  'threads',
-  'tiktok',
-  'tool',
-  'top',
-  'trending',
-  'twitter',
-  'unique',
   'update',
-  'useful',
-  'various',
-  'video',
-  'viral',
-  'web',
   'website',
-  'work',
-  'x',
-  'youtube',
 ] as const
 
 export const BLOCKED_TAGS = new Set<string>(BLOCKED_TAG_VALUES)
 
-export const TAG_LIMIT = 5
+export const TAG_LIMIT = 15
 export const MIN_TAGS = 3
+
+export const ATTENTION_REASON_VALUES = [
+  'missing_visual_review',
+  'title_degraded',
+  'tags_recovered',
+  'summary_missing',
+  'weak_media',
+] as const
+
+export const AttentionReasonSchema = z.enum(ATTENTION_REASON_VALUES)
+export type AttentionReason = z.infer<typeof AttentionReasonSchema>
+
+export const AttentionQueueSchema = z.array(AttentionReasonSchema).default([])
+export type AttentionQueue = z.infer<typeof AttentionQueueSchema>
 
 const RAW_CLASSIFICATION_RESULT_SCHEMA = z.object({
   type: z.string().trim().min(1),
@@ -275,6 +171,7 @@ const RAW_CLASSIFICATION_RESULT_SCHEMA = z.object({
   tags: z.array(z.string()).default([]),
   summary: z.string().default(''),
   platform: z.string().trim().optional(),
+  attention: z.array(z.string()).optional().default([]),
 })
 
 export const ClassificationResultSchema = z.object({
@@ -283,6 +180,7 @@ export const ClassificationResultSchema = z.object({
   tags: z.array(z.string()).min(1).max(TAG_LIMIT),
   summary: z.string().trim().min(1).max(500),
   platform: z.string().trim().min(1).optional(),
+  attention: AttentionQueueSchema,
 })
 
 export type ClassificationResult = z.infer<typeof ClassificationResultSchema>
@@ -799,6 +697,7 @@ export function buildClassificationResult(
   const summary = (parsed.summary.trim() || title).slice(0, 500)
   const tags = sanitizeTags(parsed.tags, { contentType: type })
   const platform = parsed.platform?.trim() || undefined
+  const attention = AttentionQueueSchema.parse(parsed.attention)
 
   return ClassificationResultSchema.parse({
     type,
@@ -806,6 +705,7 @@ export function buildClassificationResult(
     summary,
     tags,
     platform,
+    attention,
   })
 }
 

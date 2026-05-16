@@ -8,6 +8,7 @@
 
 import { useState } from 'react';
 import { Play, Globe } from 'lucide-react';
+import { normalizeCardTitleText } from 'src/lib/cardText';
 import type { Card } from 'src/lib/types';
 import { TagDisplay, TagShimmerPlaceholder } from '../TagDisplay';
 import { CardActions, ExternalLinkButton } from './CardActions';
@@ -56,7 +57,7 @@ export function YouTubeCard({ card, index, onDelete, onArchive, onRestore, onCli
 				{card.imageUrl && !imageError ? (
 					<img
 						src={card.imageUrl}
-						alt={card.title || 'YouTube video'}
+						alt={normalizeCardTitleText(card.title, 'YouTube video')}
 						className="object-cover w-full h-full"
 						loading={isPriority ? "eager" : "lazy"}
 						onError={() => setImageError(true)}
@@ -122,7 +123,7 @@ export function YouTubeCard({ card, index, onDelete, onArchive, onRestore, onCli
 			<div className="p-3">
 				{/* Title */}
 				<h3 className="mb-1 text-sm font-medium text-[var(--foreground)] line-clamp-2 leading-snug">
-					{card.title}
+					{normalizeCardTitleText(card.title)}
 				</h3>
 
 				{/* Channel & Views */}

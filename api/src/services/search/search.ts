@@ -40,7 +40,7 @@ type SearchRow = {
   content: string | null
   url: string | null
   image_url: string | null
-  metadata: Record<string, unknown> | null
+  metadata: Prisma.JsonValue | null
   tags: string[] | null
   created_at: Date
   updated_at: Date
@@ -62,12 +62,22 @@ type SearchCardRecord = {
   content: string | null
   url: string | null
   imageUrl: string | null
-  metadata: Record<string, unknown>
+  metadata: Prisma.JsonValue
   tags: string[]
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
   archivedAt: Date | null
+}
+
+function toMetadataObject(
+  metadata: Prisma.JsonValue | null | undefined
+): Prisma.JsonObject {
+  return metadata &&
+    typeof metadata === 'object' &&
+    !Array.isArray(metadata)
+    ? (metadata as Prisma.JsonObject)
+    : {}
 }
 
 type SearchDiagnostics = {
@@ -132,6 +142,8 @@ function getVisibleTags(
 }
 
 function mapSearchRow(row: SearchRow) {
+  const metadata = toMetadataObject(row.metadata)
+
   return {
     id: row.id,
     userId: row.user_id,
@@ -140,8 +152,8 @@ function mapSearchRow(row: SearchRow) {
     content: row.content,
     url: row.url,
     imageUrl: row.image_url,
-    metadata: row.metadata || {},
-    tags: getVisibleTags(row.tags, row.metadata, row.url),
+    metadata,
+    tags: getVisibleTags(row.tags, metadata, row.url),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     deletedAt: row.deleted_at,
@@ -164,12 +176,7 @@ function mapCardRecord(card: {
   deletedAt: Date | null
   archivedAt: Date | null
 }): SearchCardRecord {
-  const metadata =
-    card.metadata &&
-    typeof card.metadata === 'object' &&
-    !Array.isArray(card.metadata)
-      ? (card.metadata as Record<string, unknown>)
-      : {}
+  const metadata = toMetadataObject(card.metadata as Prisma.JsonValue | null)
 
   return {
     ...card,
@@ -469,31 +476,35 @@ export const searchCardsForUserDetailed = async (
         ranked: rankedCards.size,
       },
       skipped,
-      results: limitedEntries.map((entry, index) => ({
-        rank: index + 1,
-        id: entry.card.id,
-        title: entry.card.title,
-        url: entry.card.url,
-        tags: entry.card.tags,
-        embeddingStatus:
-          typeof entry.card.metadata.embeddingStatus === 'string'
-            ? entry.card.metadata.embeddingStatus
-            : null,
-        embeddingProvider:
-          typeof entry.card.metadata.embeddingProvider === 'string'
-            ? entry.card.metadata.embeddingProvider
-            : null,
-        embeddingModel:
-          typeof entry.card.metadata.embeddingModel === 'string'
-            ? entry.card.metadata.embeddingModel
-            : null,
-        embeddingDimension:
-          typeof entry.card.metadata.embeddingDimension === 'number'
-            ? entry.card.metadata.embeddingDimension
-            : null,
-        signals: entry.signals,
-        reasons: summarizeReasons(entry.reasons),
-      })),
+      results: limitedEntries.map((entry, index) => {
+        const metadata = toMetadataObject(entry.card.metadata)
+
+        return {
+          rank: index + 1,
+          id: entry.card.id,
+          title: entry.card.title,
+          url: entry.card.url,
+          tags: entry.card.tags,
+          embeddingStatus:
+            typeof metadata.embeddingStatus === 'string'
+              ? metadata.embeddingStatus
+              : null,
+          embeddingProvider:
+            typeof metadata.embeddingProvider === 'string'
+              ? metadata.embeddingProvider
+              : null,
+          embeddingModel:
+            typeof metadata.embeddingModel === 'string'
+              ? metadata.embeddingModel
+              : null,
+          embeddingDimension:
+            typeof metadata.embeddingDimension === 'number'
+              ? metadata.embeddingDimension
+              : null,
+          signals: entry.signals,
+          reasons: summarizeReasons(entry.reasons),
+        }
+      }),
     }
 
     logger.info(

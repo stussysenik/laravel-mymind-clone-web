@@ -75,7 +75,7 @@ describe('NIM content strategy — routing', () => {
 		expect(result.tags.length).toBeGreaterThan(0)
 	})
 
-	it('posts to NVIDIA NIM with Bearer auth and the default deepseek model', async () => {
+	it('posts to NVIDIA NIM with Bearer auth and the default current deepseek model', async () => {
 		process.env.NIM_API_KEY = 'test-nim-key'
 		delete process.env.NIM_CLASSIFICATION_MODEL
 
@@ -113,7 +113,7 @@ describe('NIM content strategy — routing', () => {
 		})
 
 		const body = JSON.parse((calledInit as RequestInit).body as string)
-		expect(body.model).toBe('deepseek-ai/deepseek-v3.1')
+		expect(body.model).toBe('deepseek-ai/deepseek-v3.2')
 		expect(body.temperature).toBe(0.3)
 		expect(body.max_tokens).toBeGreaterThanOrEqual(8000)
 		expect(Array.isArray(body.messages)).toBe(true)

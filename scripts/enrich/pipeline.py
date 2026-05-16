@@ -11,21 +11,10 @@ from .signatures import (
 )
 
 
-# Heuristic blocklist for tag auditing — kept in sync with scripts/nim_titles.py.
+# Heuristic blocklist for tag auditing — kept in sync with api/src/lib/semantic.ts
 GENERIC_TAG_BLOCKLIST = {
-    # content-type noise (already encoded in card.type)
-    "visual", "text", "link", "article", "content", "post", "image",
-    # vague quality adjectives
-    "dense", "composition", "layout", "minimal", "clean", "simple",
-    "complex", "detailed", "modern", "classic", "new", "old", "best",
-    "top", "great", "good", "nice", "cool", "interesting", "useful",
-    # social / engagement noise
-    "conversation", "discussion", "thread", "comment", "reply",
-    "popular", "viral", "trending",
-    # filler
-    "stuff", "things", "misc", "other", "general", "various", "more",
-    # audit-confirmed noise from live data (2026-04-14)
-    "raw", "studio-lit", "tweet",
+    "bookmark", "loading", "redirect", "saved", "share", "sharing",
+    "site", "update", "website",
 }
 
 
@@ -123,23 +112,60 @@ class DescriptionPipeline(dspy.Module):
         }
 
 
-class TagAuditor(dspy.Module):
-    """Retained from scripts/nim_titles.py for CLI parity."""
+class TagPipeline(dspy.Module):
+    """Generates a high-density set of tags and scores them with a CoT critic."""
 
     def __init__(self) -> None:
-        self.evaluate = dspy.Predict(TagQualitySignature)
+        self.generate = dspy.Predict(TagSignature)
+        self.score = dspy.ChainOfThought(TagQualitySignature)
 
-    def forward(self, tag: str, title: str, card_type: str) -> dict:
-        if tag.lower() in GENERIC_TAG_BLOCKLIST or len(tag) <= 2:
-            return {"useful": False, "reason": "blocklist", "source": "heuristic"}
-        if tag.lower() == card_type.lower():
-            return {"useful": False, "reason": "duplicates card type", "source": "heuristic"}
+    def forward(self, card: dict, title: str | None = None) -> dict:
+        url = card.get("url") or ""
+        content = _truncate(card.get("content") or "", 600)
+        ctype = card.get("type") or "website"
+        title = title or card.get("title") or ""
+
+        gen = self.generate(url=url, content=content, title=title, card_type=ctype)
+        raw_tags = gen.tags.strip().strip('"\'').rstrip(".")
+        
+        # Clean up tags: split by comma, strip whitespace, remove empty
+        tags = [t.strip().lower() for t in raw_tags.split(",") if t.strip()]
+        
+        # Heuristic filtering against blocklist
+        filtered_tags = [t for t in tags if t not in GENERIC_TAG_BLOCKLIST and len(t) > 2]
+        
+        # Ensure at least some tags remain
+        if not filtered_tags:
+            return {"tags": [], "score": 0.0, "critique": "No useful tags generated"}
+
+        sc = self.score(
+            tags=", ".join(filtered_tags),
+            url=url,
+            content=content,
+            title=title
+        )
         try:
-            result = self.evaluate(tag=tag, card_title=title, card_type=card_type)
+            score = float(sc.score)
+        except (ValueError, TypeError):
+            score = 0.5
+
+        return {"tags": filtered_tags, "score": score, "critique": sc.critique}
+
+
+class TagAuditor(dspy.Module):
+    """Evaluates existing tags for Polymath Index quality."""
+
+    def __init__(self) -> None:
+        self.evaluate = dspy.ChainOfThought(TagQualitySignature)
+
+    def forward(self, tags: list[str], title: str, url: str, content: str) -> dict:
+        tags_str = ", ".join(tags)
+        try:
+            result = self.evaluate(tags=tags_str, title=title, url=url, content=content)
             return {
-                "useful": bool(result.is_useful),
-                "reason": result.reason,
+                "score": float(result.score),
+                "critique": result.critique,
                 "source": "dspy",
             }
         except Exception:
-            return {"useful": True, "reason": "eval failed, keeping", "source": "error"}
+            return {"score": 0.5, "critique": "Audit failed", "source": "error"}

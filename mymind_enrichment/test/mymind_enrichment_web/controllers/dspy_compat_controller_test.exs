@@ -1,5 +1,20 @@
 defmodule MymindEnrichmentWeb.DspyCompatControllerTest do
-  use MymindEnrichmentWeb.ConnCase, async: true
+  use MymindEnrichmentWeb.ConnCase, async: false
+
+  setup do
+    previous_nim = System.get_env("NIM_API_KEY")
+    previous_zhipu = System.get_env("ZHIPU_API_KEY")
+
+    System.delete_env("NIM_API_KEY")
+    System.delete_env("ZHIPU_API_KEY")
+
+    on_exit(fn ->
+      restore_env("NIM_API_KEY", previous_nim)
+      restore_env("ZHIPU_API_KEY", previous_zhipu)
+    end)
+
+    :ok
+  end
 
   test "GET /health exposes DSPy compatibility", %{conn: conn} do
     conn = get(conn, "/health")
@@ -83,4 +98,7 @@ defmodule MymindEnrichmentWeb.DspyCompatControllerTest do
     assert is_binary(reasoning)
     assert primary != [] or contextual != [] or vibe != ""
   end
+
+  defp restore_env(key, nil), do: System.delete_env(key)
+  defp restore_env(key, value), do: System.put_env(key, value)
 end

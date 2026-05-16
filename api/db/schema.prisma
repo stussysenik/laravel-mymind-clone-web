@@ -29,8 +29,10 @@ model Card {
   tags                   String[]  @default([])
   titleConfidence        Float?    @map("title_confidence")
   descriptionConfidence  Float?    @map("description_confidence")
+  tagConfidence          Float?    @map("tag_confidence")
   titleEditedAt          DateTime? @map("title_edited_at") @db.Timestamptz
   descriptionEditedAt    DateTime? @map("description_edited_at") @db.Timestamptz
+  tagsEditedAt           DateTime? @map("tags_edited_at") @db.Timestamptz
   createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt              DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt              DateTime? @map("deleted_at") @db.Timestamptz

@@ -23,8 +23,12 @@ import {
   getBrowserImageUrl,
   getFallbackScreenshotUrl,
 } from 'src/lib/imageProxy'
+import {
+  resolveCardTitleText,
+  resolveCardTitleTooltip,
+  resolveCardDescriptionText,
+} from 'src/lib/cardText'
 import { extractDomain, isVideoUrl } from 'src/lib/platforms'
-import { decodeHtmlEntities } from 'src/lib/text-utils'
 
 // =============================================================================
 // TYPES
@@ -72,6 +76,25 @@ export function FocusCard({
   const isVideo = card.url ? isVideoUrl(card.url) : false
   const browserImageUrl = getBrowserImageUrl(card.imageUrl)
   const screenshotUrl = getFallbackScreenshotUrl(card.url)
+  const normalizedTitle = resolveCardTitleText({
+    title: card.title,
+    content: card.content,
+    url: card.url,
+    type: card.type,
+    metadata: card.metadata,
+  })
+  const titleTooltip = resolveCardTitleTooltip({
+    title: card.title,
+    content: card.content,
+    url: card.url,
+    type: card.type,
+    metadata: card.metadata,
+  })
+  const normalizedDescription = resolveCardDescriptionText({
+    title: card.title,
+    content: card.content,
+    metadata: card.metadata,
+  })
 
   // Generate gradient for cards without images
   const getGradient = (str: string) => {
@@ -111,7 +134,7 @@ export function FocusCard({
             {/* Main image */}
             <img
               src={browserImageUrl}
-              alt={card.title || 'Card image'}
+              alt={normalizedTitle || 'Card image'}
               className="absolute relative inset-0 z-10 h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
             />
           </>
@@ -170,13 +193,16 @@ export function FocusCard({
 
       {/* Card Info */}
       <div className="mt-6 px-4 text-center">
-        <h2 className="font-display text-2xl font-bold leading-tight text-gray-900 md:text-3xl">
-          {decodeHtmlEntities(card.title || 'Untitled')}
+        <h2
+          className="font-display text-2xl font-bold leading-tight text-gray-900 md:text-3xl"
+          title={titleTooltip}
+        >
+          {normalizedTitle}
         </h2>
 
-        {card.metadata?.summary && (
+        {normalizedDescription && (
           <p className="mx-auto mt-3 line-clamp-2 max-w-xl leading-relaxed text-gray-600">
-            {decodeHtmlEntities(card.metadata.summary)}
+            {normalizedDescription}
           </p>
         )}
 

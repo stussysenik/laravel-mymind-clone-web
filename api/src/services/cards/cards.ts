@@ -6,7 +6,8 @@ import { logger } from 'src/lib/logger'
 import { detectPlatform } from 'src/lib/platforms'
 import { buildInitialLocalClassificationState, normalizeLocalClassification } from 'src/lib/ai/localClassification'
 import { normalizeTagList, stripGeneratedTagNoise } from 'src/lib/semantic'
-import { enrichCardPipeline, clearGraphCache } from 'src/services/enrichment/enrichment'
+import { dispatchCardEnrichment } from 'src/lib/enrichmentDispatcher'
+import { clearGraphCache } from 'src/services/enrichment/enrichment'
 import { createCompositeImage, fetchImageBuffers } from 'src/lib/scraper/compositeImage'
 import { buildMicrolinkScreenshotUrl } from 'src/lib/scraper/fallbackPreview'
 
@@ -190,7 +191,7 @@ export async function createCardForUser(
   })
 
   // Fire and forget. Must not throw from this function if enrichment fails.
-  void enrichCardPipeline(card.id).catch((err) => {
+  void dispatchCardEnrichment(card.id).catch((err) => {
     logger.error({ cardId: card.id, err }, 'Background enrichment failed')
   })
 

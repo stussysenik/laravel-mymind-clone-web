@@ -54,7 +54,7 @@ export const defaultMessages: GraphListViewMessages = {
   nextConnection: 'Next connection',
   connectionCounter: (c, t) => `${c} of ${t}`,
   tapToOpen: 'Tap again to open',
-  untitled: 'Untitled',
+  untitled: 'Saved Reference',
   noSharedTags: 'connected card',
 }
 
