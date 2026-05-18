@@ -2,16 +2,21 @@
  * Three.js 3D Graph Renderer
  *
  * Philosophy (iA Writer · Things · Notion):
- *   - OrthographicCamera at tilt < 0.05 → identical flat feel to Canvas
- *   - PerspectiveCamera at tilt ≥ 0.05 → orbits around graph center at fixed
- *     radius 600, so gl_PointSize formula stays consistent across tilt values
- *   - ONE rotation handle (bottom-right): drag to tilt, tap to reset
- *   - No orbit gizmo, no toolbar buttons, no legend
+ *   - OrthographicCamera: flat 2D feel when quaternion tilt is near identity
+ *   - Full quaternion trackball: drag anywhere to orbit on all axes, no gimbal lock
+ *   - Compass Rose: 5 named orientation presets with slerp animation
+ *   - Scroll / pinch = zoom only (never orbit)
+ *   - Momentum: last-frame angular velocity decays at 0.92 per frame
  *   - Z-stratification by type gives spatial meaning without clutter
  *   - Custom GLSL ShaderMaterial: circle SDF + signed-distance AA + rim glow
  *   - Raycaster-based pointer events: hover, click (tap), long-press (300 ms / 10 px)
  *
  * Simulation: d3-force-3d numDimensions(3) with weak z-force per type.
+ *
+ * Camera strategy (Ken Shoemake, Graphics Gems IV, 1992):
+ *   A single THREE.Quaternion represents full camera orientation.
+ *   Drag events compute a delta quaternion via cross-product of normalized
+ *   screen vectors mapped to a virtual arcball sphere — continuous, lock-free.
  */
 
 import { useEffect, useRef, useCallback, useState, forwardRef, useImperativeHandle } from 'react'
@@ -20,13 +25,10 @@ import type { GraphNode } from 'src/lib/graph'
 import type { GraphRendererProps } from 'src/lib/graph-renderer-types'
 import { haptic } from 'src/lib/haptics'
 
-// Imperative handle exposed via forwardRef
 export interface ThreeGraphRendererHandle {
-  /** Smoothly pan the camera to frame a cluster center over 600 ms. */
   frameTo(center: { x: number; y: number }, radius: number): void
 }
 
-// Z offset per card type — gives the graph semantic depth layers
 const TYPE_Z: Record<string, number> = {
   article:  0,
   note:     20,
@@ -49,7 +51,6 @@ const TYPE_COLORS: Record<string, number> = {
   product: 0x6b7280,
 }
 
-// GLSL: circle SDF with smooth AA and a rim-glow ring
 const NODE_VERT = /* glsl */`
   uniform float uSize;
   attribute float aIndex;
@@ -84,10 +85,11 @@ type ThreeType = any
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type D3Sim = any
 
-// Constant orbit radius — keeps camera-to-scene distance fixed across all tilt
-// values so gl_PointSize stays consistent (formula: uSize * 300 / orbitR ≈ 6 px
-// for uSize=12 at orbitR=600).
 const ORBIT_R = 600
+const TRACKBALL_SENSITIVITY = 1.8
+const MOMENTUM_DECAY = 0.92
+const MOMENTUM_THRESHOLD = 0.0005
+const SLERP_DURATION = 400
 
 function hexToRgb(hex: number): [number, number, number] {
   return [(hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255]
@@ -99,6 +101,37 @@ function typeHex(type: string, colorHex?: string): number {
   }
   return TYPE_COLORS[type] ?? 0x6b7280
 }
+
+// Map a screen point to a hemisphere surface (arcball projection)
+function screenToArcball(x: number, y: number, w: number, h: number): [number, number, number] {
+  const vx = (2 * x - w) / Math.min(w, h)
+  const vy = (h - 2 * y) / Math.min(w, h)
+  const d2 = vx * vx + vy * vy
+  const vz = d2 > 1 ? 0 : Math.sqrt(1 - d2)
+  const len = Math.sqrt(vx * vx + vy * vy + vz * vz)
+  return [vx / len, vy / len, vz / len]
+}
+
+// Named quaternion presets for the compass rose
+// Each is [x, y, z, w] — THREE.Quaternion format
+const COMPASS_PRESETS = {
+  top:   { label: 'Top',   euler: [-Math.PI / 2, 0, 0] },
+  front: { label: 'Front', euler: [0, 0, 0] },
+  left:  { label: 'Left',  euler: [0, -Math.PI / 2, 0] },
+  right: { label: 'Right', euler: [0, Math.PI / 2, 0] },
+  iso:   { label: 'Iso',   euler: [-Math.PI / 4, Math.PI / 4, 0] },
+} as const
+
+type PresetKey = keyof typeof COMPASS_PRESETS
+
+// Dot positions for the + cross pattern (dx, dy in px from center)
+const ROSE_DOTS: { key: PresetKey; dx: number; dy: number }[] = [
+  { key: 'top',   dx:  0, dy: -18 },
+  { key: 'left',  dx: -18, dy:  0 },
+  { key: 'front', dx:  0, dy:   0 },
+  { key: 'right', dx: 18, dy:   0 },
+  { key: 'iso',   dx:  0, dy:  18 },
+]
 
 export const ThreeGraphRenderer = forwardRef<ThreeGraphRendererHandle, GraphRendererProps>(
 function ThreeGraphRenderer({
@@ -117,31 +150,46 @@ function ThreeGraphRenderer({
   const sceneRef       = useRef<ThreeType>(null)
   const orthoCamRef    = useRef<ThreeType>(null)
   const perspCamRef    = useRef<ThreeType>(null)
+  const threeRef       = useRef<ThreeType>(null)
   const simNodesRef    = useRef<ThreeType[]>([])
   const pointCloudRef  = useRef<ThreeType>(null)
   const raycasterRef   = useRef<ThreeType>(null)
   const simRef         = useRef<D3Sim>(null)
   const rafRef         = useRef<number>(0)
 
-  // frameTo animation state (cluster restore smooth pan)
+  // frameTo animation state
   const frameToTargetRef = useRef<{
     fromX: number; fromY: number
     toX: number;   toY: number
     startTime: number
   } | null>(null)
 
-  // Tilt state: 0 = flat (ortho), 1 = full 45° perspective orbit
-  const [tilt, setTilt]  = useState(initialTilt)
-  const tiltRef          = useRef(initialTilt)
-  const isDraggingHandle = useRef(false)
-  const handleDragStart  = useRef({ y: 0, tilt: 0 })
+  // ── Quaternion trackball state ────────────────────────────────────────────
+  // quatRef holds the current full-sphere camera orientation.
+  // Initialized to identity (flat top-down view).
+  const quatRef        = useRef<ThreeType>(null) // THREE.Quaternion
+  const targetQuatRef  = useRef<ThreeType>(null) // slerp target for compass presets
+  const slerpStartRef  = useRef<ThreeType>(null) // slerp start quaternion
+  const slerpStartTime = useRef<number>(0)
+  const isSlerpingRef  = useRef(false)
 
-  // Shared camera state — readable by both the animate loop and pointer events
+  // Angular momentum for spin-after-release
+  const momentumAxis  = useRef<[number, number, number]>([0, 0, 0])
+  const momentumAngle = useRef(0)
+  const isMomentumActive = useRef(false)
+
+  // Whether in 3D orbit mode (vs flat 2D pan-only)
+  const [is3D, setIs3D] = useState(initialTilt > 0)
+  const is3DRef = useRef(initialTilt > 0)
+
+  // Shared camera state — pan center + zoom span
   const cameraStateRef    = useRef({ cx: 0, cy: 0, span: 600 })
-  // Once the user zooms/pans manually, auto zoom-to-fit is disabled
   const userInteractedRef = useRef(false)
 
-  // Keep prop callbacks fresh without re-triggering init
+  // Hover state for compass rose
+  const [hoveredPreset, setHoveredPreset] = useState<PresetKey | null>(null)
+  const [activePreset, setActivePreset]   = useState<PresetKey>('front')
+
   const onClickRef         = useRef(onNodeClick)
   const onHoverRef         = useRef(onNodeHover)
   const onEngineStopRef    = useRef(onEngineStop)
@@ -158,8 +206,15 @@ function ThreeGraphRenderer({
     const cy = height / 2
 
     const THREE: ThreeType = await import('three')
+    threeRef.current = THREE
 
-    // ── Renderer ─────────────────────────────────────────────────────────────
+    // Initialize quaternion to identity (front view)
+    if (!quatRef.current) {
+      quatRef.current = new THREE.Quaternion()
+    }
+    targetQuatRef.current = new THREE.Quaternion()
+    slerpStartRef.current = new THREE.Quaternion()
+
     const renderer = new THREE.WebGLRenderer({
       canvas: canvasRef.current,
       antialias: true,
@@ -170,48 +225,29 @@ function ThreeGraphRenderer({
     renderer.setClearColor(0x000000, 0)
     rendererRef.current = renderer
 
-    // ── Scene ────────────────────────────────────────────────────────────────
     const scene = new THREE.Scene()
     sceneRef.current = scene
 
-    // ── Camera pair ──────────────────────────────────────────────────────────
-    // OrthographicCamera: flat view at tilt < 0.05.
-    // Frustum spans exactly the canvas in world units (nodes are positioned in
-    // screen-space coordinates [0..width] × [0..height]).
     const orthoCam = new THREE.OrthographicCamera(
-      -width / 2,   // left   (relative to camera position)
-       width / 2,   // right
-       height / 2,  // top
-      -height / 2,  // bottom
-      -1000,        // near
-       2000          // far
+      -width / 2, width / 2, height / 2, -height / 2, -1000, 2000
     )
     orthoCam.position.set(cx, cy, ORBIT_R)
     orthoCam.lookAt(cx, cy, 0)
     orthoCam.updateProjectionMatrix()
     orthoCamRef.current = orthoCam
 
-    // PerspectiveCamera: perspective view at tilt ≥ 0.05.
-    // Orbits around (cx, cy, 0) at constant radius ORBIT_R so point-size
-    // stays consistent with the ortho view.
     const perspCam = new THREE.PerspectiveCamera(60, width / height, 0.1, 10000)
     perspCam.position.set(cx, cy, ORBIT_R)
     perspCam.lookAt(cx, cy, 0)
     perspCam.updateProjectionMatrix()
     perspCamRef.current = perspCam
 
-    // ── Raycaster ────────────────────────────────────────────────────────────
     const raycaster = new THREE.Raycaster()
-    // 12 world-unit threshold ≈ 12 screen pixels at ORBIT_R=600 (see note in
-    // proposal §D4: threshold is recomputed on resize but 12 is appropriate for
-    // our coordinate system where 1 world unit ≈ 1 CSS pixel in ortho mode).
     raycaster.params.Points = { threshold: 12 }
     raycasterRef.current = raycaster
 
-    // ── Ambient light ────────────────────────────────────────────────────────
     scene.add(new THREE.AmbientLight(0xffffff, 0.8))
 
-    // ── d3-force-3d simulation ───────────────────────────────────────────────
     const d3 = await import('d3-force-3d')
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -222,8 +258,6 @@ function ThreeGraphRenderer({
       color: n.color,
       connections: n.connections,
       tags: n.tags ?? [],
-      // Spread nodes evenly in a circle to avoid the explosive initial repulsion
-      // burst that occurs when all nodes start clustered near the center.
       x: (n as unknown as { x?: number }).x ?? cx + Math.cos((i / nodes.length) * 2 * Math.PI) * (Math.min(width, height) * 0.35),
       y: (n as unknown as { y?: number }).y ?? cy + Math.sin((i / nodes.length) * 2 * Math.PI) * (Math.min(width, height) * 0.35),
       z: TYPE_Z[n.type] ?? 0,
@@ -239,20 +273,9 @@ function ThreeGraphRenderer({
     }))
 
     const sim: D3Sim = d3
-      // Pass numDimensions=3 to the constructor so initializeNodes() runs with
-      // nDim=3 and sets vz=0 on every node. Calling .numDimensions(3) as a
-      // chained method after construction skips the re-initialization, leaving
-      // vz=undefined. On the first tick: z += vz *= velocityDecay → z=NaN,
-      // which makes gl_PointSize=NaN (vertex discarded) → blank canvas.
       .forceSimulation(simNodes, 3)
-      // Charge keeps nodes apart; distanceMax=200 prevents global explosion.
       .force('charge',  d3.forceManyBody().strength(-25).distanceMax(200))
       .force('link',    d3.forceLink(simLinks).id((n: { id: string }) => n.id).distance((l: { weight: number }) => 30 + (1 / (l.weight || 1)) * 40))
-      // forceX/forceY instead of forceCenter: forceCenter only keeps the mean
-      // at (cx,cy) but lets individual nodes fly arbitrarily far (isolated nodes
-      // have no link force to anchor them). forceX/forceY apply a per-node pull
-      // toward (cx,cy), preventing the unbounded spread that caused the graph to
-      // zoom out to 15,000+ world units on fresh mounts.
       .force('cx',      d3.forceX(cx).strength(0.12))
       .force('cy',      d3.forceY(cy).strength(0.12))
       .force('zTarget', d3.forceZ((n: { type: string }) => TYPE_Z[n.type] ?? 0).strength(0.3))
@@ -261,15 +284,13 @@ function ThreeGraphRenderer({
 
     simRef.current = sim
 
-    // ── Node point cloud (ShaderMaterial) ────────────────────────────────────
     const MAX_NODES = simNodes.length
     const positions = new Float32Array(MAX_NODES * 3)
     const indices   = new Float32Array(MAX_NODES)
     const colors    = new Array(Math.min(MAX_NODES, 128)).fill(null).flatMap((_, i) => {
       const sn = simNodes[i]
       if (!sn) return [0.42, 0.42, 0.42]
-      const rgb = hexToRgb(typeHex(sn.type, sn.color))
-      return rgb
+      return hexToRgb(typeHex(sn.type, sn.color))
     })
 
     simNodes.forEach((sn, i) => {
@@ -304,7 +325,6 @@ function ThreeGraphRenderer({
     scene.add(pointCloud)
     pointCloudRef.current = pointCloud
 
-    // ── Edge line segments ───────────────────────────────────────────────────
     const edgeGeo  = new THREE.BufferGeometry()
     const edgePos  = new Float32Array(simLinks.length * 6)
     edgeGeo.setAttribute('position', new THREE.BufferAttribute(edgePos, 3))
@@ -317,15 +337,11 @@ function ThreeGraphRenderer({
     const edgeLines = new THREE.LineSegments(edgeGeo, edgeMat)
     scene.add(edgeLines)
 
-    // ── Render loop ──────────────────────────────────────────────────────────
     const posAttr     = geo.getAttribute('position') as ThreeType
     const edgePosAttr = edgeGeo.getAttribute('position') as ThreeType
 
-    // Reset camera state for this mount so auto zoom-to-fit starts fresh.
     userInteractedRef.current = false
     cameraStateRef.current    = { cx, cy, span: Math.min(width, height) }
-
-    sim.on('end', () => onEngineStopRef.current())
 
     function animate() {
       rafRef.current = requestAnimationFrame(animate)
@@ -336,7 +352,6 @@ function ThreeGraphRenderer({
       })
       posAttr.needsUpdate = true
 
-      // Update edge positions
       simLinks.forEach((link, i) => {
         const sx = link.source.x ?? 0, sy = link.source.y ?? 0, sz = link.source.z ?? 0
         const tx = link.target.x ?? 0, ty = link.target.y ?? 0, tz = link.target.z ?? 0
@@ -345,7 +360,7 @@ function ThreeGraphRenderer({
       })
       edgePosAttr.needsUpdate = true
 
-      // ── Auto zoom-to-fit: disabled once the user interacts (wheel/pan) ──────
+      // Auto zoom-to-fit: disabled once user interacts
       if (!userInteractedRef.current && simNodes.length > 0) {
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
         for (const sn of simNodes) {
@@ -373,38 +388,55 @@ function ThreeGraphRenderer({
       orthoCam.lookAt(camCX, camCY, 0)
       orthoCam.updateProjectionMatrix()
 
-      // Pick active camera and update perspective orbit
-      const t = tiltRef.current
-      const activeCam: ThreeType = t < 0.05 ? orthoCam : perspCam
+      // ── Quaternion slerp for compass preset transitions ────────────────────
+      if (isSlerpingRef.current && targetQuatRef.current && slerpStartRef.current) {
+        const elapsed  = Date.now() - slerpStartTime.current
+        const t        = Math.min(elapsed / SLERP_DURATION, 1)
+        const eased    = 1 - Math.pow(1 - t, 3) // ease-out cubic
+        quatRef.current.slerpQuaternions(slerpStartRef.current, targetQuatRef.current, eased)
+        if (t >= 1) isSlerpingRef.current = false
+      }
 
-      if (t >= 0.05) {
-        const angle     = t * (Math.PI / 4)
+      // ── Momentum spin (decays after pointer release) ──────────────────────
+      if (isMomentumActive.current && !isSlerpingRef.current && is3DRef.current) {
+        momentumAngle.current *= MOMENTUM_DECAY
+        if (Math.abs(momentumAngle.current) < MOMENTUM_THRESHOLD) {
+          isMomentumActive.current = false
+        } else {
+          const [ax, ay, az] = momentumAxis.current
+          const dq = new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(ax, ay, az),
+            momentumAngle.current
+          )
+          quatRef.current.premultiply(dq)
+        }
+      }
+
+      // ── Apply quaternion camera orbit ─────────────────────────────────────
+      const activeCam: ThreeType = is3DRef.current ? perspCam : orthoCam
+
+      if (is3DRef.current && quatRef.current) {
         const orbitDist = Math.max(ORBIT_R, camSpan * 0.75)
-        perspCam.position.set(
-          camCX,
-          camCY - Math.sin(angle) * orbitDist,
-          Math.cos(angle) * orbitDist
-        )
+        // Base direction is [0, 0, orbitDist] rotated by quaternion
+        const dir = new THREE.Vector3(0, 0, orbitDist).applyQuaternion(quatRef.current)
+        perspCam.position.set(camCX + dir.x, camCY + dir.y, dir.z)
         perspCam.lookAt(camCX, camCY, 0)
+        // Apply the same quaternion rotation to the up vector so it stays meaningful
+        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(quatRef.current)
+        perspCam.up.copy(up)
         perspCam.updateProjectionMatrix()
       }
 
-      // ── frameTo lerp (cluster restore smooth pan) ──────────────────────────
+      // ── frameTo lerp (cluster restore smooth pan) ─────────────────────────
       const ft = frameToTargetRef.current
       if (ft) {
         const elapsed  = Date.now() - ft.startTime
         const progress = Math.min(elapsed / 600, 1)
-        // Ease-out cubic
-        const eased = 1 - Math.pow(1 - progress, 3)
-        const camX  = ft.fromX + (ft.toX - ft.fromX) * eased
-        const camY  = ft.fromY + (ft.toY - ft.fromY) * eased
-        orthoCam.position.setX(camX)
-        orthoCam.position.setY(camY)
-        orthoCam.lookAt(camX, camY, 0)
-        perspCam.position.setX(camX)
-        const angle = tiltRef.current * (Math.PI / 4)
-        perspCam.position.setY(camY - Math.sin(angle) * ORBIT_R)
-        perspCam.lookAt(camX, camY, 0)
+        const eased    = 1 - Math.pow(1 - progress, 3)
+        const camX     = ft.fromX + (ft.toX - ft.fromX) * eased
+        const camY     = ft.fromY + (ft.toY - ft.fromY) * eased
+        cameraStateRef.current.cx = camX
+        cameraStateRef.current.cy = camY
         if (progress >= 1) frameToTargetRef.current = null
       }
 
@@ -432,7 +464,7 @@ function ThreeGraphRenderer({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dimensions.width, dimensions.height, nodes.length, links.length])
 
-  // ── Pointer event wiring (hover / click / long-press / pan / zoom) ─────────
+  // ── Pointer event wiring ──────────────────────────────────────────────────
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -443,11 +475,16 @@ function ThreeGraphRenderer({
     let hoverRafId: number | null = null
     let panState: { startX: number; startY: number; startCX: number; startCY: number } | null = null
 
+    // Trackball drag state
+    let trackballActive = false
+    let prevArcball: [number, number, number] | null = null
+    let lastDeltaQuatAxis: [number, number, number] = [0, 0, 0]
+    let lastDeltaAngle = 0
+
     function pickNode(clientX: number, clientY: number): string | null {
       const rc  = raycasterRef.current
       const pc  = pointCloudRef.current
-      const t   = tiltRef.current
-      const cam = t < 0.05 ? orthoCamRef.current : perspCamRef.current
+      const cam = is3DRef.current ? perspCamRef.current : orthoCamRef.current
       if (!rc || !pc || !cam || !canvasRef.current) return null
 
       const rect = canvasRef.current.getBoundingClientRect()
@@ -467,25 +504,65 @@ function ThreeGraphRenderer({
       pressStart  = null
     }
 
-    // ── Wheel zoom: scale span toward cursor ──────────────────────────────────
+    // ── Wheel zoom: zoom only, never orbit ────────────────────────────────────
     function onWheel(e: WheelEvent) {
       e.preventDefault()
       userInteractedRef.current = true
+      isMomentumActive.current  = false
       const factor = e.deltaY > 0 ? 1.12 : 0.9
-      const rect = canvas.getBoundingClientRect()
-      const mx = (e.clientX - rect.left) / rect.width
-      const my = (e.clientY - rect.top)  / rect.height
+      const rect   = canvas.getBoundingClientRect()
+      const mx     = (e.clientX - rect.left) / rect.width
+      const my     = (e.clientY - rect.top)  / rect.height
       const { cx: camCX, cy: camCY, span } = cameraStateRef.current
       const newSpan = Math.max(60, Math.min(6000, span * factor))
       const dSpan   = newSpan - span
       cameraStateRef.current.span = newSpan
-      // Keep world point under cursor fixed while scaling
-      cameraStateRef.current.cx = camCX - (mx - 0.5) * dSpan
-      cameraStateRef.current.cy = camCY + (my - 0.5) * dSpan
+      cameraStateRef.current.cx   = camCX - (mx - 0.5) * dSpan
+      cameraStateRef.current.cy   = camCY + (my - 0.5) * dSpan
     }
 
     function onPointerMove(e: PointerEvent) {
-      // Pan: move camera when dragging on empty space
+      // ── 3D trackball orbit ────────────────────────────────────────────────
+      if (trackballActive && is3DRef.current && quatRef.current && prevArcball) {
+        const rect = canvas.getBoundingClientRect()
+        const curr = screenToArcball(
+          e.clientX - rect.left,
+          e.clientY - rect.top,
+          rect.width,
+          rect.height
+        )
+        const [px, py, pz] = prevArcball
+        const [cx2, cy2, cz2] = curr
+
+        // Cross product → rotation axis
+        const ax = py * cz2 - pz * cy2
+        const ay = pz * cx2 - px * cz2
+        const az = px * cy2 - py * cx2
+        const axLen = Math.sqrt(ax * ax + ay * ay + az * az)
+
+        if (axLen > 0.0001) {
+          // Dot product → angle
+          const dot   = Math.min(1, px * cx2 + py * cy2 + pz * cz2)
+          const angle = Math.acos(dot) * TRACKBALL_SENSITIVITY
+
+          lastDeltaQuatAxis = [ax / axLen, ay / axLen, az / axLen]
+          lastDeltaAngle    = angle
+
+          const THREE = threeRef.current
+          if (THREE) {
+            const dq = new THREE.Quaternion().setFromAxisAngle(
+              new THREE.Vector3(lastDeltaQuatAxis[0], lastDeltaQuatAxis[1], lastDeltaQuatAxis[2]),
+              angle
+            )
+            quatRef.current.premultiply(dq)
+          }
+        }
+        prevArcball = curr
+        userInteractedRef.current = true
+        return
+      }
+
+      // ── 2D pan ────────────────────────────────────────────────────────────
       if (panState) {
         userInteractedRef.current = true
         const dx = e.clientX - panState.startX
@@ -497,19 +574,15 @@ function ThreeGraphRenderer({
         return
       }
 
-      // RAF-guard hover to stay at 60 fps
+      // Hover
       if (hoverRafId !== null) return
       const evX = e.clientX, evY = e.clientY
       hoverRafId = requestAnimationFrame(() => {
         hoverRafId = null
+        const id = pickNode(evX, evY)
+        const simNode = id ? simNodesRef.current.find(n => n.id === id) ?? null : null
+        onHoverRef.current(simNode as GraphNode | null)
 
-        if (!isDraggingHandle.current) {
-          const id = pickNode(evX, evY)
-          const simNode = id ? simNodesRef.current.find(n => n.id === id) ?? null : null
-          onHoverRef.current(simNode as GraphNode | null)
-        }
-
-        // Cancel long-press if finger moved > 10 px from press origin
         if (pressStart) {
           const dx = evX - pressStart.x
           const dy = evY - pressStart.y
@@ -519,14 +592,32 @@ function ThreeGraphRenderer({
     }
 
     function onPointerDown(e: PointerEvent) {
-      if (isDraggingHandle.current) return
+      // Stop any active momentum on new touch
+      isMomentumActive.current = false
+      isSlerpingRef.current    = false
+      lastDeltaAngle           = 0
+
       const id = pickNode(e.clientX, e.clientY)
+
+      if (is3DRef.current && !id) {
+        // Start trackball orbit in 3D mode
+        trackballActive = true
+        const rect = canvas.getBoundingClientRect()
+        prevArcball = screenToArcball(
+          e.clientX - rect.left,
+          e.clientY - rect.top,
+          rect.width,
+          rect.height
+        )
+        canvas.setPointerCapture(e.pointerId)
+        return
+      }
 
       if (id) {
         pressNodeId = id
         pressStart  = { x: e.clientX, y: e.clientY, time: Date.now() }
-        pressTimer = setTimeout(() => {
-          pressTimer = null
+        pressTimer  = setTimeout(() => {
+          pressTimer  = null
           const nodeId = pressNodeId
           pressNodeId  = null
           pressStart   = null
@@ -536,7 +627,6 @@ function ThreeGraphRenderer({
           }
         }, 300)
       } else {
-        // Start pan on empty space
         panState = {
           startX: e.clientX,
           startY: e.clientY,
@@ -548,6 +638,18 @@ function ThreeGraphRenderer({
     }
 
     function onPointerUp(e: PointerEvent) {
+      if (trackballActive) {
+        trackballActive = false
+        prevArcball     = null
+        // Hand off last frame's delta to momentum
+        if (Math.abs(lastDeltaAngle) > MOMENTUM_THRESHOLD) {
+          momentumAxis.current  = lastDeltaQuatAxis
+          momentumAngle.current = lastDeltaAngle * 0.5
+          isMomentumActive.current = true
+        }
+        return
+      }
+
       if (panState) {
         panState = null
         return
@@ -558,8 +660,8 @@ function ThreeGraphRenderer({
         return
       }
 
-      const dx = e.clientX - pressStart.x
-      const dy = e.clientY - pressStart.y
+      const dx      = e.clientX - pressStart.x
+      const dy      = e.clientY - pressStart.y
       const elapsed = Date.now() - pressStart.time
 
       cancelPress()
@@ -570,10 +672,10 @@ function ThreeGraphRenderer({
       }
     }
 
-    canvas.addEventListener('pointermove',  onPointerMove)
-    canvas.addEventListener('pointerdown',  onPointerDown)
-    canvas.addEventListener('wheel',        onWheel, { passive: false })
-    window.addEventListener('pointerup',    onPointerUp)
+    canvas.addEventListener('pointermove', onPointerMove)
+    canvas.addEventListener('pointerdown', onPointerDown)
+    canvas.addEventListener('wheel',       onWheel, { passive: false })
+    window.addEventListener('pointerup',   onPointerUp)
 
     return () => {
       canvas.removeEventListener('pointermove', onPointerMove)
@@ -583,18 +685,17 @@ function ThreeGraphRenderer({
       if (pressTimer)   clearTimeout(pressTimer)
       if (hoverRafId !== null) cancelAnimationFrame(hoverRafId)
     }
-  // Re-attach when canvas or init re-runs (dimensions/node count change)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dimensions.width, dimensions.height, nodes.length, links.length])
 
   // ── Expose frameTo via forwardRef handle ───────────────────────────────────
   useImperativeHandle(ref, () => ({
     frameTo(center: { x: number; y: number }, _radius: number) {
-      const cam = tiltRef.current < 0.05 ? orthoCamRef.current : perspCamRef.current
+      const cam = is3DRef.current ? perspCamRef.current : orthoCamRef.current
       if (!cam) return
       frameToTargetRef.current = {
-        fromX: cam.position.x,
-        fromY: cam.position.y,
+        fromX: cameraStateRef.current.cx,
+        fromY: cameraStateRef.current.cy,
         toX: center.x,
         toY: center.y,
         startTime: Date.now(),
@@ -602,31 +703,44 @@ function ThreeGraphRenderer({
     },
   }), [])
 
-  // ── Rotation handle interactions ────────────────────────────────────────────
-  function onHandlePointerDown(e: React.PointerEvent) {
-    isDraggingHandle.current = true
-    handleDragStart.current  = { y: e.clientY, tilt: tiltRef.current }
-    e.currentTarget.setPointerCapture(e.pointerId)
+  // ── Toggle 2D ↔ 3D ────────────────────────────────────────────────────────
+  function toggle3D() {
+    const next = !is3DRef.current
+    is3DRef.current = next
+    setIs3D(next)
+    isMomentumActive.current = false
+    if (!next && quatRef.current && threeRef.current) {
+      // Slerp back to identity (front view) when returning to 2D
+      slerpStartRef.current.copy(quatRef.current)
+      targetQuatRef.current.identity()
+      slerpStartTime.current = Date.now()
+      isSlerpingRef.current  = true
+      setActivePreset('front')
+    }
   }
 
-  function onHandlePointerMove(e: React.PointerEvent) {
-    if (!isDraggingHandle.current) return
-    const dy   = (e.clientY - handleDragStart.current.y) / 120
-    const next = Math.max(0, Math.min(1, handleDragStart.current.tilt + dy))
-    tiltRef.current = next
-    setTilt(next)
-  }
+  // ── Compass rose preset snap ───────────────────────────────────────────────
+  function snapToPreset(key: PresetKey) {
+    const THREE = threeRef.current
+    if (!THREE || !quatRef.current) return
 
-  function onHandlePointerUp() {
-    isDraggingHandle.current = false
-  }
+    const { euler } = COMPASS_PRESETS[key]
+    const target = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(euler[0], euler[1], euler[2], 'XYZ')
+    )
 
-  function onHandleTap() {
-    tiltRef.current = 0
-    setTilt(0)
-  }
+    slerpStartRef.current.copy(quatRef.current)
+    targetQuatRef.current.copy(target)
+    slerpStartTime.current   = Date.now()
+    isSlerpingRef.current    = true
+    isMomentumActive.current = false
+    setActivePreset(key)
 
-  const handleIsFlat = tilt < 0.02
+    if (!is3DRef.current) {
+      is3DRef.current = true
+      setIs3D(true)
+    }
+  }
 
   return (
     <div style={{ position: 'relative', width: dimensions.width, height: dimensions.height }}>
@@ -635,51 +749,78 @@ function ThreeGraphRenderer({
         style={{ display: 'block', width: dimensions.width, height: dimensions.height, touchAction: 'none' }}
       />
 
-      {/* Single rotation handle — bottom-right corner. 44×44 touch target (Apple HIG) */}
-      <button
-        aria-label={handleIsFlat ? 'Drag to tilt into 3D perspective' : 'Tap to reset to flat view'}
-        onPointerDown={onHandlePointerDown}
-        onPointerMove={onHandlePointerMove}
-        onPointerUp={onHandlePointerUp}
-        onClick={handleIsFlat ? undefined : onHandleTap}
-        style={{
-          position: 'absolute',
-          right: 12,
-          bottom: 20,
-          width: 44,
-          height: 44,
-          borderRadius: '50%',
-          backgroundColor: 'var(--surface-floating)',
-          border: '1px solid var(--border-subtle)',
-          boxShadow: 'var(--shadow-sm)',
-          cursor: handleIsFlat ? 'ns-resize' : 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          touchAction: 'none',
-          transform: `rotateX(${tilt * 25}deg)`,
-          transition: handleIsFlat ? 'transform 300ms ease-out' : 'none',
-        }}
-      >
-        {/* 3D cube icon — minimal SVG */}
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-          <path
-            d="M7 1L13 4.5V9.5L7 13L1 9.5V4.5L7 1Z"
-            stroke="var(--foreground-muted)"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
-            fill="none"
-            opacity={0.5 + tilt * 0.5}
-          />
-          <path
-            d="M7 1V7M7 7L13 4.5M7 7L1 4.5"
-            stroke="var(--foreground-muted)"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
-            opacity={0.3 + tilt * 0.7}
-          />
-        </svg>
-      </button>
+      {/* ── Compass Rose — bottom-right, 5 orientation presets ──────────────── */}
+      {/* ThreeGraphRenderer is only ever mounted when localDimension === '3d',
+          so the compass is always relevant here. Raised to bottom 88px to clear
+          the global FAB (bottom-6 ~24px + ~44px button = ~68px) and the
+          Clusters button. Touch targets expanded via the outer group padding. */}
+      <div
+          role="group"
+          aria-label="Camera orientation presets"
+          style={{
+            position: 'absolute',
+            right: 16,
+            bottom: 88,
+            width: 52,
+            height: 52,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {ROSE_DOTS.map(({ key, dx, dy }) => {
+            const isActive  = activePreset === key
+            const isHovered = hoveredPreset === key
+            return (
+              <button
+                key={key}
+                aria-label={`${COMPASS_PRESETS[key].label} view`}
+                onClick={() => snapToPreset(key)}
+                onMouseEnter={() => setHoveredPreset(key)}
+                onMouseLeave={() => setHoveredPreset(null)}
+                style={{
+                  position: 'absolute',
+                  left: '50%',
+                  top: '50%',
+                  transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`,
+                  width: 14,
+                  height: 14,
+                  minWidth: 0,
+                  padding: 0,
+                  border: 'none',
+                  borderRadius: '50%',
+                  backgroundColor: isActive
+                    ? 'var(--accent-primary, #ff6347)'
+                    : 'var(--foreground-muted)',
+                  opacity: isActive ? 1 : isHovered ? 0.8 : 0.3,
+                  cursor: 'pointer',
+                  transition: 'opacity 150ms ease, background-color 150ms ease, transform 150ms ease',
+                  boxShadow: isActive ? '0 0 0 2px var(--accent-primary, #ff6347)33' : 'none',
+                }}
+              />
+            )
+          })}
+
+          {/* Hover label (desktop only) */}
+          {hoveredPreset && (
+            <span
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                right: 58,
+                bottom: 0,
+                fontFamily: 'ui-monospace, Menlo, monospace',
+                fontSize: 10,
+                color: 'var(--foreground-muted)',
+                whiteSpace: 'nowrap',
+                pointerEvents: 'none',
+                opacity: 0.7,
+              }}
+            >
+              {COMPASS_PRESETS[hoveredPreset].label}
+            </span>
+          )}
+        </div>
     </div>
   )
 })

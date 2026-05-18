@@ -2,29 +2,25 @@ import { useEffect } from 'react'
 
 import { useAuth } from 'src/auth'
 import type { FeedCardRecord } from 'src/components/FeedCellShared/FeedCellShared'
-import { getSupabaseBrowser } from 'src/lib/supabase'
-import { rowToCard, type Card, type CardRow } from 'src/lib/types'
-
-export function cardToFeedCardRecord(card: Card): FeedCardRecord {
-  return {
-    id: card.id,
-    userId: card.userId,
-    type: card.type,
-    title: card.title,
-    content: card.content,
-    url: card.url,
-    imageUrl: card.imageUrl,
-    metadata: card.metadata,
-    tags: card.tags,
-    createdAt: card.createdAt,
-    updatedAt: card.updatedAt,
-    archivedAt: card.archivedAt,
-    deletedAt: card.deletedAt,
-  }
-}
+import { supabase } from 'src/lib/supabaseClient'
+import type { CardRow } from 'src/lib/types'
 
 export function rowToFeedCardRecord(row: CardRow): FeedCardRecord {
-  return cardToFeedCardRecord(rowToCard(row))
+  return {
+    id: row.id,
+    userId: row.user_id,
+    type: row.type,
+    title: row.title,
+    content: row.content,
+    url: row.url,
+    imageUrl: row.image_url,
+    metadata: row.metadata,
+    tags: row.tags,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    archivedAt: row.archived_at,
+    deletedAt: row.deleted_at,
+  }
 }
 
 export function mergeFeedCardRecord<T extends FeedCardRecord>(
@@ -49,13 +45,11 @@ export function useRealtimeCardUpdates(
   const { currentUser } = useAuth()
 
   useEffect(() => {
-    const supabaseBrowser = getSupabaseBrowser()
-
-    if (!enabled || !supabaseBrowser || !currentUser?.id) {
+    if (!enabled || !currentUser?.id) {
       return
     }
 
-    const channel = supabaseBrowser
+    const channel = supabase
       .channel(`cards-live-${currentUser.id}`)
       .on(
         'postgres_changes',
@@ -76,9 +70,9 @@ export function useRealtimeCardUpdates(
       .subscribe()
 
     const pollRecentCards = async () => {
-      const { data, error } = await supabaseBrowser
+      const { data, error } = await supabase
         .from('cards')
-        .select('*')
+        .select('id,user_id,type,title,content,url,image_url,metadata,tags,created_at,updated_at,archived_at,deleted_at')
         .eq('user_id', currentUser.id)
         .order('updated_at', { ascending: false })
         .limit(20)
@@ -93,13 +87,9 @@ export function useRealtimeCardUpdates(
     }
 
     void pollRecentCards()
-    const pollInterval = window.setInterval(() => {
-      void pollRecentCards()
-    }, 4000)
 
     return () => {
-      window.clearInterval(pollInterval)
-      supabaseBrowser.removeChannel(channel)
+      supabase.removeChannel(channel)
     }
   }, [currentUser?.id, enabled, onCardUpdate])
 }
