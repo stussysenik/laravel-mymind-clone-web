@@ -10,7 +10,6 @@
 
 import type { CardType, DSPyTagsResponse as SharedDSPyTagsResponse } from 'src/lib/semantic';
 import { DSPyTagsResponseSchema, flattenDSPyTags } from 'src/lib/semantic';
-import { compactTitleText } from './titleOptimization';
 
 // =============================================================================
 // CONFIGURATION

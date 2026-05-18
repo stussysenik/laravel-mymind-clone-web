@@ -1,0 +1,1 @@
+import { db } from "api/src/lib/db"; export default async () => { const cols = await db.$queryRaw<any[]>\`SELECT column_name FROM information_schema.columns WHERE table_name = 'cards'\`; console.log(cols.map(c => c.column_name).join(", ")); }

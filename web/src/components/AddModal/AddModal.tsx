@@ -8,13 +8,12 @@
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { X, Image as ImageIcon, Loader2, Globe, Sparkles, Upload, ArrowUp, Check, AlertCircle, RotateCcw } from 'lucide-react';
+import { X, Image as ImageIcon, Loader2, Globe, Sparkles, Upload, ArrowUp } from 'lucide-react';
 import { useMutation } from '@redwoodjs/web';
 import { getPlatformInfo } from 'src/lib/platforms';
 import { useLocalAI } from 'src/lib/local-ai';
 import { posthog } from 'src/lib/posthog';
 import { useToast } from 'src/components/Toast/Toast';
-import Papa from 'papaparse';
 
 const SAVE_CARD_MUTATION = gql`
   mutation SaveCard($input: SaveCardInput!) {
@@ -106,7 +105,7 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
 
-	// BYOA-style vanish: animate out, then unmount
+	// MyMind-style vanish: animate out, then unmount
 	const vanishAndClose = useCallback(() => {
 		setIsVanishing(true);
 		setTimeout(() => {
@@ -161,62 +160,16 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 			setError(null);
 			setMode('auto');
 			setSaveStatus('idle');
-			setBatchLinks(null);
-			setBatchPayloads(null);
 		}
 	}, [isOpen]);
 
-	const handleFile = (file: File) => {
-		if (file.type.startsWith('image/')) {
-			if (file.size > 5 * 1024 * 1024) {
-				setError('Image must be less than 5MB');
-				return;
-			}
-			setImageFile(file);
-			setError(null);
-			setBatchPayloads(null); // Clear any CSV data
-
-			const reader = new FileReader();
-			reader.onload = (e) => setImagePreview(e.target?.result as string);
-			reader.readAsDataURL(file);
+	const handleImageFile = (file: File) => {
+		if (!file.type.startsWith('image/')) {
+			setError('Please select an image file');
 			return;
 		}
-
-		if (file.name.endsWith('.csv') || file.type.includes('csv')) {
-			Papa.parse<any>(file, {
-				header: true,
-				skipEmptyLines: true,
-				complete: (results) => {
-					const payloads: SavePayload[] = [];
-					for (const row of results.data) {
-						const url = row.url || row.URL || row.Url || row.link || row.Link;
-						const text = row.notes || row.Notes || row.text || row.Text || row.content || row.Content;
-						const title = row.title || row.Title || row.name || row.Name;
-						
-						if (url && /^https?:\/\//i.test(url)) {
-							payloads.push({ url, type: 'website', title });
-						} else if (text) {
-							payloads.push({ 
-								type: 'note', 
-								content: text, 
-								title: title || (text.slice(0, 50) + (text.length > 50 ? '...' : '')) 
-							});
-						}
-					}
-					
-					if (payloads.length > 0) {
-						setBatchPayloads(payloads);
-						setMode('auto');
-						setContent(payloads.map(p => p.url || p.content).filter(Boolean).join('\n'));
-						showToast(`Loaded ${payloads.length} items from CSV`, 'success');
-					} else {
-						setError('No readable bookmarks or notes found in CSV');
-					}
-				},
-				error: (err: any) => {
-					setError(`CSV Parse Error: ${err.message}`);
-				}
-			});
+		if (file.size > 5 * 1024 * 1024) {
+			setError('Image must be less than 5MB');
 			return;
 		}
 
@@ -267,21 +220,10 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 					updateStatus(key, 'saving');
 					try {
 						const result = await saveCard({
-							variables: { input: { 
-								url: item.url, 
-								type: item.type,
-								title: item.title,
-								content: item.content
-							} },
+							variables: { input: { url: links[i], type: 'website' } },
 						});
 						if (result.data?.saveCard?.id) {
-							updateStatus(key, 'done');
-							// Fire per-card event so each card appears immediately in the grid
-							window.dispatchEvent(new CustomEvent('card-saved', {
-								detail: result.data.saveCard,
-							}));
-						} else {
-							updateStatus(key, 'failed');
+							successCount++;
 						}
 					} catch (err) {
 						console.error(`[AddModal] Failed to save ${key}:`, err);
@@ -304,11 +246,10 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 					return;
 				}
 
-				// All succeeded — vanish
-				showToast(`Saved ${doneCount} items`, 'success');
-				setBatchLinks(null);
-				setBatchPayloads(null);
+				// MyMind-style vanish: animate out then close
+				showToast(`Saved ${successCount} cards to your mind`, 'success')
 				vanishAndClose();
+				window.dispatchEvent(new CustomEvent('cards-changed'));
 				return;
 			}
 
@@ -373,9 +314,9 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 			const savedCard = result.data?.saveCard;
 			if (!savedCard?.id) throw new Error('Failed to save');
 
-			// BYOA-style vanish: animate out, card appears in timeline
+			// MyMind-style vanish: animate out, card appears in timeline
 			posthog?.capture('card_saved', { mode, type: savedCard.type })
-			showToast('Saved', 'success')
+			showToast('Saved to your mind', 'success')
 			vanishAndClose();
 			window.dispatchEvent(new CustomEvent('card-saved', {
 				detail: {
@@ -393,79 +334,11 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 	// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [content, mode, imageFile, imagePreview, isSubmitting, isMultiMode, detectedLinks, localAI.isReady, saveCard, vanishAndClose]);
 
-	// Retry only the failed links from the last batch
-	const handleRetryFailed = useCallback(async () => {
-		if (!batchLinks) return;
-		const failedUrls = [...batchLinks.entries()]
-			.filter(([, s]) => s === 'failed')
-			.map(([url]) => url);
-		if (failedUrls.length === 0) return;
-
-		setIsSubmitting(true);
-		setError(null);
-
-		// Copy current map, reset failed to pending
-		const statusMap = new Map(batchLinks);
-		for (const url of failedUrls) {
-			statusMap.set(url, 'pending');
-		}
-		setBatchLinks(new Map(statusMap));
-
-		const updateStatus = (key: string, status: LinkSaveStatus) => {
-			statusMap.set(key, status);
-			setBatchLinks(new Map(statusMap));
-		};
-
-		await promisePool(failedUrls, 3, async (key) => {
-			updateStatus(key, 'saving');
-			try {
-				const payload = batchPayloads?.find(p => p.url === key || `note-${batchPayloads.indexOf(p)}` === key);
-				
-				const result = await saveCard({
-					variables: { input: { 
-						url: payload?.url || key, 
-						type: payload?.type || 'website',
-						title: payload?.title,
-						content: payload?.content
-					} },
-				});
-				if (result.data?.saveCard?.id) {
-					updateStatus(key, 'done');
-					window.dispatchEvent(new CustomEvent('card-saved', {
-						detail: result.data.saveCard,
-					}));
-				} else {
-					updateStatus(key, 'failed');
-				}
-			} catch (err) {
-				console.error(`[AddModal] Retry failed for ${key}:`, err);
-				updateStatus(key, 'failed');
-			}
-		});
-
-		setIsSubmitting(false);
-
-		const stillFailed = [...statusMap.values()].filter((s) => s === 'failed').length;
-		const doneCount = [...statusMap.values()].filter((s) => s === 'done').length;
-
-		if (stillFailed === 0) {
-			showToast(`All ${doneCount} cards saved`, 'success');
-			setBatchLinks(null);
-			vanishAndClose();
-		} else {
-			showToast(`${doneCount} saved, ${stillFailed} still failing`, 'success');
-		}
-	}, [batchLinks, saveCard, showToast, vanishAndClose]);
-
 	// Keyboard & Paste — must be declared AFTER handleSubmit (const with useCallback isn't hoisted)
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
-			if (e.key === 'Escape') {
-				e.preventDefault();
-				onClose();
-			}
+			if (e.key === 'Escape') onClose();
 			if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-				e.preventDefault();
 				handleSubmit();
 			}
 		};
@@ -544,31 +417,13 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 								ref={textareaRef}
 								value={content}
 								onChange={(e) => setContent(e.target.value)}
-								onKeyDown={(e) => {
-									if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
-										e.preventDefault()
-										e.currentTarget.select()
-										return
-									}
-
-									if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-										e.preventDefault()
-										void handleSubmit()
-										return
-									}
-
-									if (e.key === 'Escape') {
-										e.preventDefault()
-										onClose()
-									}
-								}}
 								onPaste={(e) => {
 									const items = e.clipboardData?.items
 									if (items) {
 										for (let i = 0; i < items.length; i++) {
 											if (items[i].type.indexOf('image') !== -1) {
 												const file = items[i].getAsFile()
-												if (file) handleFile(file)
+												if (file) handleImageFile(file)
 												e.preventDefault()
 												return
 											}

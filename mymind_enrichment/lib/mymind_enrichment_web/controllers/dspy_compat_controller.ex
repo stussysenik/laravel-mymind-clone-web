@@ -66,6 +66,18 @@ defmodule MymindEnrichmentWeb.DspyCompatController do
                     "static"
                   ])
 
+  @default_aesthetic %{
+    "article" => "editorial",
+    "image" => "studio-lit",
+    "social" => "raw",
+    "video" => "cinematic",
+    "product" => "glossy",
+    "note" => "raw",
+    "movie" => "cinematic",
+    "book" => "editorial",
+    "audio" => "matte"
+  }
+
   def health(conn, _params) do
     json(conn, %{status: "ok", service: "mymind-enrichment", compatibility: "dspy"})
   end
@@ -140,7 +152,7 @@ defmodule MymindEnrichmentWeb.DspyCompatController do
         vibe: vibe
       },
       confidence: confidence_for(classification.source, :tags),
-      reasoning: tag_reasoning(classification)
+      reasoning: "source=#{classification.source}"
     })
   end
 
@@ -160,14 +172,23 @@ defmodule MymindEnrichmentWeb.DspyCompatController do
 
     {:ok, classification} = Classifier.classify(card, content)
 
-    {:ok, validated} =
-      QualityGate.validate("dspy-compat", classification, %{
-        "url" => synthetic_url(platform),
-        "title" => title,
-        "content" => content
-      })
+    case QualityGate.validate("dspy-compat", classification) do
+      {:ok, validated} -> validated
+      {:error, _reason} -> ensure_semantic_tags(classification)
+    end
+  end
 
-    validated
+  defp ensure_semantic_tags(%Classification{} = classification) do
+    tags =
+      classification.tags
+      |> Enum.map(&clean_text/1)
+      |> Enum.reject(&(&1 == ""))
+      |> Enum.reject(&MapSet.member?(@aesthetic_tags, &1))
+      |> Enum.take(4)
+
+    aesthetic = Map.get(@default_aesthetic, classification.type, "editorial")
+
+    %{classification | tags: Enum.take(tags ++ [aesthetic], 5)}
   end
 
   defp structure_tags(tags) do
@@ -256,22 +277,10 @@ defmodule MymindEnrichmentWeb.DspyCompatController do
   defp confidence_for("glm", :title), do: 0.78
   defp confidence_for("glm", :summary), do: 0.86
   defp confidence_for("glm", :tags), do: 0.82
-  defp confidence_for("nim", :title), do: 0.88
-  defp confidence_for("nim", :summary), do: 0.92
-  defp confidence_for("nim", :tags), do: 0.9
   defp confidence_for("kimi", :title), do: 0.88
   defp confidence_for("kimi", :summary), do: 0.92
   defp confidence_for("kimi", :tags), do: 0.9
   defp confidence_for(_source, :title), do: 0.7
   defp confidence_for(_source, :summary), do: 0.75
   defp confidence_for(_source, :tags), do: 0.75
-
-  defp tag_reasoning(%Classification{
-         source: source,
-         provenance: %{"qualityGate" => %{"recovered" => true}}
-       }) do
-    "source=#{source}; quality_gate=recovered"
-  end
-
-  defp tag_reasoning(%Classification{source: source}), do: "source=#{source}"
 end

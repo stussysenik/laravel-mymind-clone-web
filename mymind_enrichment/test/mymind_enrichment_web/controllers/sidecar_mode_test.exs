@@ -16,32 +16,12 @@ defmodule MymindEnrichmentWeb.SidecarModeTest do
 
     assert %{
              "pipeline_stats" => [],
-             "attention_items" => [],
-             "pending_retries" => 0,
              "background_enrichment" => false
            } = json_response(conn, 200)
   end
 
   test "POST /api/enrich/:card_id is unavailable in sidecar mode", %{conn: conn} do
     conn = post(conn, "/api/enrich/test-card-id", %{})
-
-    assert %{
-             "status" => "disabled",
-             "card_id" => "test-card-id"
-           } = json_response(conn, 503)
-  end
-
-  test "POST /api/enrich/:card_id/replay is unavailable in sidecar mode", %{conn: conn} do
-    conn = post(conn, "/api/enrich/test-card-id/replay", %{})
-
-    assert %{
-             "status" => "disabled",
-             "card_id" => "test-card-id"
-           } = json_response(conn, 503)
-  end
-
-  test "GET /api/enrich/:card_id/diagnostics is unavailable in sidecar mode", %{conn: conn} do
-    conn = get(conn, "/api/enrich/test-card-id/diagnostics")
 
     assert %{
              "status" => "disabled",

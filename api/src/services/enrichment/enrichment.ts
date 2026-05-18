@@ -28,7 +28,6 @@ import {
 import {
   embedDocument,
   getEmbeddingAvailability,
-  getEmbeddingCompatibility,
   getEmbeddingProvenance,
 } from 'src/lib/ai/embeddings'
 import { extractStoredLocalClassification } from 'src/lib/ai/localClassification'
@@ -116,8 +115,6 @@ type ScrapedCardData = {
   description?: string
   imageUrl?: string | null
   images?: string[]
-  mediaTypes?: Array<'image' | 'video'>
-  videoPositions?: number[]
   content?: string | null
   author?: string
   authorName?: string
@@ -129,39 +126,12 @@ type ScrapedCardData = {
   hashtags?: string[]
   mentions?: string[]
   needsMobileScreenshot?: boolean
-  previewSource?:
-    | 'instagram-api'
-    | 'twitter-api'
-    | 'scraper'
-    | 'playwright'
-    | 'microlink'
-    | 'user-upload'
-    | 'unknown'
-  previewAspectRatio?: string
   engagement?: {
     likes?: number
     retweets?: number
     replies?: number
     views?: number
   }
-  sourcePayloadBytes?: number
-  sourcePayloadKind?: 'html' | 'rendered-html' | 'api-json' | 'text'
-  sourceTextBytes?: number
-  sourceTextKind?:
-    | 'api-text'
-    | 'compressed-visible-html'
-    | 'rendered-visible-html'
-    | 'browser-acquired-text'
-  sourceTextCoverageTarget?: number
-  sourceEvidenceKinds?: string[]
-  blockerSignals?: string[]
-  renderedNetworkResponseCount?: number
-  renderedNetworkTextBytes?: number
-  recoverySource?: 'rendered-html' | 'aggressive-browser'
-  recoveryReason?: string
-  aggressiveRecoveryAttempted?: boolean
-  aggressiveRecoveryReason?: string
-  aggressiveRecoveryApplied?: boolean
 }
 
 type CardSnapshot = {
@@ -171,16 +141,6 @@ type CardSnapshot = {
   url: string | null
   metadata?: Record<string, unknown> | null
 }
-
-const REPAIRABLE_AI_TAG_SOURCES = new Set([
-  'dspy',
-  'glm',
-  'fallback',
-  'kimi',
-  'glm-content',
-  'local-ai',
-  'rule-based',
-])
 
 export interface ScrapedCardUpdate {
   content?: string
@@ -201,82 +161,6 @@ function pickText(value: unknown): string | null {
   return trimmed ? trimmed : null
 }
 
-function deriveCanonicalDescription(
-  title: string | null,
-  description: string | null,
-  content: string | null
-): string | null {
-  const normalizedTitle = pickText(title)
-  const explicitDescription = pickText(description)
-  if (explicitDescription) {
-    return explicitDescription
-  }
-
-  const normalizedContent = pickText(content)
-  if (!normalizedContent) {
-    return null
-  }
-
-  const excerpt = normalizedContent
-    .split(/\n{2,}/)
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .find((part) => !normalizedTitle || part !== normalizedTitle)
-
-  if (!excerpt) {
-    return null
-  }
-
-  return excerpt.length > 280
-    ? excerpt.slice(0, 279).trimEnd() + '…'
-    : excerpt
-}
-
-type GeneratedTagOptions = Parameters<typeof sanitizeGeneratedTags>[1]
-
-function buildGeneratedTagOptions(args: {
-  contentType: string
-  platform: string
-  url: string | null | undefined
-  metadata: Record<string, unknown>
-}): GeneratedTagOptions {
-  return {
-    contentType: args.contentType as Parameters<
-      typeof sanitizeGeneratedTags
-    >[1]['contentType'],
-    platform: args.platform,
-    url: args.url || null,
-    authorHandle:
-      pickText(args.metadata.authorHandle) ||
-      pickText(args.metadata.author) ||
-      null,
-    authorName: pickText(args.metadata.authorName) || null,
-  }
-}
-
-export function mergeGeneratedCardTags(args: {
-  currentTags: string[]
-  nextTags: string[]
-  metadata: Record<string, unknown>
-  contentType: string
-  platform: string
-  url: string | null | undefined
-}): string[] {
-  const generatedTagOptions = buildGeneratedTagOptions({
-    contentType: args.contentType,
-    platform: args.platform,
-    url: args.url,
-    metadata: args.metadata,
-  })
-  const currentSource = pickText(args.metadata.tagsSource)
-  const existingTags = REPAIRABLE_AI_TAG_SOURCES.has(currentSource || '')
-    ? sanitizeGeneratedTags(args.currentTags, generatedTagOptions)
-    : normalizeTagList(args.currentTags)
-  const nextTags = normalizeTagList(args.nextTags)
-
-  return Array.from(new Set([...existingTags, ...nextTags]))
-}
-
 function toStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) {
     return []
@@ -287,197 +171,23 @@ function toStringArray(value: unknown): string[] {
     .filter((item): item is string => !!item)
 }
 
-function toMediaTypeArray(value: unknown): Array<'image' | 'video'> {
-  if (!Array.isArray(value)) {
-    return []
-  }
-
-  return value.filter(
-    (item): item is 'image' | 'video' => item === 'image' || item === 'video'
-  )
-}
-
-function toNumberArray(value: unknown): number[] {
-  if (!Array.isArray(value)) {
-    return []
-  }
-
-  return value.filter(
-    (item): item is number => typeof item === 'number' && Number.isFinite(item)
-  )
-}
-
-function textByteLength(value: string | null): number {
-  return value ? Buffer.byteLength(value, 'utf8') : 0
-}
-
-function uniqueTextByteLength(values: Array<string | null | undefined>): number {
-  const uniqueValues = Array.from(
-    new Set(
-      values
-        .map((value) => pickText(value))
-        .filter((value): value is string => !!value)
-    )
-  )
-
-  return uniqueValues.reduce((total, value) => total + textByteLength(value), 0)
-}
-
-function pickNumber(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
-}
-
-function pickBoolean(value: unknown): boolean | undefined {
-  return typeof value === 'boolean' ? value : undefined
-}
-
-function resolveSavedPreviewKind(
-  previewSource: string | null,
-  currentImageUrl: string | null,
-  scrapedImageUrl: string | null
-): 'source-media' | 'fallback-screenshot' | 'existing-card-image' | 'none' {
-  if (previewSource === 'microlink' || previewSource === 'playwright') {
-    return 'fallback-screenshot'
-  }
-
-  if (previewSource) {
-    return 'source-media'
-  }
-
-  if (!currentImageUrl && scrapedImageUrl) {
-    return 'source-media'
-  }
-
-  if (currentImageUrl) {
-    return 'existing-card-image'
-  }
-
-  return 'none'
-}
-
 function isGenericTitle(title: string | null): boolean {
   if (!title) {
     return true
   }
 
   const normalized = title.trim().toLowerCase()
-  return (
-    normalized === 'link' ||
-    normalized === 'saved link' ||
-    normalized === 'saved item'
-  )
-}
-
-function getExtractionMetrics(
-  metadata: Record<string, unknown> | null | undefined
-): Record<string, unknown> {
-  if (
-    metadata?.extractionMetrics &&
-    typeof metadata.extractionMetrics === 'object' &&
-    !Array.isArray(metadata.extractionMetrics)
-  ) {
-    return metadata.extractionMetrics as Record<string, unknown>
-  }
-
-  return {}
-}
-
-export function shouldEscalateScrapeAcquisition(args: {
-  card: CardSnapshot
-  update: ScrapedCardUpdate
-}): string | null {
-  const extractionMetrics = getExtractionMetrics(args.update.metadata)
-  const blockerSignals = toStringArray(extractionMetrics.blockerSignals)
-  const sourceEvidenceKinds = toStringArray(extractionMetrics.sourceEvidenceKinds)
-  const coverageTargetMet = pickBoolean(extractionMetrics.coverageTargetMet)
-
-  if (pickBoolean(extractionMetrics.aggressiveRecoveryAttempted)) {
-    return null
-  }
-
-  if (
-    blockerSignals.length > 0 &&
-    (!sourceEvidenceKinds.includes('rendered-network') ||
-      coverageTargetMet === false ||
-      args.update.analysisContent.trim().length < 240)
-  ) {
-    return 'blocker-signals'
-  }
-
-  if (coverageTargetMet === false) {
-    return 'low-coverage'
-  }
-
-  const candidateTitle =
-    pickText(args.update.title) ||
-    pickText(args.update.metadata.scrapedTitle) ||
-    pickText(args.card.title)
-
-  if (isGenericTitle(candidateTitle) || args.update.analysisContent.trim().length < 160) {
-    return 'weak-analysis-content'
-  }
-
-  return null
-}
-
-export function isScrapedUpdateMateriallyBetter(
-  candidate: ScrapedCardUpdate,
-  baseline: ScrapedCardUpdate
-): boolean {
-  const candidateMetrics = getExtractionMetrics(candidate.metadata)
-  const baselineMetrics = getExtractionMetrics(baseline.metadata)
-  const candidateCoverage = pickNumber(candidateMetrics.textCoverageRatio) || 0
-  const baselineCoverage = pickNumber(baselineMetrics.textCoverageRatio) || 0
-  const candidateBlockers = toStringArray(candidateMetrics.blockerSignals).length
-  const baselineBlockers = toStringArray(baselineMetrics.blockerSignals).length
-  const candidateTitle =
-    pickText(candidate.title) || pickText(candidate.metadata.scrapedTitle)
-  const baselineTitle =
-    pickText(baseline.title) || pickText(baseline.metadata.scrapedTitle)
-
-  return (
-    candidateCoverage > baselineCoverage + 0.05 ||
-    candidateBlockers < baselineBlockers ||
-    (isGenericTitle(baselineTitle) && !isGenericTitle(candidateTitle)) ||
-    (!baseline.analysisImageUrl && !!candidate.analysisImageUrl)
-  )
-}
-
-export function annotateAggressiveRecoveryMetrics(
-  update: ScrapedCardUpdate,
-  args: {
-    attempted: boolean
-    reason?: string | null
-    applied: boolean
-  }
-): ScrapedCardUpdate {
-  if (!args.attempted) {
-    return update
-  }
-
-  const currentExtractionMetrics = getExtractionMetrics(update.metadata)
-
-  return {
-    ...update,
-    metadata: {
-      ...update.metadata,
-      extractionMetrics: {
-        ...currentExtractionMetrics,
-        aggressiveRecoveryAttempted: true,
-        aggressiveRecoveryReason:
-          args.reason || pickText(currentExtractionMetrics.aggressiveRecoveryReason),
-        aggressiveRecoveryApplied: args.applied,
-      },
-    },
-  }
+  return normalized === 'link' || normalized === 'saved link' || normalized === 'saved item'
 }
 
 function isModuleResolutionError(error: unknown): boolean {
   return (
     error instanceof Error &&
-    ('code' in error
-      ? (error as NodeJS.ErrnoException).code === 'MODULE_NOT_FOUND'
-      : /Cannot find module|ERR_MODULE_NOT_FOUND/.test(error.message))
+    (
+      'code' in error
+        ? (error as NodeJS.ErrnoException).code === 'MODULE_NOT_FOUND'
+        : /Cannot find module|ERR_MODULE_NOT_FOUND/.test(error.message)
+    )
   )
 }
 
@@ -489,7 +199,7 @@ async function importScraperModule() {
       throw error
     }
 
-    return import('../../lib/scraper/' + 'scraper')
+    return import('../../lib/scraper/scraper')
   }
 }
 
@@ -497,112 +207,28 @@ export function buildScrapedCardUpdate(
   card: CardSnapshot,
   scraped?: ScrapedCardData | null
 ): ScrapedCardUpdate {
-  const currentMetadata = (card.metadata as Record<string, unknown>) || {}
-  const currentExtractionMetrics = getExtractionMetrics(currentMetadata)
+  const currentMetadata = ((card.metadata as Record<string, unknown>) || {})
   const currentTitle = pickText(card.title)
   const currentContent = pickText(card.content)
   const currentImageUrl = pickText(card.imageUrl)
   const currentImages = toStringArray(currentMetadata.images)
-  const currentMediaTypes = toMediaTypeArray(currentMetadata.mediaTypes)
-  const currentVideoPositions = toNumberArray(currentMetadata.videoPositions)
   const currentHashtags = toStringArray(currentMetadata.hashtags)
   const currentMentions = toStringArray(currentMetadata.mentions)
 
   const scrapedTitle = pickText(scraped?.title)
   const scrapedContent = pickText(scraped?.content)
-  const scrapedDescription = deriveCanonicalDescription(
-    scrapedTitle,
-    pickText(scraped?.description),
-    scrapedContent
-  )
-  const directScrapedImageUrl =
-    pickText(scraped?.imageUrl) || pickText(scraped?.images?.[0])
+  const scrapedDescription = pickText(scraped?.description)
+  const scrapedImageUrl = pickText(scraped?.imageUrl) || pickText(scraped?.images?.[0])
   const scrapedImages = toStringArray(scraped?.images)
-  const scrapedMediaTypes = toMediaTypeArray(scraped?.mediaTypes)
-  const scrapedVideoPositions = toNumberArray(scraped?.videoPositions)
-  const fallbackPreviewUrl =
-    !directScrapedImageUrl && !currentImageUrl
-      ? buildMicrolinkScreenshotUrl(scraped?.url || card.url)
-      : null
-  const scrapedImageUrl = directScrapedImageUrl || fallbackPreviewUrl
-  const extractedTitleBytes = textByteLength(scrapedTitle)
-  const extractedDescriptionBytes = textByteLength(scrapedDescription)
-  const extractedContentBytes = textByteLength(scrapedContent)
-  const uniqueExtractedTextBytes = uniqueTextByteLength([
-    scrapedTitle,
-    scrapedDescription,
-    scrapedContent,
-  ])
-  const sourcePayloadBytes =
-    pickNumber(scraped?.sourcePayloadBytes) ??
-    pickNumber(currentExtractionMetrics.sourcePayloadBytes)
-  const sourceTextBytes =
-    pickNumber(scraped?.sourceTextBytes) ??
-    pickNumber(currentExtractionMetrics.sourceTextBytes)
-  const sourceTextCoverageTarget =
-    pickNumber(scraped?.sourceTextCoverageTarget) ??
-    pickNumber(currentExtractionMetrics.sourceTextCoverageTarget) ??
-    0.8
-  const sourcePayloadKind =
-    pickText(scraped?.sourcePayloadKind) ||
-    pickText(currentExtractionMetrics.sourcePayloadKind)
-  const sourceTextKind =
-    pickText(scraped?.sourceTextKind) ||
-    pickText(currentExtractionMetrics.sourceTextKind)
-  const sourceEvidenceKinds =
-    toStringArray(scraped?.sourceEvidenceKinds).length > 0
-      ? toStringArray(scraped?.sourceEvidenceKinds)
-      : toStringArray(currentExtractionMetrics.sourceEvidenceKinds)
-  const blockerSignals =
-    toStringArray(scraped?.blockerSignals).length > 0
-      ? toStringArray(scraped?.blockerSignals)
-      : toStringArray(currentExtractionMetrics.blockerSignals)
-  const renderedNetworkResponseCount =
-    pickNumber(scraped?.renderedNetworkResponseCount) ??
-    pickNumber(currentExtractionMetrics.renderedNetworkResponseCount)
-  const renderedNetworkTextBytes =
-    pickNumber(scraped?.renderedNetworkTextBytes) ??
-    pickNumber(currentExtractionMetrics.renderedNetworkTextBytes)
-  const aggressiveRecoveryAttempted =
-    pickBoolean(scraped?.aggressiveRecoveryAttempted) ??
-    pickBoolean(currentExtractionMetrics.aggressiveRecoveryAttempted)
-  const aggressiveRecoveryReason =
-    pickText(scraped?.aggressiveRecoveryReason) ||
-    pickText(currentExtractionMetrics.aggressiveRecoveryReason)
-  const aggressiveRecoveryApplied =
-    pickBoolean(scraped?.aggressiveRecoveryApplied) ??
-    pickBoolean(currentExtractionMetrics.aggressiveRecoveryApplied)
-  const coverageDenominatorBytes = sourceTextBytes ?? sourcePayloadBytes
-  const textCoverageRatio =
-    coverageDenominatorBytes && uniqueExtractedTextBytes > 0
-      ? Number((uniqueExtractedTextBytes / coverageDenominatorBytes).toFixed(4))
-      : undefined
-  const payloadTextDensityRatio =
-    sourcePayloadBytes && uniqueExtractedTextBytes > 0
-      ? Number((uniqueExtractedTextBytes / sourcePayloadBytes).toFixed(4))
-      : undefined
-  const coverageTargetMet =
-    typeof textCoverageRatio === 'number'
-      ? textCoverageRatio >= sourceTextCoverageTarget
-      : undefined
 
   const shouldPromoteTitle =
     !!scrapedTitle && (!currentTitle || isGenericTitle(currentTitle))
   const shouldPromoteImage = !!scrapedImageUrl && !currentImageUrl
 
   const mergedImages = scrapedImages.length > 0 ? scrapedImages : currentImages
-  const mergedMediaTypes =
-    scrapedMediaTypes.length > 0 ? scrapedMediaTypes : currentMediaTypes
-  const mergedVideoPositions =
-    scrapedVideoPositions.length > 0
-      ? scrapedVideoPositions
-      : currentVideoPositions
   const imageCount = Math.max(
-    typeof currentMetadata.slideCount === 'number'
-      ? currentMetadata.slideCount
-      : 0,
+    typeof currentMetadata.slideCount === 'number' ? currentMetadata.slideCount : 0,
     mergedImages.length,
-    mergedMediaTypes.length,
     scrapedImageUrl ? 1 : 0,
     currentImageUrl ? 1 : 0
   )
@@ -611,135 +237,27 @@ export function buildScrapedCardUpdate(
     ...currentMetadata,
     scrapedAt: new Date().toISOString(),
     sourceDomain:
-      scraped?.domain ||
-      (currentMetadata.sourceDomain as string | undefined) ||
-      undefined,
+      scraped?.domain || (currentMetadata.sourceDomain as string | undefined) || undefined,
     sourceUrl:
-      scraped?.url ||
-      card.url ||
-      (currentMetadata.sourceUrl as string | undefined) ||
-      undefined,
+      scraped?.url || card.url || (currentMetadata.sourceUrl as string | undefined) || undefined,
     scrapedTitle: scrapedTitle || currentMetadata.scrapedTitle || undefined,
-    scrapedDescription:
-      scrapedDescription || currentMetadata.scrapedDescription || undefined,
-    scrapedImageUrl:
-      scrapedImageUrl || currentMetadata.scrapedImageUrl || undefined,
+    scrapedDescription: scrapedDescription || currentMetadata.scrapedDescription || undefined,
+    scrapedImageUrl: scrapedImageUrl || currentMetadata.scrapedImageUrl || undefined,
     images: mergedImages,
-    mediaTypes: mergedMediaTypes,
-    videoPositions: mergedVideoPositions,
-    isCarousel:
-      mergedImages.length > 1
-        ? true
-        : (currentMetadata.isCarousel as boolean | undefined) || undefined,
-    slideCount: imageCount || undefined,
-    carouselExtracted:
-      mergedImages.length > 1
-        ? true
-        : (currentMetadata.carouselExtracted as boolean | undefined) ||
-          undefined,
-    carouselExtractedAt:
-      mergedImages.length > 1
-        ? new Date().toISOString()
-        : (currentMetadata.carouselExtractedAt as string | undefined) ||
-          undefined,
-    author:
-      pickText(scraped?.author) ||
-      (currentMetadata.author as string | undefined) ||
-      undefined,
+    author: pickText(scraped?.author) || (currentMetadata.author as string | undefined) || undefined,
     authorName:
-      pickText(scraped?.authorName) ||
-      (currentMetadata.authorName as string | undefined) ||
-      undefined,
+      pickText(scraped?.authorName) || (currentMetadata.authorName as string | undefined) || undefined,
     authorHandle:
-      pickText(scraped?.authorHandle) ||
-      (currentMetadata.authorHandle as string | undefined) ||
-      undefined,
+      pickText(scraped?.authorHandle) || (currentMetadata.authorHandle as string | undefined) || undefined,
     authorAvatar:
-      pickText(scraped?.authorAvatar) ||
-      (currentMetadata.authorAvatar as string | undefined) ||
-      undefined,
+      pickText(scraped?.authorAvatar) || (currentMetadata.authorAvatar as string | undefined) || undefined,
     publishedAt:
-      pickText(scraped?.publishedAt) ||
-      (currentMetadata.publishedAt as string | undefined) ||
-      undefined,
-    hashtags: scraped?.hashtags?.length
-      ? toStringArray(scraped.hashtags)
-      : currentHashtags,
-    mentions: scraped?.mentions?.length
-      ? toStringArray(scraped.mentions)
-      : currentMentions,
+      pickText(scraped?.publishedAt) || (currentMetadata.publishedAt as string | undefined) || undefined,
+    hashtags: scraped?.hashtags?.length ? toStringArray(scraped.hashtags) : currentHashtags,
+    mentions: scraped?.mentions?.length ? toStringArray(scraped.mentions) : currentMentions,
     engagement: scraped?.engagement || currentMetadata.engagement || undefined,
-    previewSource:
-      scraped?.previewSource ||
-      (fallbackPreviewUrl ? 'microlink' : undefined) ||
-      (currentMetadata.previewSource as string | undefined) ||
-      undefined,
-    previewAspectRatio:
-      pickText(scraped?.previewAspectRatio) ||
-      (currentMetadata.previewAspectRatio as string | undefined) ||
-      undefined,
     needsMobileScreenshot:
-      scraped?.needsMobileScreenshot ??
-      currentMetadata.needsMobileScreenshot ??
-      undefined,
-    extractionMetrics: {
-      sourceDomain:
-        scraped?.domain ||
-        (currentMetadata.sourceDomain as string | undefined) ||
-        undefined,
-      sourceUrl:
-        scraped?.url ||
-        card.url ||
-        (currentMetadata.sourceUrl as string | undefined) ||
-        undefined,
-      extractedTextBytes: {
-        title: extractedTitleBytes,
-        description: extractedDescriptionBytes,
-        content: extractedContentBytes,
-        total:
-          extractedTitleBytes +
-          extractedDescriptionBytes +
-          extractedContentBytes,
-        uniqueTotal: uniqueExtractedTextBytes,
-      },
-      sourcePayloadBytes,
-      sourcePayloadKind,
-      sourceTextBytes,
-      sourceTextKind,
-      sourceEvidenceKinds:
-        sourceEvidenceKinds.length > 0 ? sourceEvidenceKinds : undefined,
-      blockerSignals: blockerSignals.length > 0 ? blockerSignals : undefined,
-      renderedNetworkResponseCount,
-      renderedNetworkTextBytes,
-      textCoverageRatio,
-      payloadTextDensityRatio,
-      sourceTextCoverageTarget,
-      coverageTargetMet,
-      extractedImageCount:
-        mergedImages.length || (scrapedImageUrl || currentImageUrl ? 1 : 0),
-      hashtagCount: scraped?.hashtags?.length || 0,
-      mentionCount: scraped?.mentions?.length || 0,
-      recoverySource:
-        pickText(scraped?.recoverySource) ||
-        pickText(currentExtractionMetrics.recoverySource),
-      recoveryReason:
-        pickText(scraped?.recoveryReason) ||
-        pickText(currentExtractionMetrics.recoveryReason),
-      aggressiveRecoveryAttempted,
-      aggressiveRecoveryReason,
-      aggressiveRecoveryApplied,
-      savedPreviewSource:
-        pickText(scraped?.previewSource) ||
-        (fallbackPreviewUrl ? 'microlink' : null) ||
-        pickText(currentMetadata.previewSource),
-      savedPreviewKind: resolveSavedPreviewKind(
-        pickText(scraped?.previewSource) ||
-          (fallbackPreviewUrl ? 'microlink' : null) ||
-          pickText(currentMetadata.previewSource),
-        currentImageUrl,
-        scrapedImageUrl
-      ),
-    },
+      scraped?.needsMobileScreenshot ?? currentMetadata.needsMobileScreenshot ?? undefined,
   }
 
   const result: ScrapedCardUpdate = {
@@ -884,11 +402,6 @@ export const graphData: QueryResolvers['graphData'] = async ({
 
     return Math.min(Math.max(parsed, 50), 5000)
   })()
-
-  // Return cached result if available
-  const cacheKey = _graphCacheKey(userId, spaceId, tag, minWeight)
-  const cached = _graphCacheGet(cacheKey)
-  if (cached) return cached
 
   // Fetch cards for graph
   const where: any = {
@@ -1122,65 +635,20 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
 
     const shouldScrape =
       !!card.url &&
-      (!contentToAnalyze ||
+      (
+        !contentToAnalyze ||
         contentToAnalyze.trim().length < 160 ||
         !card.imageUrl ||
         !card.title ||
-        isGenericTitle(card.title))
+        isGenericTitle(card.title)
+      )
 
     if (shouldScrape) {
       const scrapeStart = Date.now()
       try {
         const { scrapeUrl } = await importScraperModule()
         const scraped = await scrapeUrl(card.url)
-        let scrapedUpdate = buildScrapedCardUpdate(card, scraped)
-        const aggressiveRecoveryReason = shouldEscalateScrapeAcquisition({
-          card,
-          update: scrapedUpdate,
-        })
-        let aggressiveRecoveryApplied = false
-
-        if (aggressiveRecoveryReason) {
-          try {
-            const aggressiveScraped = await scrapeUrl(card.url, {
-              aggressiveBrowserAcquisition: true,
-              recoveryReason: aggressiveRecoveryReason,
-            })
-            const aggressiveBaseCard = {
-              ...card,
-              title: scrapedUpdate.title ?? card.title,
-              content: scrapedUpdate.content ?? card.content,
-              imageUrl: scrapedUpdate.imageUrl ?? card.imageUrl,
-              metadata: scrapedUpdate.metadata,
-            }
-            const aggressiveUpdate = buildScrapedCardUpdate(
-              aggressiveBaseCard,
-              aggressiveScraped
-            )
-
-            if (isScrapedUpdateMateriallyBetter(aggressiveUpdate, scrapedUpdate)) {
-              scrapedUpdate = aggressiveUpdate
-              aggressiveRecoveryApplied = true
-            }
-          } catch (aggressiveScrapeErr) {
-            logger.warn(
-              { cardId, err: aggressiveScrapeErr, aggressiveRecoveryReason },
-              'Aggressive browser acquisition failed'
-            )
-          }
-        }
-
-        scrapedUpdate = annotateAggressiveRecoveryMetrics(scrapedUpdate, {
-          attempted: !!aggressiveRecoveryReason,
-          reason: aggressiveRecoveryReason,
-          applied: aggressiveRecoveryApplied,
-        })
-        if (aggressiveRecoveryReason) {
-          logger.info(
-            { cardId, aggressiveRecoveryReason, aggressiveRecoveryApplied },
-            'Aggressive browser acquisition evaluated'
-          )
-        }
+        const scrapedUpdate = buildScrapedCardUpdate(card, scraped)
         contentToAnalyze = scrapedUpdate.analysisContent
         analysisImageUrl = scrapedUpdate.analysisImageUrl
         imageCount = scrapedUpdate.imageCount
@@ -1249,14 +717,12 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
     const localClassification = extractStoredLocalClassification(currentMetadata)
     const shouldUseLocalClassification = !!localClassification
     const classifyStart = Date.now()
-    const classification = shouldUseLocalClassification
-      ? localClassification
-      : await classifyContent(
-          card.url,
-          contentToAnalyze,
-          analysisImageUrl,
-          imageCount
-        )
+    const classification = await classifyContent(
+      card.url,
+      contentToAnalyze,
+      analysisImageUrl,
+      imageCount
+    )
     const classifyMs = Date.now() - classifyStart
     logger.info(
       {
@@ -1304,14 +770,7 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
       },
     })
 
-    const shouldRunRemoteRefinement =
-      !!dspyPlatform &&
-      !!contentToAnalyze &&
-      (!shouldUseLocalClassification ||
-        process.env.ENABLE_REMOTE_REFINEMENT_FOR_LOCAL_CLASSIFICATION ===
-          'true')
-
-    if (shouldRunRemoteRefinement && dspyPlatform) {
+    if (dspyPlatform && contentToAnalyze) {
       try {
         const [dspySummary, dspyTags] = await Promise.all([
           generateSummaryWithDSPy(contentToAnalyze, dspyPlatform, {
@@ -1341,19 +800,9 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
       }
     }
 
-    const generatedTagOptions = buildGeneratedTagOptions({
-      contentType: classification.type,
-      platform: detectedPlatform,
-      url: card.url,
-      metadata: currentMetadata,
-    })
-
-    finalTags = sanitizeGeneratedTags(finalTags, generatedTagOptions)
-
     // 7. Generate embedding and store it
     const hadStoredEmbedding = currentMetadata.embeddingStored === true
     const embeddingAvailability = getEmbeddingAvailability()
-    const embeddingCompatibility = getEmbeddingCompatibility()
     let embeddingStored = hadStoredEmbedding
     let embeddingStatus: 'stored' | 'skipped' | 'failed' = hadStoredEmbedding
       ? 'stored'
@@ -1376,18 +825,10 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
       typeof currentMetadata.embeddingModel === 'string'
         ? currentMetadata.embeddingModel
         : undefined
-    let embeddingDimension =
-      typeof currentMetadata.embeddingDimension === 'number'
-        ? currentMetadata.embeddingDimension
-        : (embeddingCompatibility.configuredDimension ?? undefined)
 
     if (!embeddingAvailability.configured) {
       logger.info(
-        {
-          cardId,
-          reason: embeddingAvailability.reason,
-          compatibility: embeddingCompatibility,
-        },
+        { cardId, reason: embeddingAvailability.reason },
         'Embedding skipped: provider unavailable'
       )
     } else {
@@ -1414,16 +855,7 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
         vectorBackend = 'supabase'
         embeddingProvider = provenance.provider || embeddingProvider
         embeddingModel = provenance.model || embeddingModel
-        embeddingDimension = provenance.dimension || embeddingDimension
-        logger.info(
-          {
-            cardId,
-            provider: embeddingProvider,
-            model: embeddingModel,
-            dimension: embeddingDimension,
-          },
-          'Embedding stored via pgvector'
-        )
+        logger.info({ cardId }, 'Embedding stored via pgvector')
       } catch (embErr) {
         embeddingStatus = 'failed'
         embeddingError = getErrorMessage(
@@ -1431,12 +863,7 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
           'Embedding generation/storage failed'
         )
         logger.warn(
-          {
-            cardId,
-            err: embErr,
-            reason: embeddingError,
-            compatibility: embeddingCompatibility,
-          },
+          { cardId, err: embErr, reason: embeddingError },
           'Embedding generation/storage failed'
         )
       }
@@ -1557,10 +984,6 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
 
     // 10. Calculate total timing
     const totalMs = Date.now() - timing.startedAt
-    const sourceSet = new Set([summarySource, tagsSource])
-    const uniformSource = Array.from(sourceSet)[0] as
-      | typeof summarySource
-      | typeof tagsSource
     const enrichmentSource =
       sourceSet.size > 1
         ? 'mixed'
@@ -1569,6 +992,25 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
           : uniformSource === 'local-ai'
             ? 'local-ai'
             : 'glm'
+
+    await db.card.update({
+      where: { id: cardId },
+      data: {
+        metadata: {
+          ...currentMetadata,
+          processing: true,
+          enrichmentStage: 'finalizing',
+          enrichmentTiming: {
+            startedAt: timing.startedAt,
+            estimatedTotalMs: timing.estimatedTotalMs,
+            platform: timing.platform,
+            scrapeMs,
+            classifyMs,
+            stageUpdatedAt: Date.now(),
+          },
+        },
+      },
+    })
 
     await db.card.update({
       where: { id: cardId },
@@ -1609,36 +1051,12 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
           enrichmentSource,
           tagsSource,
           summarySource,
-          titleSource: finalTitle
-            ? toPersistedTitleSource(
-                (selectedTitleSource as
-                  | Parameters<typeof toPersistedTitleSource>[0]
-                  | null) ||
-                  (shouldUseLocalClassification ? 'local-ai' : 'classification')
-              )
-            : currentMetadata.titleSource || 'scraped',
-          titleDiagnostics:
-            titleTraceCandidates.length > 0
-              ? {
-                  selected: finalTitle || card.title || classification.title,
-                  selectedSource:
-                    selectedTitleSource ||
-                    (finalTitle ? currentMetadata.titleSource : 'existing'),
-                  candidates: titleTraceCandidates.slice(0, 5),
-                }
-              : currentMetadata.titleDiagnostics,
+          titleSource: finalTitle ? 'glm' : currentMetadata.titleSource || 'scraped',
           embeddingProvider,
           embeddingModel,
-          embeddingDimension,
           embeddingStored,
           embeddingStatus,
           embeddingError,
-          embeddingCompatibilityStatus: embeddingCompatibility.status,
-          embeddingCompatibilityReason:
-            embeddingError || embeddingCompatibility.reason,
-          embeddingExpectedDimension: embeddingCompatibility.expectedDimension,
-          embeddingConfiguredDimension:
-            embeddingCompatibility.configuredDimension,
           vectorBackend,
           enrichedAt: new Date().toISOString(),
           enrichmentTiming: {
@@ -1773,8 +1191,9 @@ export const captureScreenshot: MutationResolvers['captureScreenshot'] =
   async ({ url }) => {
     try {
       // Use the emitted JS extension so the built ESM bundle resolves cleanly.
-      const { captureWithPlaywright } =
-        await import('../../lib/scraper/screenshotPlaywright.js')
+      const { captureWithPlaywright } = await import(
+        '../../lib/scraper/screenshotPlaywright.js'
+      )
       const result = await captureWithPlaywright(url)
 
       return {
@@ -1807,16 +1226,10 @@ export const backfillEmbeddings: MutationResolvers['backfillEmbeddings'] =
   async ({ limit = 100 }) => {
     const userId = context.currentUser!.id
     const embeddingAvailability = getEmbeddingAvailability()
-    const embeddingCompatibility = getEmbeddingCompatibility()
 
     if (!embeddingAvailability.configured) {
       logger.info(
-        {
-          userId,
-          limit,
-          reason: embeddingAvailability.reason,
-          compatibility: embeddingCompatibility,
-        },
+        { userId, limit, reason: embeddingAvailability.reason },
         'Embedding backfill skipped: provider unavailable'
       )
       return 0
@@ -1887,13 +1300,6 @@ export const backfillEmbeddings: MutationResolvers['backfillEmbeddings'] =
               embeddingError: null,
               embeddingProvider: provenance.provider,
               embeddingModel: provenance.model,
-              embeddingDimension: provenance.dimension,
-              embeddingCompatibilityStatus: embeddingCompatibility.status,
-              embeddingCompatibilityReason: null,
-              embeddingExpectedDimension:
-                embeddingCompatibility.expectedDimension,
-              embeddingConfiguredDimension:
-                embeddingCompatibility.configuredDimension,
               vectorBackend: 'supabase',
               embeddingBackfilledAt: new Date().toISOString(),
             },
@@ -1916,23 +1322,11 @@ export const backfillEmbeddings: MutationResolvers['backfillEmbeddings'] =
               embeddingStored: meta.embeddingStored === true,
               embeddingStatus: 'failed',
               embeddingError: errorMessage,
-              embeddingCompatibilityStatus: embeddingCompatibility.status,
-              embeddingCompatibilityReason:
-                errorMessage || embeddingCompatibility.reason,
-              embeddingExpectedDimension:
-                embeddingCompatibility.expectedDimension,
-              embeddingConfiguredDimension:
-                embeddingCompatibility.configuredDimension,
             },
           },
         })
         logger.warn(
-          {
-            cardId: card.id,
-            err,
-            reason: errorMessage,
-            compatibility: embeddingCompatibility,
-          },
+          { cardId: card.id, err, reason: errorMessage },
           'Failed to backfill embedding for card'
         )
       }

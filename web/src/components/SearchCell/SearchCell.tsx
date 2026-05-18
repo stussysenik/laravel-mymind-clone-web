@@ -3,9 +3,9 @@ import {
   useEffect,
   useMemo,
   useState,
+  type KeyboardEvent,
 } from 'react'
 
-import { AlignJustify, LayoutGrid, Rows3 } from 'lucide-react'
 import type { SearchCardsQuery, SearchCardsQueryVariables } from 'types/graphql'
 
 import {
@@ -16,21 +16,15 @@ import {
 
 import { CardDetailModal } from 'src/components/CardDetailModal/CardDetailModal'
 import {
+  FeedCardBody,
+  FeedCardVisual,
   toFeedCard,
   type FeedCardRecord,
 } from 'src/components/FeedCellShared/FeedCellShared'
-import { FeedCollectionView } from 'src/components/FeedCollectionView/FeedCollectionView'
-import { ViewModeToggle } from 'src/components/ViewModeToggle/ViewModeToggle'
-import { usePersistedViewMode } from 'src/hooks/usePersistedViewMode'
 import {
   mergeFeedCardRecord,
   useRealtimeCardUpdates,
 } from 'src/lib/realtimeCards'
-import {
-  ARCHIVE_CARD_MUTATION,
-  UNARCHIVE_CARD_MUTATION,
-  makeOptimisticCardAction,
-} from 'src/lib/cardMutations'
 import type { Card } from 'src/lib/types'
 
 export const QUERY = gql`
@@ -53,6 +47,15 @@ export const QUERY = gql`
       }
       total
       mode
+    }
+  }
+`
+
+const ARCHIVE_CARD_MUTATION = gql`
+  mutation ArchiveCardMutation($id: String!) {
+    archiveCard(id: $id) {
+      id
+      archivedAt
     }
   }
 `
@@ -97,18 +100,11 @@ export const Success = ({
   mode?: string
 }) => {
   const { cards, total } = searchCards
-  const [archiveMut] = useMutation(ARCHIVE_CARD_MUTATION)
-  const [unarchiveMut] = useMutation(UNARCHIVE_CARD_MUTATION)
+  const [archiveCardMutation] = useMutation(ARCHIVE_CARD_MUTATION)
   const [selectedCard, setSelectedCard] = useState<Card | null>(null)
   const [hiddenCardIds, setHiddenCardIds] = useState<Set<string>>(new Set())
   const [liveCards, setLiveCards] = useState<Record<string, FeedCardRecord>>({})
-  const [viewMode, setViewMode] = usePersistedViewMode(
-    'byoa_search_view_mode',
-    ['grid', 'list', 'dense'] as const,
-    'grid'
-  )
   const visibleTotal = Math.max(0, total - hiddenCardIds.size)
-  const visibleTotalLabel = new Intl.NumberFormat().format(visibleTotal)
   const visibleCards = useMemo(
     () =>
       cards
@@ -118,13 +114,10 @@ export const Success = ({
             ? mergeFeedCardRecord(feedCard, liveCards[card.id])
             : feedCard
         })
-        .filter((card) => {
-          if (hiddenCardIds.has(card.id)) return false
-          if (mode === 'ARCHIVE') return !card.deletedAt
-          if (mode === 'TRASH') return true
-          return !card.archivedAt && !card.deletedAt
-        }),
-    [cards, hiddenCardIds, liveCards, mode]
+        .filter(
+          (card) => !hiddenCardIds.has(card.id) && !card.archivedAt && !card.deletedAt
+        ),
+    [cards, hiddenCardIds, liveCards]
   )
 
   useEffect(() => {
@@ -148,79 +141,67 @@ export const Success = ({
 
   useRealtimeCardUpdates(handleRealtimeCardUpdate)
 
-  const handleArchive = makeOptimisticCardAction(archiveMut, selectedCard, setSelectedCard, setHiddenCardIds)
-  const handleUnarchive = makeOptimisticCardAction(unarchiveMut, selectedCard, setSelectedCard, setHiddenCardIds)
+  const handleArchive = (id: string) => {
+    const previousSelectedCard = selectedCard
+    setHiddenCardIds((current) => new Set(current).add(id))
+
+    if (previousSelectedCard?.id === id) {
+      setSelectedCard(null)
+    }
+
+    void archiveCardMutation({ variables: { id } }).catch((error) => {
+      console.error('[SearchCell] Archive failed:', error)
+      setHiddenCardIds((current) => {
+        const next = new Set(current)
+        next.delete(id)
+        return next
+      })
+      if (previousSelectedCard?.id === id) {
+        setSelectedCard(previousSelectedCard)
+      }
+    })
+  }
 
   return (
     <div className="px-4 py-6 sm:px-6">
-      <div className="mb-4 flex items-center justify-between gap-3 sm:mb-5">
-        <div
-          className="inline-flex items-baseline gap-1.5"
-          role="status"
-          aria-live="polite"
-        >
-          <span
-            className="text-xs font-medium sm:text-sm"
-            style={{ color: 'var(--foreground-muted)' }}
-          >
-            Search
-          </span>
-          <strong
-            className="text-sm font-semibold"
-            style={{
-              color: 'var(--foreground)',
-              fontVariantNumeric: 'tabular-nums',
-            }}
-          >
-            {visibleTotalLabel}
-          </strong>
-          <span
-            className="text-xs sm:text-sm"
-            style={{ color: 'var(--foreground-muted)' }}
-          >
-            results
-          </span>
-        </div>
-        <ViewModeToggle
-          value={viewMode}
-          onChange={setViewMode}
-          ariaLabel="Search view"
-          options={[
-            {
-              value: 'grid',
-              label: 'Grid',
-              icon: <LayoutGrid className="h-4 w-4" />,
-            },
-            {
-              value: 'list',
-              label: 'List',
-              icon: <Rows3 className="h-4 w-4" />,
-            },
-            {
-              value: 'dense',
-              label: 'Dense',
-              icon: <AlignJustify className="h-4 w-4" />,
-            },
-          ]}
-        />
-      </div>
+      <p className="mb-4 text-xs" style={{ color: 'var(--foreground-muted)' }}>
+        {visibleTotal} results
+      </p>
       {visibleCards.length === 0 ? (
         <Empty />
       ) : (
-        <FeedCollectionView
-          cards={visibleCards as FeedCardRecord[]}
-          viewMode={viewMode}
-          onOpenCard={(card) => setSelectedCard(toFeedCard(card))}
-        />
+        <div
+          className="grid gap-4"
+          style={{ gridTemplateColumns: 'repeat(var(--masonry-columns), 1fr)' }}
+        >
+          {visibleCards.map((card) => (
+            <div
+              key={card.id}
+              className="card-base cursor-pointer"
+              role="button"
+              tabIndex={0}
+              onClick={() =>
+                setSelectedCard(toFeedCard(card as FeedCardRecord))
+              }
+              onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  setSelectedCard(toFeedCard(card as FeedCardRecord))
+                }
+              }}
+            >
+              <FeedCardVisual card={card as FeedCardRecord} />
+              <FeedCardBody card={card as FeedCardRecord} />
+            </div>
+          ))}
+        </div>
       )}
 
       <CardDetailModal
         card={selectedCard}
         isOpen={selectedCard !== null}
         onClose={() => setSelectedCard(null)}
-        onArchive={mode === 'ARCHIVE' ? undefined : handleArchive}
-        onRestore={mode === 'ARCHIVE' ? handleUnarchive : undefined}
-        restoreLabel={mode === 'ARCHIVE' ? 'Unarchive' : 'Restore'}
+        onArchive={handleArchive}
       />
     </div>
   )

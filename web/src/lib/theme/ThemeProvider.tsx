@@ -34,9 +34,6 @@ interface ThemeContextValue {
   skin: string
   setSkin: (skin: string) => void
   availableSkins: SkinInfo[]
-  // Interaction
-  interactionMode: InteractionMode
-  setInteractionMode: (mode: InteractionMode) => void
 }
 
 const STORAGE_KEY = 'byoa-theme'
@@ -72,6 +69,9 @@ if (typeof localStorage !== 'undefined') {
   }
 }
 
+const SKIN_STORAGE_KEY = 'mymind-skin'
+const DEFAULT_SKIN = 'default'
+
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
 
 interface ThemeProviderProps {
@@ -91,24 +91,8 @@ export function ThemeProvider({
     return 'light'
   })
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light')
-  const [themePack, setThemePackState] = useState<string>(() => {
-    if (typeof localStorage !== 'undefined') {
-      return localStorage.getItem(PACK_STORAGE_KEY) || DEFAULT_PACK
-    }
-    return DEFAULT_PACK
-  })
-  const [skin, setSkinState] = useState<string>(() => {
-    if (typeof localStorage !== 'undefined') {
-      return localStorage.getItem(SKIN_STORAGE_KEY) || DEFAULT_SKIN
-    }
-    return DEFAULT_SKIN
-  })
-  const [interactionMode, setInteractionModeState] = useState<InteractionMode>(() => {
-    if (typeof localStorage !== 'undefined') {
-      return (localStorage.getItem(INTERACTION_STORAGE_KEY) as InteractionMode) || DEFAULT_INTERACTION
-    }
-    return DEFAULT_INTERACTION
-  })
+  const [themePack, setThemePackState] = useState<string>(DEFAULT_PACK)
+  const [skin, setSkinState] = useState<string>(DEFAULT_SKIN)
 
   const getSystemTheme = useCallback((): 'light' | 'dark' => {
     if (typeof window === 'undefined') return 'light'
@@ -177,20 +161,11 @@ export function ThemeProvider({
       localStorage.setItem(SKIN_STORAGE_KEY, newSkin)
     }
     const root = document.documentElement
-    if (newSkin === NO_SKIN) {
+    if (newSkin === DEFAULT_SKIN) {
       root.removeAttribute('data-skin')
     } else {
       root.setAttribute('data-skin', newSkin)
     }
-  }, [])
-
-  const setInteractionMode = useCallback((mode: InteractionMode) => {
-    setInteractionModeState(mode)
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(INTERACTION_STORAGE_KEY, mode)
-    }
-    const root = document.documentElement
-    root.setAttribute('data-interaction-mode', mode)
   }, [])
 
   const setTheme = useCallback(
@@ -230,22 +205,17 @@ export function ThemeProvider({
     const storedSkin = localStorage.getItem(SKIN_STORAGE_KEY) || DEFAULT_SKIN
     setSkinState(storedSkin)
     const root = document.documentElement
-    if (storedSkin !== NO_SKIN) {
+    if (storedSkin !== DEFAULT_SKIN) {
       root.setAttribute('data-skin', storedSkin)
     } else {
       root.removeAttribute('data-skin')
     }
 
-    // Read and apply interaction mode
-    const storedInteraction = (localStorage.getItem(INTERACTION_STORAGE_KEY) as InteractionMode) || DEFAULT_INTERACTION
-    setInteractionModeState(storedInteraction)
-    root.setAttribute('data-interaction-mode', storedInteraction)
-
     // Read and apply stored theme pack
     const storedPack = localStorage.getItem(PACK_STORAGE_KEY) || DEFAULT_PACK
     setThemePackState(storedPack)
 
-    if (storedPack !== NO_PACK) {
+    if (storedPack !== DEFAULT_PACK) {
       root.setAttribute('data-theme', storedPack)
       const themeInfo = getTheme(storedPack)
       if (themeInfo) {
@@ -303,8 +273,6 @@ export function ThemeProvider({
     skin,
     setSkin,
     availableSkins,
-    interactionMode,
-    setInteractionMode,
   }
 
   return (

@@ -7,8 +7,6 @@
  * @fileoverview Reusable tag display with colored indicators
  */
 
-import { navigate } from '@redwoodjs/router'
-
 /**
  * Pastel color palette for AI-generated tags.
  *
@@ -71,34 +69,18 @@ export function TagDisplay({
       {displayTags.map((tag) => {
         const color = getTagColor(tag)
         return (
-          <button
+          <span
             key={tag}
             data-testid="tag-item"
-            type="button"
-            className="flex items-center gap-1 bg-transparent p-0 text-sm sm:text-xs"
-            style={{ color: color.text, border: 0, cursor: 'pointer' }}
-            onClick={(event) => {
-              if (!interactive) {
-                return
-              }
-
-              event.preventDefault()
-              event.stopPropagation()
-              if (onTagClick) {
-                onTagClick(tag)
-                return
-              }
-
-              void navigate(`/?q=%23${encodeURIComponent(tag)}`)
-            }}
-            aria-label={`Search by tag ${tag}`}
+            className="flex items-center gap-1 text-sm sm:text-xs"
+            style={{ color: color.text }}
           >
             <span
               className="w-2 h-2 sm:w-1.5 sm:h-1.5 rounded-full flex-shrink-0"
               style={{ backgroundColor: color.dot }}
             />
             {tag}
-          </button>
+          </span>
         )
       })}
     </div>

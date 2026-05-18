@@ -13,48 +13,19 @@ export interface EmbeddingProvider {
 }
 
 export interface EmbeddingAvailability {
-  configured: boolean
-  provider: string | null
-  model: string | null
-  dimension: number | null
-  reason: string | null
+  configured: boolean;
+  provider: string | null;
+  model: string | null;
+  dimension: number | null;
+  reason: string | null;
 }
 
-export interface EmbeddingCompatibility {
-  status: 'ready' | 'unavailable' | 'dimension-mismatch'
-  provider: string | null
-  model: string | null
-  expectedDimension: number
-  configuredDimension: number | null
-  vectorStoreDimension: number
-  reason: string | null
-}
-
-export const EXPECTED_EMBEDDING_DIMENSION = 1536
-
-const EMBEDDING_PROVIDER = (
-  process.env.EMBEDDING_PROVIDER || 'gemini'
-).toLowerCase()
-const GOOGLE_API_KEY =
-  process.env.GEMINI_EMBEDDING_2_API_KEY ||
-  process.env.GOOGLE_API_KEY ||
-  process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
-  process.env.GEMINI_API_KEY
-const GEMINI_EMBEDDING_MODEL =
-  process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2'
-const GEMINI_EMBEDDING_DIMENSION = parseInt(
-  process.env.GEMINI_EMBEDDING_DIMENSION ||
-    String(EXPECTED_EMBEDDING_DIMENSION),
-  10
-)
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY
-const OPENAI_EMBEDDING_MODEL =
-  process.env.OPENAI_EMBEDDING_MODEL || 'text-embedding-3-small'
-const OPENAI_MODEL_DIMENSIONS: Record<string, number> = {
-  'text-embedding-3-small': 1536,
-  'text-embedding-3-large': 3072,
-  'text-embedding-ada-002': 1536,
-}
+const EMBEDDING_PROVIDER = process.env.EMBEDDING_PROVIDER || 'gemini';
+const GOOGLE_API_KEY = process.env.GOOGLE_API_KEY;
+const GEMINI_EMBEDDING_MODEL = process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-2';
+const GEMINI_EMBEDDING_DIMENSION = parseInt(process.env.GEMINI_EMBEDDING_DIMENSION || '1536', 10);
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const OPENAI_EMBEDDING_MODEL = process.env.OPENAI_EMBEDDING_MODEL || 'text-embedding-3-small';
 
 function clampText(text: string, maxChars: number = 12000): string {
   const normalized = text.trim()
@@ -331,12 +302,51 @@ export function getEmbeddingCompatibility(): EmbeddingCompatibility {
   }
 }
 
+export function getEmbeddingAvailability(): EmbeddingAvailability {
+  const current = getEmbeddingProvider();
+  if (current) {
+    return {
+      configured: true,
+      provider: current.name,
+      model: current.model,
+      dimension: current.name === 'gemini' ? GEMINI_EMBEDDING_DIMENSION : 1536,
+      reason: null,
+    };
+  }
+
+  if (EMBEDDING_PROVIDER === 'gemini' && !GOOGLE_API_KEY && !OPENAI_API_KEY) {
+    return {
+      configured: false,
+      provider: null,
+      model: null,
+      dimension: null,
+      reason: 'GOOGLE_API_KEY is not configured',
+    };
+  }
+
+  if (EMBEDDING_PROVIDER === 'openai' && !OPENAI_API_KEY && !GOOGLE_API_KEY) {
+    return {
+      configured: false,
+      provider: null,
+      model: null,
+      dimension: null,
+      reason: 'OPENAI_API_KEY is not configured',
+    };
+  }
+
+  return {
+    configured: false,
+    provider: null,
+    model: null,
+    dimension: null,
+    reason: 'No embedding provider configured',
+  };
+}
+
 export async function embedDocument(text: string): Promise<number[]> {
   const current = getEmbeddingProvider()
   if (!current) {
-    throw new Error(
-      getEmbeddingAvailability().reason || 'No embedding provider configured'
-    )
+    throw new Error(getEmbeddingAvailability().reason || 'No embedding provider configured');
   }
   return current.embedDocument(text)
 }
@@ -344,9 +354,7 @@ export async function embedDocument(text: string): Promise<number[]> {
 export async function embedQuery(text: string): Promise<number[]> {
   const current = getEmbeddingProvider()
   if (!current) {
-    throw new Error(
-      getEmbeddingAvailability().reason || 'No embedding provider configured'
-    )
+    throw new Error(getEmbeddingAvailability().reason || 'No embedding provider configured');
   }
   return current.embedQuery(text)
 }

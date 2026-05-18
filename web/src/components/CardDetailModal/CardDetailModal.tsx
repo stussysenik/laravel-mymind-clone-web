@@ -47,17 +47,6 @@ import {
   formatRemainingTime,
   getEnrichmentProgress,
 } from 'src/lib/enrichment-timing'
-import {
-  getBrowserImageUrl,
-  getFallbackScreenshotUrl,
-  getTrustedCardVisualSources,
-} from 'src/lib/imageProxy'
-import {
-  normalizeCardTitleText,
-  resolveCardTitleText,
-  resolveCardTitleTooltip,
-  resolveCardDescriptionText,
-} from 'src/lib/cardText'
 import { normalizeEnrichmentStage } from 'src/lib/semantic'
 import type { Card } from 'src/lib/types'
 import { ImageLightbox } from 'src/components/ImageLightbox/ImageLightbox'
@@ -249,14 +238,17 @@ export function CardDetailModal({
   // ---------------------------------------------------------------------------
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
   const [isLightboxOpen, setIsLightboxOpen] = useState(false)
-  const images = getTrustedCardVisualSources(
-    {
-      imageUrl: card?.imageUrl,
-      url: card?.url,
-      metadata: card?.metadata,
-    },
-    {
-      includeGeneratedScreenshot: false,
+  const images = (() => {
+    const metaImages = card?.metadata?.images as string[] | undefined
+    if (metaImages?.length) {
+      if (
+        card?.imageUrl &&
+        metaImages[0] &&
+        !metaImages[0].includes('supabase')
+      ) {
+        return [card.imageUrl, ...metaImages.slice(1)]
+      }
+      return metaImages
     }
   ).map((source) => source.src)
   const authorAvatarUrl = getBrowserImageUrl(
@@ -268,18 +260,16 @@ export function CardDetailModal({
   const enrichmentStage =
     normalizeEnrichmentStage(card?.metadata?.enrichmentStage) ||
     (card?.metadata?.processing ? 'queued' : undefined)
-  const modalDescription = resolveCardDescriptionText({
-    title: card?.title,
-    content: card?.content,
-    metadata: card?.metadata,
-  })
-  const titleTooltip = resolveCardTitleTooltip({
-    title: card?.title,
-    content: card?.content,
-    url: card?.url,
-    type: card?.type,
-    metadata: card?.metadata,
-  })
+  const enrichmentConfidence = card?.metadata?.enrichmentConfidence
+  const hasFallbackEnrichment =
+    card?.metadata?.summarySource === 'fallback' ||
+    card?.metadata?.tagsSource === 'fallback'
+  const enrichmentTone = hasFallbackEnrichment
+    ? 'bg-amber-50/80 border-amber-200 text-amber-800'
+    : 'bg-emerald-50/80 border-emerald-200 text-emerald-800'
+  const enrichmentLabel = hasFallbackEnrichment
+    ? 'Fallback metadata'
+    : 'AI enriched'
 
   // Video position tracking for carousel indicators
   const videoPositions = card?.metadata?.videoPositions || []
@@ -337,21 +327,12 @@ export function CardDetailModal({
           const result = await refetchCard({ id: card.id })
           const updated = result.data?.card
           if (updated) {
-            const stage = normalizeEnrichmentStage(
-              updated.metadata?.enrichmentStage
-            )
+            const stage = normalizeEnrichmentStage(updated.metadata?.enrichmentStage)
             if (stage === 'complete' || stage === 'failed') {
               // Update local state with new data
               setTags(updated.tags || [])
-              setTitle(
-                resolveCardTitleText({
-                  title: updated.title,
-                  content: card.content,
-                  url: card.url,
-                  type: card.type,
-                  metadata: updated.metadata,
-                })
-              )
+              setSummary(decodeHtmlEntities(updated.metadata?.summary || ''))
+              setTitle(decodeHtmlEntities(updated.title || ''))
               showToast(
                 stage === 'complete'
                   ? 'AI analysis updated'
@@ -379,7 +360,7 @@ export function CardDetailModal({
     if (!card || isReAnalyzing) return
 
     showConfirm(
-      'Re-analyze will refresh the generated title and tags with a fresh pass. Continue?',
+      'Re-analyze will replace AI-generated title, summary, and tags with a fresh pass. Continue?',
       () => {
         void handleReAnalyze()
       },
@@ -657,11 +638,105 @@ export function CardDetailModal({
   // ---------------------------------------------------------------------------
   return (
     <>
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-8"
+    >
       <div
-        role="dialog"
-        aria-modal="true"
-        className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-8"
-      >
+        className="absolute inset-0 bg-black/60 backdrop-blur-xl transition-opacity duration-300"
+        onClick={onClose}
+      />
+
+      <div className="relative w-full max-w-7xl h-[90vh] bg-[var(--surface-elevated)] rounded-[var(--radius-xl)] shadow-[var(--shadow-xl)] overflow-hidden flex flex-col md:flex-row animate-in fade-in zoom-in-95 duration-200">
+        {/* Desktop Close Button (Hidden on mobile - mobile uses header) */}
+        <button
+          onClick={onClose}
+          className="hidden md:flex absolute top-4 right-4 z-[110] p-2 bg-[var(--surface-secondary)] hover:bg-[var(--border-emphasis)] rounded-full text-[var(--foreground-muted)] transition-colors"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        {/* Mobile Sticky Header with Tab Bar + Close Button */}
+        {isMobile && (
+          <div
+            className={`sticky top-0 z-[110] flex items-center justify-between gap-3 px-4 py-3 backdrop-blur-md shrink-0 ${
+              mobileView === 'visual'
+                ? 'bg-gradient-to-b from-black/60 via-black/40 to-transparent border-b border-white/10'
+                : 'bg-[var(--surface-elevated)]/95 border-b border-[var(--border)]'
+            }`}
+          >
+            {/* Tab Segmented Control */}
+            <div
+              className={`flex flex-1 backdrop-blur-sm rounded-lg p-1 max-w-[200px] ${
+                mobileView === 'visual' ? 'bg-black/30' : 'bg-gray-100'
+              }`}
+            >
+              <button
+                onClick={() => setMobileView('visual')}
+                className={`flex-1 py-2 px-3 text-sm font-medium rounded-md transition-all min-h-[44px] ${
+                  mobileView === 'visual'
+                    ? 'bg-[var(--surface-card)] text-[var(--foreground)] shadow-sm'
+                    : mobileView === 'text'
+                      ? 'text-[var(--foreground-muted)] hover:text-[var(--foreground)] active:bg-[var(--surface-secondary)]'
+                      : 'text-white/80 hover:text-white active:bg-white/10'
+                }`}
+              >
+                Visual
+              </button>
+              <button
+                onClick={() => setMobileView('text')}
+                className={`flex-1 py-2 px-3 text-sm font-medium rounded-md transition-all min-h-[44px] ${
+                  mobileView === 'text'
+                    ? 'bg-[var(--surface-card)] text-[var(--foreground)] shadow-sm'
+                    : mobileView === 'visual'
+                      ? 'text-white/80 hover:text-white active:bg-white/10'
+                      : 'text-[var(--foreground-muted)] hover:text-[var(--foreground)] active:bg-[var(--surface-secondary)]'
+                }`}
+              >
+                Details
+              </button>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {onArchive && !card.archivedAt && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onArchive(card.id)
+                    onClose()
+                  }}
+                  className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border transition-colors ${
+                    mobileView === 'visual'
+                      ? 'border-white/10 bg-black/30 text-white hover:bg-black/40 active:bg-black/50'
+                      : 'border-gray-200 bg-gray-100 text-gray-600 hover:bg-gray-200 active:bg-gray-300'
+                  }`}
+                  title="Archive"
+                  aria-label="Archive"
+                >
+                  <Archive className="w-5 h-5" />
+                </button>
+              )}
+
+              {/* Close Button */}
+              <button
+                onClick={onClose}
+                className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-colors ${
+                  mobileView === 'visual'
+                    ? 'bg-black/30 hover:bg-black/40 active:bg-black/50 text-white'
+                    : 'bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-600'
+                }`}
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ----------------------------------------------------------------- */}
+        {/* LEFT: Visual Content                                               */}
+        {/* ----------------------------------------------------------------- */}
         <div
           className="absolute inset-0 bg-black/60 backdrop-blur-xl transition-opacity duration-300"
           onClick={onClose}
@@ -785,6 +860,160 @@ export function CardDetailModal({
                       rel="noopener noreferrer"
                       className="flex flex-col items-center gap-2 transition-opacity hover:opacity-80"
                     >
+                      <polygon points="5 3 19 12 5 21 5 3" />
+                    </svg>
+                    <span className="text-sm opacity-70">Open Video</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          ) : images.length > 0 &&
+            card.url &&
+            (card.url.includes('twitter.com') ||
+              card.url.includes('x.com')) ? (
+            /* Twitter/X with image(s) - show native tweet layout */
+            <div
+              className="relative w-full h-full overflow-y-auto"
+              style={{
+                background: `linear-gradient(135deg,
+                  hsl(220, 15%, 96%) 0%,
+                  hsl(210, 10%, 92%) 50%,
+                  hsl(200, 15%, 88%) 100%)`,
+              }}
+            >
+              <div className="w-full max-w-lg mx-auto py-8 md:py-12 px-6 md:px-8">
+                {/* Author header */}
+                <div className="flex items-center gap-3 mb-5">
+                  {card.metadata?.authorAvatar ? (
+                    <img
+                      src={card.metadata.authorAvatar}
+                      alt={card.metadata?.authorName || ''}
+                      width={48}
+                      height={48}
+                      className="rounded-full"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-full bg-black flex items-center justify-center flex-shrink-0">
+                      <svg
+                        className="h-6 w-6 text-white"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                      </svg>
+                    </div>
+                  )}
+                  <div>
+                    <p className="font-semibold text-gray-900 text-lg">
+                      {card.metadata?.authorName || 'Unknown'}
+                    </p>
+                    {card.metadata?.authorHandle && (
+                      <p className="text-gray-500 text-sm">
+                        @{card.metadata.authorHandle}
+                      </p>
+                    )}
+                  </div>
+                  <div className="ml-auto">
+                    <svg
+                      className="h-6 w-6 text-gray-400"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
+                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                    </svg>
+                  </div>
+                </div>
+                {/* Tweet text */}
+                <p className="text-lg md:text-xl text-gray-800 leading-relaxed font-serif whitespace-pre-wrap mb-5">
+                  {decodeHtmlEntities(card.content || card.title || '')}
+                </p>
+                {/* Tweet image(s) */}
+                <div
+                  className={`rounded-2xl overflow-hidden border border-gray-200 ${
+                    images.length > 1 ? 'grid grid-cols-2 gap-0.5' : ''
+                  }`}
+                >
+                  {images.map((img, idx) => (
+                    <div
+                      key={idx}
+                      className={`relative ${
+                        images.length === 1
+                          ? 'aspect-video'
+                          : 'aspect-square'
+                      }`}
+                    >
+                      <img
+                        src={img}
+                        alt={`Tweet image ${idx + 1}`}
+                        className="object-cover w-full h-full"
+                        onError={(e) => {
+                          ;(e.target as HTMLImageElement).style.display = 'none'
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+                {/* Engagement metrics */}
+                {card.metadata?.engagement &&
+                  (card.metadata.engagement.likes ||
+                    card.metadata.engagement.retweets ||
+                    card.metadata.engagement.views) && (
+                    <div className="flex items-center gap-5 mt-4 pt-4 border-t border-gray-200 text-sm text-gray-500">
+                      {card.metadata.engagement.views ? (
+                        <span>
+                          {Number(
+                            card.metadata.engagement.views
+                          ).toLocaleString()}{' '}
+                          views
+                        </span>
+                      ) : null}
+                      {card.metadata.engagement.retweets ? (
+                        <span>
+                          {Number(
+                            card.metadata.engagement.retweets
+                          ).toLocaleString()}{' '}
+                          reposts
+                        </span>
+                      ) : null}
+                      {card.metadata.engagement.likes ? (
+                        <span>
+                          {Number(
+                            card.metadata.engagement.likes
+                          ).toLocaleString()}{' '}
+                          likes
+                        </span>
+                      ) : null}
+                    </div>
+                  )}
+              </div>
+            </div>
+          ) : images.length > 0 ? (
+            <div className="relative w-full h-full flex items-center justify-center bg-black/5">
+              {/* Blurred Backdrop */}
+              <div className="absolute inset-0 overflow-hidden">
+                <img
+                  src={images[currentImageIndex]}
+                  alt=""
+                  className="absolute inset-0 w-full h-full object-cover opacity-20 blur-2xl scale-110"
+                />
+              </div>
+
+              {/* Main Image — click to open lightbox */}
+              <div className="relative w-full h-full flex items-center justify-center p-4">
+                <img
+                  src={images[currentImageIndex]}
+                  alt={card.title || 'Card content'}
+                  className="max-w-full max-h-full object-contain drop-shadow-xl cursor-zoom-in"
+                  onClick={() => setIsLightboxOpen(true)}
+                  onError={(e) => {
+                    ;(e.target as HTMLImageElement).style.display = 'none'
+                  }}
+                />
+
+                {/* Video Thumbnail Indicator */}
+                {isVideoSlide(currentImageIndex) && (
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-orange-500/90 shadow-xl">
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
                         width="48"
@@ -1281,18 +1510,70 @@ export function CardDetailModal({
                       })}
                     </span>
                   </div>
-                  {/* Original Published Date (if available) */}
-                  {card.metadata?.publishedAt && (
-                    <div className="flex items-center gap-2">
-                      <span className="text-gray-300">Published</span>
-                      <span>
-                        {new Date(card.metadata.publishedAt).toLocaleDateString(
-                          undefined,
-                          {
-                            month: 'short',
-                            day: 'numeric',
-                            year: 'numeric',
-                          }
+                )}
+                {card.metadata?.previewSource && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-gray-300">Preview</span>
+                    <span>
+                      {{
+                        'instagram-api': 'Instagram API',
+                        'twitter-api': 'Twitter API',
+                        'scraper': 'Scraper',
+                        'playwright': 'Playwright',
+                        'microlink': 'Microlink',
+                        'user-upload': 'User Upload',
+                        'unknown': 'Unknown',
+                      }[card.metadata.previewSource] ?? card.metadata.previewSource}
+                    </span>
+                  </div>
+                )}
+                {/* Source domain */}
+                {domain && (
+                  <a
+                    href={card.url || '#'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 hover:text-[var(--accent-primary)] transition-colors mt-1 min-h-[44px] py-2"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    {domain}
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {/* Silently handle processing — no error banners shown to user */}
+
+            {/* AI Summary Section - Editable with Comfortable Reading */}
+            {(card.metadata.summary ||
+              card.metadata.processing ||
+              summary ||
+              isEditingSummary) && (
+              <div className="mb-6 pb-6 border-b border-gray-100">
+                <div className="p-4 bg-gray-50/50 rounded-xl border border-gray-100 group hover:border-[var(--accent-primary)]/30 transition-all">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]"></span>
+                      AI Summary
+                    </h4>
+                    <div className="flex items-center gap-1">
+                      {isSavingSummary && (
+                        <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-primary)]" />
+                      )}
+                      {summarySaved && (
+                        <Check className="w-4 h-4 text-green-500" />
+                      )}
+                      <button
+                        onClick={() => setSummaryExpanded(!summaryExpanded)}
+                        className="p-2.5 hover:bg-gray-100 active:bg-gray-200 rounded-lg transition-colors text-gray-400 hover:text-gray-600 min-w-[44px] min-h-[44px] flex items-center justify-center -mr-2"
+                        title={
+                          summaryExpanded ? 'Collapse' : 'Expand for reading'
+                        }
+                      >
+                        {summaryExpanded ? (
+                          <ChevronUp className="w-5 h-5" />
+                        ) : (
+                          <ChevronDown className="w-5 h-5" />
                         )}
                       </span>
                     </div>
@@ -1331,109 +1612,72 @@ export function CardDetailModal({
                 </div>
               </div>
 
-              {/* Silently handle processing — no error banners shown to user */}
+            {/* Tags Section */}
+            <div className="mb-6 pb-6 border-b border-gray-100 w-full">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                  Mind Tags / Spaces
+                </h4>
+                <span className="text-xs text-gray-400">
+                  {tags.length} {tags.length === 1 ? 'tag' : 'tags'}
+                </span>
+              </div>
 
-              {/* Visible description now lives in the title header block and is
-                  sourced from scrape-first metadata instead of an editable
-                  AI summary panel. */}
-
-              {/* Tags Section */}
-              <div className="mb-6 w-full border-b border-gray-100 pb-6">
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                    Mind Tags / Spaces
-                  </h4>
-                  <span className="text-xs text-gray-400">
-                    {tags.length} {tags.length === 1 ? 'tag' : 'tags'}
-                  </span>
-                </div>
-
-                {/* Processing banner — shows when re-analyzing */}
-                {isReAnalyzing && (
-                  <div className="mb-3 flex animate-pulse items-center gap-2.5 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm">
-                    <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-primary)]" />
-                    <div>
-                      <span className="font-medium text-orange-800">
-                        Analyzing with AI...
-                      </span>
-                      <p className="mt-0.5 text-xs text-orange-600">
-                        Tags will appear when processing completes
-                      </p>
-                    </div>
+              {/* Processing banner — shows when re-analyzing */}
+              {isReAnalyzing && (
+                <div className="mb-3 flex items-center gap-2.5 rounded-xl bg-orange-50 border border-orange-200 px-4 py-3 text-sm animate-pulse">
+                  <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-primary)]" />
+                  <div>
+                    <span className="font-medium text-orange-800">Analyzing with AI...</span>
+                    <p className="text-xs text-orange-600 mt-0.5">Tags will appear when processing completes</p>
                   </div>
-                )}
+                </div>
+              )}
 
-                {/* Re-analyze is available via the bottom action bar button */}
-                <div className="flex w-full flex-wrap gap-1.5 pb-1">
-                  {/* Shimmer placeholders while processing */}
-                  {isReAnalyzing && tags.length === 0 && (
-                    <>
-                      {[72, 56, 88, 64].map((w, i) => (
-                        <div
-                          key={i}
-                          className="animate-pulse rounded-full"
-                          style={{
-                            width: w,
-                            height: 28,
-                            backgroundColor: 'var(--shimmer-base, #e5e5e5)',
-                          }}
-                        />
-                      ))}
-                    </>
-                  )}
-                  {isAddingTag ? (
-                    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-                      <input
-                        autoFocus
-                        type="text"
-                        className="min-h-[44px] w-full rounded-full border border-[var(--accent-primary)] bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:outline-none sm:w-40"
-                        placeholder="tag-name"
-                        value={newTagVal}
-                        onChange={(e) => setNewTagVal(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleAddTag()
-                          if (e.key === 'Escape') {
-                            setNewTagVal('')
-                            setIsAddingTag(false)
-                          }
+              {/* Re-analyze is available via the bottom action bar button */}
+              <div className="flex flex-wrap gap-1.5 w-full pb-1">
+                {/* Shimmer placeholders while processing */}
+                {isReAnalyzing && tags.length === 0 && (
+                  <>
+                    {[72, 56, 88, 64].map((w, i) => (
+                      <div
+                        key={i}
+                        className="animate-pulse rounded-full"
+                        style={{
+                          width: w,
+                          height: 28,
+                          backgroundColor: 'var(--shimmer-base, #e5e5e5)',
                         }}
-                        data-testid="tag-editor-input"
                       />
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={handleAddTag}
-                          className="min-h-[44px] rounded-full bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                          data-testid="tag-add-button"
-                        >
-                          Add
-                        </button>
-                        <button
-                          onClick={() => {
-                            setNewTagVal('')
-                            setIsAddingTag(false)
-                          }}
-                          className="min-h-[44px] rounded-full border border-gray-200 px-4 py-2 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-50"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => setIsAddingTag(true)}
-                      className="flex min-h-[36px] items-center gap-1 rounded border border-[var(--border)] px-3.5 py-1.5 text-sm font-medium transition-colors hover:border-[var(--border-emphasis)]"
-                      style={{ color: 'var(--foreground-muted)' }}
-                      data-testid="tag-start-button"
-                    >
-                      + Add Tag
-                    </button>
-                  )}
-
-                  {tags.map((tag) => (
-                    <div
-                      key={tag}
-                      className="group flex min-h-[36px] items-center rounded border border-[var(--border)] pr-1 text-sm font-medium transition-colors hover:border-[var(--border-emphasis)]"
-                    >
+                    ))}
+                  </>
+                )}
+                {isAddingTag ? (
+                  <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                    <input
+                      autoFocus
+                      type="text"
+                      className="w-full sm:w-40 px-4 py-2.5 rounded-full bg-gray-50 border border-[var(--accent-primary)] text-sm text-gray-900 focus:outline-none min-h-[44px]"
+                      placeholder="tag-name"
+                      value={newTagVal}
+                      onChange={(e) => setNewTagVal(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleAddTag()
+                        if (e.key === 'Escape') {
+                          setNewTagVal('')
+                          setIsAddingTag(false)
+                        }
+                      }}
+                      data-testid="tag-editor-input"
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={handleAddTag}
+                        className="min-h-[44px] rounded-full bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                        data-testid="tag-add-button"
+                      >
+                        Add
+                      </button>
                       <button
                         onClick={() => {
                           const params = new URLSearchParams()
@@ -1470,9 +1714,9 @@ export function CardDetailModal({
                     Mind Notes
                   </h4>
                   <button
-                    onClick={() => setNotesExpanded(!notesExpanded)}
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 active:bg-gray-200"
-                    title={notesExpanded ? 'Collapse' : 'Expand for writing'}
+                    onClick={() => setIsAddingTag(true)}
+                    className="px-3.5 py-1.5 rounded-full bg-[var(--accent-primary)] text-white text-sm font-bold hover:opacity-90 active:opacity-80 transition-opacity shadow-sm shadow-orange-200 flex items-center gap-1 min-h-[36px]"
+                    data-testid="tag-start-button"
                   >
                     {notesExpanded ? (
                       <ChevronUp className="h-5 w-5" />
@@ -1580,6 +1824,55 @@ export function CardDetailModal({
                     <Archive className="h-5 w-5" />
                   </button>
                 )}
+
+                {tags.map((tag) => {
+                  const color = getTagColor(tag)
+                  return (
+                    <div
+                      key={tag}
+                      className="group flex min-h-[36px] items-center rounded-full border pr-1 text-sm font-medium transition-colors hover:border-[var(--accent-primary)]"
+                      style={{
+                        backgroundColor: color.bg,
+                        borderColor: color.bg,
+                        color: color.text,
+                      }}
+                    >
+                      <button
+                        onClick={() => {
+                          const params = new URLSearchParams()
+                          params.set('q', `#${tag}`)
+                          navigate('/?' + params.toString())
+                          onClose()
+                        }}
+                        className="rounded-full px-3 py-1.5 text-left hover:opacity-80"
+                        type="button"
+                        style={{ color: color.text }}
+                      >
+                        {tag}
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleRemoveTag(tag)
+                        }}
+                        className="inline-flex min-h-[28px] min-w-[28px] items-center justify-center rounded-full transition-colors hover:bg-red-50 hover:text-red-500 active:text-red-600 md:opacity-0 md:group-hover:opacity-100"
+                        style={{ color: color.text }}
+                        aria-label={`Remove tag ${tag}`}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Notes Input - Comfortable Reading */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
+                  Mind Notes
+                </h4>
                 <button
                   onClick={(e) => {
                     e.stopPropagation()
@@ -1590,11 +1883,68 @@ export function CardDetailModal({
                 >
                   <Trash2 className="h-5 w-5" />
                 </button>
-                {onRestore && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onRestore(card.id)
+              </div>
+              <textarea
+                className={`w-full p-4 bg-transparent rounded-xl border border-gray-200 resize-none focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/10 focus:border-[var(--accent-primary)] transition-all placeholder:text-gray-300 ${
+                  notesExpanded
+                    ? 'h-64 text-base leading-relaxed'
+                    : 'h-40 text-sm'
+                }`}
+                placeholder="Type here to add a note... (autosaves)"
+                value={note}
+                onChange={(e) => handleNoteChange(e.target.value)}
+              />
+              <div className="h-6 mt-2">
+                {isSavingNote && (
+                  <span className="text-xs text-[var(--accent-primary)] font-medium inline-flex items-center gap-1.5 animate-pulse">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Saving...
+                  </span>
+                )}
+                {noteSaved && !isSavingNote && (
+                  <span className="text-xs text-green-500 font-medium inline-flex items-center gap-1.5">
+                    <Check className="w-3.5 h-3.5" />
+                    Saved
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Actions Bar - Sticky on mobile */}
+          <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface-elevated)] p-4 md:p-6">
+            <div className="flex flex-wrap items-center justify-center gap-3 md:gap-4">
+            {/* Re-enrich Button — labeled */}
+            <button
+              onClick={requestReAnalyze}
+              disabled={isReAnalyzing}
+              className="flex w-full items-center justify-center gap-1.5 rounded-full border border-gray-100 px-4 py-2.5 text-sm text-gray-400 transition-colors hover:border-[var(--accent-primary)]/30 hover:bg-orange-50 hover:text-[var(--accent-primary)] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+              title="Re-analyze with AI"
+            >
+              {isReAnalyzing ? (
+                <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-primary)]" />
+              ) : (
+                <RefreshCw className="w-4 h-4" />
+              )}
+              <span className="font-medium">{isReAnalyzing ? 'Analyzing...' : 'Re-analyze'}</span>
+            </button>
+            {/* Add to Space Button */}
+            <div className="relative shrink-0">
+              <button
+                onClick={() => setShowSpaceMenu(!showSpaceMenu)}
+                className="p-3 rounded-full hover:bg-gray-50 transition-colors text-gray-400 hover:text-[var(--accent-primary)] border border-gray-100 hover:border-[var(--accent-primary)]/30"
+                title="Add to Space"
+              >
+                <FolderPlus className="w-5 h-5" />
+              </button>
+
+              {/* Space Dropdown Menu */}
+              {showSpaceMenu && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => {
+                      setShowSpaceMenu(false)
                     }}
                     className="rounded-full border border-gray-100 p-3 text-gray-400 transition-colors hover:border-green-200 hover:bg-gray-50 hover:text-green-500"
                     title={restoreLabel}
@@ -1605,18 +1955,57 @@ export function CardDetailModal({
                 )}
               </div>
             </div>
+            {onArchive && !card.archivedAt && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onArchive(card.id)
+                  onClose()
+                }}
+                className="shrink-0 p-3 rounded-full hover:bg-gray-50 transition-colors text-gray-400 hover:text-[var(--accent-primary)] border border-gray-100 hover:border-[var(--accent-primary)]/30"
+                title="Archive"
+                aria-label="Archive"
+              >
+                <Archive className="w-5 h-5" />
+              </button>
+            )}
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                onDelete?.(card.id)
+              }}
+              className="shrink-0 p-3 rounded-full hover:bg-gray-50 transition-colors text-gray-400 hover:text-red-500 border border-gray-100 hover:border-red-200"
+              title="Delete (Trash)"
+            >
+              <Trash2 className="w-5 h-5" />
+            </button>
+            {onRestore && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onRestore(card.id)
+                }}
+                className="p-3 rounded-full hover:bg-gray-50 transition-colors text-gray-400 hover:text-green-500 border border-gray-100 hover:border-green-200"
+                title={restoreLabel}
+                aria-label={restoreLabel}
+              >
+                <RotateCcw className="w-5 h-5" />
+              </button>
+            )}
+            </div>
           </div>
         </div>
       </div>
+    </div>
 
-      {/* Image Lightbox */}
-      <ImageLightbox
-        images={images}
-        initialIndex={currentImageIndex}
-        isOpen={isLightboxOpen}
-        onClose={() => setIsLightboxOpen(false)}
-      />
-    </>
+    {/* Image Lightbox */}
+    <ImageLightbox
+      images={images}
+      initialIndex={currentImageIndex}
+      isOpen={isLightboxOpen}
+      onClose={() => setIsLightboxOpen(false)}
+    />
+  </>
   )
 }
 

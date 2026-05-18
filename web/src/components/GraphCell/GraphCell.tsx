@@ -4,8 +4,6 @@ import type { GraphDataQuery, GraphDataQueryVariables } from 'types/graphql'
 import type { CellSuccessProps, CellFailureProps } from '@redwoodjs/web'
 
 import { GraphClient } from 'src/components/GraphClient/GraphClient'
-import type { RendererBackend, GraphDimension } from 'src/lib/graph-renderer-types'
-import { decodeHtmlEntities } from 'src/lib/textUtils'
 
 export const QUERY = gql`
   query GraphDataQuery($spaceId: String, $tag: String, $minWeight: Int) {
@@ -38,7 +36,7 @@ export const Loading = () => (
   <div
     className="flex items-center justify-center"
     style={{
-      height: 'calc(100dvh - var(--header-height))',
+      height: 'calc(100vh - var(--header-height))',
       backgroundColor: 'var(--background)',
     }}
   >
@@ -52,7 +50,7 @@ export const Empty = () => (
   <div
     className="flex items-center justify-center"
     style={{
-      height: 'calc(100dvh - var(--header-height))',
+      height: 'calc(100vh - var(--header-height))',
       backgroundColor: 'var(--background)',
     }}
   >
@@ -98,16 +96,11 @@ export const Success = ({
     <div
       className="overflow-hidden relative"
       style={{
-        height: 'calc(100dvh - var(--header-height))',
+        height: 'calc(100vh - var(--header-height))',
         backgroundColor: 'var(--background)',
       }}
     >
-      <GraphClient
-        nodes={decodedNodes}
-        links={links}
-        rendererBackend={rendererBackend}
-        graphDimension={graphDimension}
-      />
+      <GraphClient nodes={nodes} links={links} />
     </div>
   )
 }

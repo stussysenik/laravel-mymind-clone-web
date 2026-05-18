@@ -1,131 +1,52 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 
 import { navigate, routes } from '@redwoodjs/router'
 import { Metadata } from '@redwoodjs/web'
 import { HexColorPicker } from 'react-colorful'
 import { useAuth } from 'src/auth'
 import { useLocalAI } from 'src/lib/local-ai'
-import { LOCAL_AI_RUNTIME } from 'src/lib/local-ai/config'
-import { Sun, Moon, Monitor, Brain, Download, LogOut, Type, Palette } from 'lucide-react'
-import ExportBuilder from 'src/components/ExportBuilder/ExportBuilder'
-import MobileCaptureSection from 'src/components/MobileCaptureSection/MobileCaptureSection'
-import { GraphRendererPicker } from 'src/components/GraphRendererPicker/GraphRendererPicker'
-import { useTheme } from 'src/lib/theme'
+import { Sun, Moon, Monitor, Brain, Download, LogOut } from 'lucide-react'
 
-import { useTypography, PAIRINGS } from 'src/lib/typography'
-import { useCardLabelStyle, CARD_LABEL_STYLES } from 'src/lib/cardLabelStyle'
+type Theme = 'light' | 'dark' | 'system'
 
-const ACCENT_STORAGE_KEY = 'byoa-accent-color'
-const SAVED_COLORS_KEY = 'byoa-saved-colors'
-const DEFAULT_ACCENT = '#FF6B4A'
-
-const ACCENT_PRESETS = [
-  { hex: '#FF6B4A', label: 'Riso Orange' },
-  { hex: '#3B82F6', label: 'Ocean Blue' },
-  { hex: '#10B981', label: 'Emerald' },
-  { hex: '#8B5CF6', label: 'Violet' },
-  { hex: '#EC4899', label: 'Pink' },
-  { hex: '#F59E0B', label: 'Amber' },
-  { hex: '#0EA5E9', label: 'Sky' },
-  { hex: '#000000', label: 'Black' },
-]
-
-function getStoredAccent(): string {
-  if (typeof window === 'undefined') return DEFAULT_ACCENT
-  return localStorage.getItem(ACCENT_STORAGE_KEY) || DEFAULT_ACCENT
+function getStoredTheme(): Theme {
+  if (typeof window === 'undefined') return 'system'
+  return (localStorage.getItem('mymind-theme') as Theme) || 'system'
 }
 
-function getSavedColors(): string[] {
-  if (typeof window === 'undefined') return []
-  try {
-    return JSON.parse(localStorage.getItem(SAVED_COLORS_KEY) || '[]')
-  } catch {
-    return []
-  }
-}
-
-function applyAccentPreview(hex: string) {
+function applyTheme(theme: Theme) {
   const root = document.documentElement
-  root.style.setProperty('--accent-primary', hex)
-  const r = parseInt(hex.slice(1, 3), 16)
-  const g = parseInt(hex.slice(3, 5), 16)
-  const b = parseInt(hex.slice(5, 7), 16)
-  const darken = (v: number) => Math.max(0, Math.round(v * 0.85))
-  root.style.setProperty('--accent-hover', `rgb(${darken(r)}, ${darken(g)}, ${darken(b)})`)
-  root.style.setProperty('--accent-light', `rgba(${r}, ${g}, ${b}, 0.1)`)
-  root.style.setProperty('--surface-accent', `rgba(${r}, ${g}, ${b}, 0.08)`)
-  root.style.setProperty('--surface-accent-strong', `rgba(${r}, ${g}, ${b}, 0.16)`)
-}
-
-// Apply on load
-if (typeof window !== 'undefined') {
-  const stored = getStoredAccent()
-  if (stored !== DEFAULT_ACCENT) applyAccentPreview(stored)
+  if (theme === 'system') {
+    root.removeAttribute('data-theme')
+    // Let prefers-color-scheme handle it
+    const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+    root.classList.toggle('dark', isDark)
+  } else {
+    root.setAttribute('data-theme', theme)
+    root.classList.toggle('dark', theme === 'dark')
+  }
 }
 
 const SettingsPage = () => {
   const { currentUser, logOut } = useAuth()
   const localAI = useLocalAI()
-  const { theme, setTheme } = useTheme()
-  const { pairing, setPairing } = useTypography()
-  const { style: cardLabelStyle, setStyle: setCardLabelStyle } = useCardLabelStyle()
-  const [savedAccent, setSavedAccent] = useState(getStoredAccent) // committed color
-  const [previewColor, setPreviewColor] = useState(getStoredAccent) // live picker color
-  const [hexInput, setHexInput] = useState(getStoredAccent)
-  const [showPicker, setShowPicker] = useState(false)
-  const [savedColors, setSavedColors] = useState<string[]>(getSavedColors)
-  const pickerRef = useRef<HTMLDivElement>(null)
+  const [theme, setTheme] = useState<Theme>(getStoredTheme)
 
-  const isDirty = previewColor.toLowerCase() !== savedAccent.toLowerCase()
-
-  // Live preview while dragging — no localStorage write
-  const previewAccent = (hex: string) => {
-    setPreviewColor(hex)
-    setHexInput(hex)
-    applyAccentPreview(hex)
-  }
-
-  // Commit: save to localStorage
-  const commitAccent = (hex: string) => {
-    setSavedAccent(hex)
-    setPreviewColor(hex)
-    setHexInput(hex)
-    applyAccentPreview(hex)
-    localStorage.setItem(ACCENT_STORAGE_KEY, hex)
-  }
-
-  const saveCustomColor = () => {
-    const hex = previewColor.toUpperCase()
-    if (savedColors.includes(hex)) return
-    const updated = [hex, ...savedColors].slice(0, 12)
-    setSavedColors(updated)
-    localStorage.setItem(SAVED_COLORS_KEY, JSON.stringify(updated))
-    commitAccent(hex)
-  }
-
-  const removeCustomColor = (hex: string) => {
-    const updated = savedColors.filter((c) => c !== hex)
-    setSavedColors(updated)
-    localStorage.setItem(SAVED_COLORS_KEY, JSON.stringify(updated))
-  }
-
-  // Close picker on outside click
   useEffect(() => {
-    if (!showPicker) return
-    const handle = (e: MouseEvent) => {
-      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
-        // Revert if not committed
-        if (isDirty) {
-          previewAccent(savedAccent)
-        }
-        setShowPicker(false)
-      }
-    }
-    document.addEventListener('mousedown', handle)
-    return () => document.removeEventListener('mousedown', handle)
-  }, [showPicker, isDirty, savedAccent])
+    applyTheme(theme)
+    localStorage.setItem('mymind-theme', theme)
+  }, [theme])
 
-  const themeOptions: { value: 'light' | 'dark' | 'system'; icon: typeof Sun; label: string }[] = [
+  // Listen for system theme changes when in system mode
+  useEffect(() => {
+    if (theme !== 'system') return
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const handler = () => applyTheme('system')
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
+  }, [theme])
+
+  const themeOptions: { value: Theme; icon: typeof Sun; label: string }[] = [
     { value: 'light', icon: Sun, label: 'Light' },
     { value: 'dark', icon: Moon, label: 'Dark' },
     { value: 'system', icon: Monitor, label: 'System' },
@@ -135,7 +56,7 @@ const SettingsPage = () => {
     <>
       <Metadata title="Settings" />
       <div className="px-4 sm:px-6 py-6 max-w-lg mx-auto">
-        <h2 className="font-display text-xl mb-6" style={{ color: 'var(--foreground)' }}>
+        <h2 className="font-serif text-xl mb-6" style={{ color: 'var(--foreground)' }}>
           Settings
         </h2>
 
@@ -181,75 +102,94 @@ const SettingsPage = () => {
                 </button>
               ))}
             </div>
+          </div>
+        </section>
 
-            {/* Typography pairing */}
-            <div className="mt-4 border-t pt-4" style={{ borderColor: 'var(--border-subtle)' }}>
-              <p className="text-sm mb-3" style={{ color: 'var(--foreground)' }}>Typography</p>
-              <div className="grid gap-2">
-                {PAIRINGS.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => setPairing(p.id)}
-                    className="flex items-center gap-3 rounded-lg px-3 py-3 text-left transition-all"
-                    style={{
-                      backgroundColor: pairing === p.id ? 'var(--accent-light)' : 'var(--surface-soft)',
-                      border: pairing === p.id
-                        ? '1.5px solid var(--accent-primary)'
-                        : '1px solid var(--border-subtle)',
-                    }}
-                  >
-                    <Type className="h-4 w-4 shrink-0" style={{ color: pairing === p.id ? 'var(--accent-primary)' : 'var(--foreground-muted)' }} />
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium" style={{ color: 'var(--foreground)' }}>{p.label}</p>
-                      <p
-                        className="text-xs truncate"
-                        style={{
-                          color: 'var(--foreground-muted)',
-                          fontFamily: `'${p.display}', serif`,
-                        }}
-                      >
-                        {p.specimen}
-                      </p>
-                    </div>
-                  </button>
-                ))}
+        {/* AI Settings */}
+        <section className="mb-8">
+          <h3 className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: 'var(--foreground-muted)' }}>
+            AI
+          </h3>
+          <div
+            className="p-4 rounded-xl"
+            style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-default)' }}
+          >
+            {/* Local AI toggle */}
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Brain className="h-4 w-4" style={{ color: 'var(--foreground-muted)' }} />
+                <div>
+                  <p className="text-sm font-medium" style={{ color: 'var(--foreground)' }}>
+                    Browser AI Classification
+                  </p>
+                  <p className="text-[11px]" style={{ color: 'var(--foreground-muted)' }}>
+                    Gemma 3 running locally — ~700MB download
+                  </p>
+                </div>
               </div>
+              <button
+                onClick={() => localAI.setEnabled(!localAI.enabled)}
+                className="relative w-11 h-6 rounded-full transition-colors"
+                style={{
+                  backgroundColor: localAI.enabled ? 'var(--accent-primary)' : 'var(--border-default)',
+                }}
+              >
+                <span
+                  className="absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"
+                  style={{ left: localAI.enabled ? 22 : 2 }}
+                />
+              </button>
             </div>
 
-            {/* Card labels — source pill style over card images */}
-            <div className="mt-4 border-t pt-4" style={{ borderColor: 'var(--border-subtle)' }}>
-              <p className="text-sm mb-3" style={{ color: 'var(--foreground)' }}>Card labels</p>
-              <div className="grid grid-cols-2 gap-2">
-                {CARD_LABEL_STYLES.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => setCardLabelStyle(s.id)}
-                    className="rounded-lg px-3 py-3 text-left transition-all"
-                    style={{
-                      backgroundColor:
-                        cardLabelStyle === s.id ? 'var(--accent-light)' : 'var(--surface-soft)',
-                      border:
-                        cardLabelStyle === s.id
-                          ? '1.5px solid var(--accent-primary)'
-                          : '1px solid var(--border-subtle)',
-                    }}
-                  >
-                    <p
-                      className="text-sm font-medium"
-                      style={{ color: 'var(--foreground)' }}
-                    >
-                      {s.label}
-                    </p>
-                    <p
-                      className="text-[11px] leading-snug mt-0.5"
-                      style={{ color: 'var(--foreground-muted)' }}
-                    >
-                      {s.description}
-                    </p>
-                  </button>
-                ))}
-              </div>
+            {/* Status */}
+            <div className="text-[11px] flex items-center gap-1.5" style={{ color: 'var(--foreground-muted)' }}>
+              {localAI.status === 'ready' && (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Ready — classifies content instantly
+                </>
+              )}
+              {localAI.status === 'loading' && (
+                <>
+                  <Download className="h-3 w-3 animate-pulse" />
+                  Downloading model... {Math.round(localAI.downloadProgress * 100)}%
+                </>
+              )}
+              {localAI.status === 'error' && (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                  Error loading model
+                </>
+              )}
+              {localAI.status === 'idle' && !localAI.enabled && (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: 'var(--border-emphasis)' }} />
+                  {localAI.isReady ? 'Disabled' : 'Not initialized'}
+                </>
+              )}
             </div>
+          </div>
+        </section>
+
+        {/* Data */}
+        <section className="mb-8">
+          <h3 className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: 'var(--foreground-muted)' }}>
+            Data
+          </h3>
+          <div
+            className="p-4 rounded-xl"
+            style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-default)' }}
+          >
+            <button
+              disabled
+              className="w-full py-2.5 rounded-lg text-sm font-medium opacity-50 cursor-not-allowed"
+              style={{
+                backgroundColor: 'var(--surface-soft)',
+                color: 'var(--foreground-muted)',
+              }}
+            >
+              Export All Data (Coming Soon)
+            </button>
           </div>
         </section>
 

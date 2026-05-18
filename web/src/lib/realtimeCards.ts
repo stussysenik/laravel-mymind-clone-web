@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 import { useAuth } from 'src/auth'
 import type { FeedCardRecord } from 'src/components/FeedCellShared/FeedCellShared'
-import { supabase } from 'src/lib/supabaseClient'
+import { getSupabaseBrowser } from 'src/lib/supabase'
 import { rowToCard, type Card, type CardRow } from 'src/lib/types'
 
 export function cardToFeedCardRecord(card: Card): FeedCardRecord {
@@ -49,11 +49,13 @@ export function useRealtimeCardUpdates(
   const { currentUser } = useAuth()
 
   useEffect(() => {
-    if (!enabled || !currentUser?.id) {
+    const supabaseBrowser = getSupabaseBrowser()
+
+    if (!enabled || !supabaseBrowser || !currentUser?.id) {
       return
     }
 
-    const channel = supabase
+    const channel = supabaseBrowser
       .channel(`cards-live-${currentUser.id}`)
       .on(
         'postgres_changes',
@@ -74,7 +76,7 @@ export function useRealtimeCardUpdates(
       .subscribe()
 
     const pollRecentCards = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await supabaseBrowser
         .from('cards')
         .select('*')
         .eq('user_id', currentUser.id)
@@ -97,7 +99,7 @@ export function useRealtimeCardUpdates(
 
     return () => {
       window.clearInterval(pollInterval)
-      supabase.removeChannel(channel)
+      supabaseBrowser.removeChannel(channel)
     }
   }, [currentUser?.id, enabled, onCardUpdate])
 }

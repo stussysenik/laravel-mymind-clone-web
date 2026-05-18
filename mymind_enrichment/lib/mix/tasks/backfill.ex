@@ -124,17 +124,19 @@ defmodule Mix.Tasks.Backfill do
           {:ok, classification} = MymindEnrichment.Pipeline.Classifier.classify(normalized, content)
 
           # Quality gate
-          {:ok, validated} =
-            MymindEnrichment.Pipeline.QualityGate.validate(card_id, classification, %{
-              "url" => card["url"],
-              "title" => card["title"],
-              "content" => content
-            })
+          case MymindEnrichment.Pipeline.QualityGate.validate(card_id, classification) do
+            {:ok, validated} ->
+              write_enriched(card_id, validated)
+              duration = System.monotonic_time(:millisecond) - started
+              IO.puts("OK (#{duration}ms) tags=#{inspect(validated.tags)}")
+              {:ok, card_id, duration}
 
-          write_enriched(card_id, validated)
-          duration = System.monotonic_time(:millisecond) - started
-          IO.puts("OK (#{duration}ms) tags=#{inspect(validated.tags)}")
-          {:ok, card_id, duration}
+            {:error, reason} ->
+              write_fallback(card_id, "Quality gate: #{reason}")
+              duration = System.monotonic_time(:millisecond) - started
+              IO.puts("FALLBACK (#{duration}ms) #{reason}")
+              {:fallback, card_id, duration}
+          end
         rescue
           e ->
             duration = System.monotonic_time(:millisecond) - started

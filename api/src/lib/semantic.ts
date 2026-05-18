@@ -130,40 +130,144 @@ export const TYPE_FALLBACK_TAGS: Record<CardType, readonly string[]> = {
 
 export const BLOCKED_TAG_VALUES = [
   'a',
+  'ai',
+  'amazing',
   'an',
   'app',
+  'article',
+  'art',
+  'artificial-intelligence',
+  'artistic',
+  'awesome',
+  'beautiful',
+  'behance',
+  'best',
+  'beginner',
+  'bluesky',
+  'book',
   'bookmark',
+  'business',
+  'clean',
+  'code',
+  'coding',
+  'computer-science',
+  'complex',
+  'contemporary',
+  'content',
+  'cool',
+  'creative',
+  'cracked',
+  'culture',
+  'data',
+  'data-science',
+  'design',
+  'development',
+  'digital',
+  'dribbble',
+  'educational',
+  'efficient',
+  'elegant',
+  'engineering',
+  'exploratory',
+  'explore',
+  'facebook',
+  'favorite',
+  'film',
+  'fun',
+  'functional',
+  'general',
+  'github',
+  'good',
+  'google',
+  'great',
+  'helpful',
+  'important',
+  'information',
+  'informative',
+  'instagram',
+  'interesting',
+  'internet',
+  'innovative',
+  'inspiring',
+  'letterboxd',
+  'light',
+  'link',
+  'linkedin',
   'loading',
+  'machine-learning',
+  'mastodon',
+  'media',
+  'misc',
+  'modern',
+  'modernism',
+  'music',
   'my',
+  'netflix',
+  'new',
+  'news',
+  'nice',
+  'note',
+  'old',
+  'online',
+  'open-source',
+  'other',
   'page',
+  'photo',
+  'popular',
+  'post',
+  'precise',
+  'premium',
+  'programming',
+  'project',
+  'promotional',
+  'quality',
+  'random',
+  'reading',
   'redirect',
+  'reddit',
+  'resource',
   'saved',
   'share',
   'sharing',
+  'simple',
   'site',
+  'slick',
+  'social',
+  'software',
+  'solid',
+  'some',
+  'soundcloud',
+  'stuff',
+  'style',
+  'technical',
+  'technology',
+  'tech',
   'the',
+  'things',
+  'thoughts',
+  'threads',
+  'tiktok',
+  'tool',
+  'top',
+  'trending',
+  'twitter',
+  'unique',
   'update',
+  'useful',
+  'various',
+  'video',
+  'viral',
+  'web',
   'website',
+  'work',
+  'x',
+  'youtube',
 ] as const
 
 export const BLOCKED_TAGS = new Set<string>(BLOCKED_TAG_VALUES)
 
-export const TAG_LIMIT = 15
+export const TAG_LIMIT = 5
 export const MIN_TAGS = 3
-
-export const ATTENTION_REASON_VALUES = [
-  'missing_visual_review',
-  'title_degraded',
-  'tags_recovered',
-  'summary_missing',
-  'weak_media',
-] as const
-
-export const AttentionReasonSchema = z.enum(ATTENTION_REASON_VALUES)
-export type AttentionReason = z.infer<typeof AttentionReasonSchema>
-
-export const AttentionQueueSchema = z.array(AttentionReasonSchema).default([])
-export type AttentionQueue = z.infer<typeof AttentionQueueSchema>
 
 const RAW_CLASSIFICATION_RESULT_SCHEMA = z.object({
   type: z.string().trim().min(1),
@@ -171,7 +275,6 @@ const RAW_CLASSIFICATION_RESULT_SCHEMA = z.object({
   tags: z.array(z.string()).default([]),
   summary: z.string().default(''),
   platform: z.string().trim().optional(),
-  attention: z.array(z.string()).optional().default([]),
 })
 
 export const ClassificationResultSchema = z.object({
@@ -180,7 +283,6 @@ export const ClassificationResultSchema = z.object({
   tags: z.array(z.string()).min(1).max(TAG_LIMIT),
   summary: z.string().trim().min(1).max(500),
   platform: z.string().trim().min(1).optional(),
-  attention: AttentionQueueSchema,
 })
 
 export type ClassificationResult = z.infer<typeof ClassificationResultSchema>
@@ -203,36 +305,19 @@ export const DSPyTagsResponseSchema = z.object({
 
 export type DSPyTagsResponse = z.infer<typeof DSPyTagsResponseSchema>
 
-export const ENRICHMENT_SOURCE_VALUES = [
-  'dspy',
-  'glm',
-  'fallback',
-  'local-ai',
-  'mixed',
-] as const
+export const ENRICHMENT_SOURCE_VALUES = ['dspy', 'glm', 'fallback', 'mixed'] as const
 export const EnrichmentSourceSchema = z.enum(ENRICHMENT_SOURCE_VALUES)
 export type EnrichmentSource = z.infer<typeof EnrichmentSourceSchema>
 
-export const TAG_SOURCE_VALUES = ['dspy', 'glm', 'fallback', 'local-ai'] as const
+export const TAG_SOURCE_VALUES = ['dspy', 'glm', 'fallback'] as const
 export const TagSourceSchema = z.enum(TAG_SOURCE_VALUES)
 export type TagSource = z.infer<typeof TagSourceSchema>
 
-export const SUMMARY_SOURCE_VALUES = [
-  'dspy',
-  'glm',
-  'fallback',
-  'local-ai',
-] as const
+export const SUMMARY_SOURCE_VALUES = ['dspy', 'glm', 'fallback'] as const
 export const SummarySourceSchema = z.enum(SUMMARY_SOURCE_VALUES)
 export type SummarySource = z.infer<typeof SummarySourceSchema>
 
-export const TITLE_SOURCE_VALUES = [
-  'scraped',
-  'dspy',
-  'glm',
-  'fallback',
-  'local-ai',
-] as const
+export const TITLE_SOURCE_VALUES = ['scraped', 'dspy', 'glm', 'fallback'] as const
 export const TitleSourceSchema = z.enum(TITLE_SOURCE_VALUES)
 export type TitleSource = z.infer<typeof TitleSourceSchema>
 export type LegacyTitleSource = 'ai'
@@ -559,134 +644,6 @@ export function validateTags(tags: string[], contentType?: CardType): string[] {
   return sanitizeTags(tags, { contentType })
 }
 
-function extractInstagramShortcode(url: string | null | undefined): string | null {
-  if (!url) {
-    return null
-  }
-
-  try {
-    const parsed = new URL(url)
-    if (!parsed.hostname.toLowerCase().includes('instagram.com')) {
-      return null
-    }
-
-    const match = parsed.pathname.match(/^\/(?:p|reel|reels|tv)\/([^/?#]+)/i)
-    return match?.[1] ? normalizeTag(match[1]) : null
-  } catch {
-    return null
-  }
-}
-
-function addBlockedGeneratedTag(blocked: Set<string>, value: string | null | undefined) {
-  if (!value) {
-    return
-  }
-
-  const normalized = normalizeTag(value)
-  if (normalized) {
-    blocked.add(normalized)
-  }
-}
-
-function inferGeneratedTagPlatform(
-  explicitPlatform: string | null | undefined,
-  url: string | null | undefined
-): string {
-  const normalizedPlatform = normalizeTag(explicitPlatform || '')
-  if (normalizedPlatform) {
-    return normalizedPlatform
-  }
-
-  if (!url) {
-    return ''
-  }
-
-  try {
-    const hostname = new URL(url).hostname.toLowerCase()
-    if (hostname.includes('instagram.com')) return 'instagram'
-    if (hostname.includes('twitter.com')) return 'twitter'
-    if (hostname.includes('x.com')) return 'x'
-    if (hostname.includes('reddit.com')) return 'reddit'
-    if (hostname.includes('tiktok.com')) return 'tiktok'
-  } catch {
-    return ''
-  }
-
-  return ''
-}
-
-type GeneratedTagContext = {
-  contentType?: CardType
-  platform?: string | null
-  url?: string | null
-  authorHandle?: string | null
-  authorName?: string | null
-}
-
-function buildBlockedGeneratedTags(options: GeneratedTagContext): Set<string> {
-  const blocked = new Set<string>()
-  const platform = inferGeneratedTagPlatform(options.platform, options.url)
-
-  if (platform === 'instagram') {
-    addBlockedGeneratedTag(blocked, extractInstagramShortcode(options.url))
-  }
-
-  if (
-    platform === 'instagram' ||
-    platform === 'twitter' ||
-    platform === 'twitter-x' ||
-    platform === 'x' ||
-    platform === 'reddit' ||
-    platform === 'tiktok'
-  ) {
-    addBlockedGeneratedTag(blocked, options.authorHandle)
-    addBlockedGeneratedTag(blocked, options.authorName)
-  }
-
-  return blocked
-}
-
-export function stripGeneratedTagNoise(
-  tags: string[],
-  options: GeneratedTagContext = {}
-): string[] {
-  const blocked = buildBlockedGeneratedTags(options)
-
-  return normalizeTagList(tags).filter(
-    (tag) => !BLOCKED_TAGS.has(tag) && !blocked.has(normalizeTag(tag))
-  )
-}
-
-export function sanitizeGeneratedTags(
-  tags: string[],
-  options: GeneratedTagContext = {}
-): string[] {
-  const platform = inferGeneratedTagPlatform(options.platform, options.url)
-  const fallbackTags: string[] = []
-
-  if (platform === 'twitter' || platform === 'twitter-x' || platform === 'x') {
-    fallbackTags.push('conversation', 'public-note')
-  }
-
-  if (platform === 'reddit') {
-    fallbackTags.push('discussion', 'community')
-  }
-
-  if (platform === 'tiktok') {
-    fallbackTags.push('short-form', 'visual-inspiration')
-  }
-
-  if (platform === 'instagram') {
-    fallbackTags.push('composition', 'visual-inspiration')
-  }
-
-  const cleaned = stripGeneratedTagNoise(tags, options)
-  return sanitizeTags(cleaned, {
-    contentType: options.contentType,
-    fallbackTags,
-  })
-}
-
 export function buildClassificationResult(
   value: unknown,
   options: { normalizeType?: (type: string) => string } = {}
@@ -697,7 +654,6 @@ export function buildClassificationResult(
   const summary = (parsed.summary.trim() || title).slice(0, 500)
   const tags = sanitizeTags(parsed.tags, { contentType: type })
   const platform = parsed.platform?.trim() || undefined
-  const attention = AttentionQueueSchema.parse(parsed.attention)
 
   return ClassificationResultSchema.parse({
     type,
@@ -705,7 +661,6 @@ export function buildClassificationResult(
     summary,
     tags,
     platform,
-    attention,
   })
 }
 

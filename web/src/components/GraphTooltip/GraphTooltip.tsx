@@ -7,8 +7,6 @@
 
 import { memo } from 'react';
 
-import type { GraphNode } from 'src/lib/graph';
-
 interface GraphTooltipProps {
 	node: GraphNode | null;
 	position: { x: number; y: number } | null;
@@ -26,7 +24,7 @@ const TYPE_BADGE_COLORS: Record<string, string> = {
 
 const DEFAULT_BADGE = 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
 
-function GraphTooltipInner({ node, position, connectedNames = [] }: GraphTooltipProps) {
+export function GraphTooltip({ node, position, connectedNames = [] }: GraphTooltipProps) {
 	if (!node || !position) return null;
 
 	const badgeClass = TYPE_BADGE_COLORS[node.type] ?? DEFAULT_BADGE;
@@ -79,7 +77,7 @@ function GraphTooltipInner({ node, position, connectedNames = [] }: GraphTooltip
 				)}
 
 				{/* Tags — compact */}
-				{(node.tags?.length ?? 0) > 0 && (
+				{node.tags.length > 0 && (
 					<div className="flex flex-wrap gap-1 mt-2">
 						{node.tags.slice(0, 4).map((tag) => (
 							<span
@@ -89,9 +87,9 @@ function GraphTooltipInner({ node, position, connectedNames = [] }: GraphTooltip
 								#{tag}
 							</span>
 						))}
-						{(node.tags?.length ?? 0) > 4 && (
+						{node.tags.length > 4 && (
 							<span className="text-[10px] text-[var(--foreground-muted)]">
-								+{(node.tags?.length ?? 0) - 4}
+								+{node.tags.length - 4}
 							</span>
 						)}
 					</div>

@@ -140,7 +140,7 @@ export function SearchBar({
 	};
 
 	const handleSaveSpace = async () => {
-		const normalizedQuery = query.trim().replace(/^#+/, '').toLowerCase();
+		const normalizedQuery = query.trim().replace(/^#+/, '');
 		if (!normalizedQuery) return;
 
 		setIsSaving(true);

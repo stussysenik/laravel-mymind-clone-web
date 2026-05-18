@@ -33,8 +33,6 @@ defmodule MymindEnrichmentWeb.Router do
 
     # Manual enrichment trigger
     post "/enrich/:card_id", EnrichController, :enrich
-    post "/enrich/:card_id/replay", EnrichController, :replay
-    get "/enrich/:card_id/diagnostics", EnrichController, :diagnostics
 
     # Pipeline stats
     get "/stats", StatsController, :index

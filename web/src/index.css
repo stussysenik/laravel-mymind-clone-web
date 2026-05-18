@@ -1,12 +1,11 @@
 /* All @import statements must come first (CSS spec) */
-@import './lib/fonts.css';
+@import url('https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&display=swap');
 @import './lib/themes/generated/themes.css';
 @import './lib/themes/daisyui-bridge.css';
 @import './lib/themes/skins/shadcn.css';
 @import './lib/themes/skins/material.css';
 @import './lib/themes/skins/brutalist.css';
 @import './lib/themes/skins/glassmorphic.css';
-@import './lib/themes/skins/native.css';
 
 /**
  * START --- SETUP TAILWINDCSS EDIT
@@ -1236,7 +1235,7 @@ h1, h2, h3 {
   animation: backdrop-enter 150ms ease-out forwards;
 }
 
-/* Modal vanish — BYOA-style instant close */
+/* Modal vanish — MyMind-style instant close */
 @keyframes modal-vanish {
   to {
     opacity: 0;

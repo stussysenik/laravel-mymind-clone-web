@@ -4,48 +4,7 @@ import { db } from 'src/lib/db'
 import { createEnrichmentTiming } from 'src/lib/enrichmentTiming'
 import { logger } from 'src/lib/logger'
 import { detectPlatform } from 'src/lib/platforms'
-import { buildInitialLocalClassificationState, normalizeLocalClassification } from 'src/lib/ai/localClassification'
-import { normalizeTagList, stripGeneratedTagNoise } from 'src/lib/semantic'
-import { dispatchCardEnrichment } from 'src/lib/enrichmentDispatcher'
-import { clearGraphCache } from 'src/services/enrichment/enrichment'
-import { createCompositeImage, fetchImageBuffers } from 'src/lib/scraper/compositeImage'
-import { buildMicrolinkScreenshotUrl } from 'src/lib/scraper/fallbackPreview'
-
-function normalizePersistedTags(tags: string[] | null | undefined): string[] {
-  if (!Array.isArray(tags)) {
-    return []
-  }
-
-  return normalizeTagList(tags)
-}
-
-function sanitizeCardTags<
-  T extends { tags?: string[] | null; metadata?: unknown; url?: string | null },
->(card: T): T {
-  const metadata =
-    card.metadata &&
-    typeof card.metadata === 'object' &&
-    !Array.isArray(card.metadata)
-      ? (card.metadata as Record<string, unknown>)
-      : {}
-
-  return {
-    ...card,
-    tags: stripGeneratedTagNoise(card.tags || [], {
-      platform:
-        typeof metadata.platform === 'string' ? metadata.platform : null,
-      url: card.url || null,
-      authorHandle:
-        typeof metadata.authorHandle === 'string'
-          ? metadata.authorHandle
-          : typeof metadata.author === 'string'
-            ? metadata.author
-            : null,
-      authorName:
-        typeof metadata.authorName === 'string' ? metadata.authorName : null,
-    }),
-  }
-}
+import { enrichCardPipeline } from 'src/services/enrichment/enrichment'
 
 export const cards: QueryResolvers['cards'] = async ({
   page = 1,
@@ -133,35 +92,15 @@ export const randomCards: QueryResolvers['randomCards'] = async ({
   )
 }
 
-// Shared card-creation path. Called by:
-//   1. saveCard GraphQL resolver (user is from context.currentUser)
-//   2. /functions/capture endpoint (user is resolved from an ApiToken)
-//
-// The serverless-fn path has no Redwood auth context, so the user id is
-// passed explicitly rather than read from `context.currentUser`.
-export async function createCardForUser(
-  userId: string,
-  input: {
-    url?: string | null
-    type?: string | null
-    title?: string | null
-    content?: string | null
-    imageUrl?: string | null
-    tags?: string[] | null
-    clientClassification?: unknown
-  }
-) {
-  const clientClassification = normalizeLocalClassification(
-    input.clientClassification
-  )
-  const initialLocalState = buildInitialLocalClassificationState({
-    inputType: input.type,
-    inputTitle: input.title,
-    inputTags: input.tags,
-    clientClassification,
-  })
-  const contentLength =
-    (input.content?.length || 0) + (initialLocalState.title?.length || 0)
+export const saveCard: MutationResolvers['saveCard'] = async ({ input }) => {
+  const userId = context.currentUser!.id
+  const clientMetadata =
+    input.clientClassification &&
+    typeof input.clientClassification === 'object' &&
+    !Array.isArray(input.clientClassification)
+      ? (input.clientClassification as Record<string, unknown>)
+      : {}
+  const contentLength = (input.content?.length || 0) + (input.title?.length || 0)
   const timing = createEnrichmentTiming(
     input.url ? detectPlatform(input.url) : input.type || 'generic',
     contentLength,
@@ -176,9 +115,9 @@ export async function createCardForUser(
       content: input.content || null,
       url: input.url || null,
       imageUrl: input.imageUrl || null,
-      tags: normalizePersistedTags(initialLocalState.tags),
+      tags: input.tags || [],
       metadata: {
-        ...initialLocalState.metadata,
+        ...clientMetadata,
         processing: true,
         enrichmentStage: 'queued',
         enrichmentTiming: {
@@ -190,8 +129,8 @@ export async function createCardForUser(
     },
   })
 
-  // Fire and forget. Must not throw from this function if enrichment fails.
-  void dispatchCardEnrichment(card.id).catch((err) => {
+  // Save is the single entry point for new-card enrichment.
+  enrichCardPipeline(card.id).catch((err) => {
     logger.error({ cardId: card.id, err }, 'Background enrichment failed')
   })
 
@@ -339,95 +278,4 @@ export const bulkCardAction: MutationResolvers['bulkCardAction'] = async ({
   }
 
   return { success: true, affectedCount: result.count }
-}
-
-export const reExtractImage: MutationResolvers['reExtractImage'] = async ({
-  cardId,
-}) => {
-  const userId = context.currentUser!.id
-
-  const card = await db.card.findFirst({
-    where: { id: cardId, userId, deletedAt: null },
-  })
-  if (!card) throw new Error('Card not found')
-
-  const metadata = (card.metadata || {}) as Record<string, unknown>
-
-  // Rate limit: max 1 re-extract per card per 24h
-  const lastReExtract = metadata.lastReExtractAt as string | undefined
-  if (lastReExtract) {
-    const elapsed = Date.now() - new Date(lastReExtract).getTime()
-    if (elapsed < 24 * 60 * 60 * 1000) {
-      return card
-    }
-  }
-
-  let newImageUrl: string | null = null
-
-  // Strategy 1: Instagram carousel composite
-  const images = (metadata.images as string[]) || []
-  if (images.length >= 2 && !card.imageUrl) {
-    try {
-      const buffers = await fetchImageBuffers(images)
-      if (buffers.length >= 2) {
-        const composite = await createCompositeImage(buffers)
-        const { createClient } = await import('@supabase/supabase-js')
-        const supabase = createClient(
-          process.env.SUPABASE_URL!,
-          process.env.SUPABASE_SERVICE_ROLE_KEY!
-        )
-        const path = `cards/${cardId}/composite.jpg`
-        const { error: uploadError } = await supabase.storage
-          .from('card-media')
-          .upload(path, composite, {
-            contentType: 'image/jpeg',
-            upsert: true,
-          })
-
-        if (!uploadError) {
-          const { data: urlData } = supabase.storage
-            .from('card-media')
-            .getPublicUrl(path)
-          newImageUrl = urlData.publicUrl
-        }
-      }
-    } catch {
-      // Composite failed, continue to next strategy
-    }
-  }
-
-  // Strategy 2: Microlink screenshot for any URL
-  if (!newImageUrl && card.url) {
-    try {
-      const screenshotUrl = buildMicrolinkScreenshotUrl(card.url)
-      if (screenshotUrl) {
-        const res = await fetch(screenshotUrl, {
-          signal: AbortSignal.timeout(15000),
-        })
-        if (res.ok) {
-          const contentType = res.headers.get('content-type') || ''
-          if (contentType.startsWith('image/')) {
-            newImageUrl = screenshotUrl
-          }
-        }
-      }
-    } catch {
-      // Screenshot failed
-    }
-  }
-
-  // Update card
-  const updatedMetadata = {
-    ...metadata,
-    lastReExtractAt: new Date().toISOString(),
-    reExtractSuccess: !!newImageUrl,
-  }
-
-  return db.card.update({
-    where: { id: cardId },
-    data: {
-      ...(newImageUrl ? { imageUrl: newImageUrl } : {}),
-      metadata: updatedMetadata,
-    },
-  })
 }

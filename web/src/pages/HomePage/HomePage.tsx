@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 
 import { Metadata } from '@redwoodjs/web'
 import { useLocation } from '@redwoodjs/router'
@@ -16,10 +16,18 @@ const HomePage = () => {
 
   const [page, setPage] = useState(1)
 
+  const handleNextPage = useCallback(() => {
+    setPage((p) => p + 1)
+  }, [])
+
+  const handlePrevPage = useCallback(() => {
+    setPage((p) => Math.max(1, p - 1))
+  }, [])
+
   return (
     <>
       <Metadata title="Home" description="Your saved knowledge" />
-      <div className="px-3 sm:px-6 pt-3 sm:pt-4 pb-1 sm:pb-2" style={{ maxWidth: 1200, margin: '0 auto' }}>
+      <div className="px-4 sm:px-6 pt-4 pb-2" style={{ maxWidth: 1200, margin: '0 auto' }}>
         <SearchBar />
       </div>
       {query.trim() ? (
@@ -29,7 +37,8 @@ const HomePage = () => {
           page={page}
           pageSize={PAGE_SIZE}
           mode="DEFAULT"
-          onPageChange={setPage}
+          onNextPage={handleNextPage}
+          onPrevPage={handlePrevPage}
         />
       )}
     </>

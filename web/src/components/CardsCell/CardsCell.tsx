@@ -3,6 +3,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  type KeyboardEvent,
 } from 'react'
 
 import { AlignJustify, ImageIcon, LayoutGrid, Rows3 } from 'lucide-react'
@@ -16,22 +17,15 @@ import {
 
 import { CardDetailModal } from 'src/components/CardDetailModal/CardDetailModal'
 import {
+  FeedCardBody,
+  FeedCardVisual,
   toFeedCard,
   type FeedCardRecord,
 } from 'src/components/FeedCellShared/FeedCellShared'
-import { FeedCollectionView } from 'src/components/FeedCollectionView/FeedCollectionView'
-import { ViewModeToggle } from 'src/components/ViewModeToggle/ViewModeToggle'
-import { usePersistedViewMode } from 'src/hooks/usePersistedViewMode'
 import {
   mergeFeedCardRecord,
   useRealtimeCardUpdates,
 } from 'src/lib/realtimeCards'
-import {
-  ARCHIVE_CARD_MUTATION,
-  UNARCHIVE_CARD_MUTATION,
-  RESTORE_CARD_MUTATION,
-  makeOptimisticCardAction,
-} from 'src/lib/cardMutations'
 import type { Card } from 'src/lib/types'
 
 export const QUERY = gql`
@@ -56,6 +50,15 @@ export const QUERY = gql`
       page
       pageSize
       hasMore
+    }
+  }
+`
+
+const ARCHIVE_CARD_MUTATION = gql`
+  mutation ArchiveCardMutation($id: String!) {
+    archiveCard(id: $id) {
+      id
+      archivedAt
     }
   }
 `
@@ -97,7 +100,7 @@ export const Empty = () => (
     style={{ minHeight: '60vh' }}
   >
     <p
-      className="font-display text-2xl italic"
+      className="font-serif text-2xl italic"
       style={{ color: 'var(--foreground-muted)' }}
     >
       Nothing saved yet
@@ -126,36 +129,18 @@ export const Failure = ({ error }: CellFailureProps) => (
 
 export const Success = ({
   cards: data,
-  mode,
-  onPageChange,
+  onNextPage,
+  onPrevPage,
 }: CellSuccessProps<CardsQuery, CardsQueryVariables> & {
-  mode?: string
-  onPageChange?: (page: number) => void
+  onNextPage?: () => void
+  onPrevPage?: () => void
 }) => {
   const { cards, total, page, pageSize, hasMore } = data
-  const [archiveMut] = useMutation(ARCHIVE_CARD_MUTATION)
-  const [unarchiveMut] = useMutation(UNARCHIVE_CARD_MUTATION)
-  const [restoreMut] = useMutation(RESTORE_CARD_MUTATION)
+  const [archiveCardMutation] = useMutation(ARCHIVE_CARD_MUTATION)
   const [selectedCard, setSelectedCard] = useState<Card | null>(null)
   const [hiddenCardIds, setHiddenCardIds] = useState<Set<string>>(new Set())
   const [optimisticCards, setOptimisticCards] = useState<FeedCardRecord[]>([])
   const [liveCards, setLiveCards] = useState<Record<string, FeedCardRecord>>({})
-  const [viewMode, setViewMode] = usePersistedViewMode(
-    'byoa_library_view_mode',
-    ['grid', 'list', 'dense'] as const,
-    'grid'
-  )
-  const [imagesOnly, setImagesOnly] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false
-    return window.localStorage.getItem('byoa_library_images_only') === '1'
-  })
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    window.localStorage.setItem(
-      'byoa_library_images_only',
-      imagesOnly ? '1' : '0'
-    )
-  }, [imagesOnly])
   const mergedCards = useMemo(
     () => [
       ...optimisticCards
@@ -178,14 +163,9 @@ export const Success = ({
     total + optimisticCards.length - hiddenCardIds.size
   )
   const totalPages = Math.max(1, Math.ceil(visibleTotal / pageSize))
-  const visibleTotalLabel = new Intl.NumberFormat().format(visibleTotal)
-  const visibleCards = mergedCards.filter((card) => {
-    if (hiddenCardIds.has(card.id)) return false
-    if (imagesOnly && !cardHasImage(card)) return false
-    if (mode === 'ARCHIVE') return !card.deletedAt
-    if (mode === 'TRASH') return true
-    return !card.archivedAt && !card.deletedAt
-  })
+  const visibleCards = mergedCards.filter(
+    (card) => !hiddenCardIds.has(card.id) && !card.archivedAt && !card.deletedAt
+  )
 
   useEffect(() => {
     if (
@@ -268,188 +248,102 @@ export const Success = ({
     }
   }, [])
 
-  const handleArchive = makeOptimisticCardAction(archiveMut, selectedCard, setSelectedCard, setHiddenCardIds)
-  const handleUnarchive = makeOptimisticCardAction(unarchiveMut, selectedCard, setSelectedCard, setHiddenCardIds)
-  const handleRestore = makeOptimisticCardAction(restoreMut, selectedCard, setSelectedCard, setHiddenCardIds)
+  const handleArchive = (id: string) => {
+    const previousSelectedCard = selectedCard
+    setHiddenCardIds((current) => new Set(current).add(id))
 
-  const headerLabel = mode === 'ARCHIVE' ? 'Archive' : mode === 'TRASH' ? 'Trash' : 'Library'
+    if (previousSelectedCard?.id === id) {
+      setSelectedCard(null)
+    }
+
+    void archiveCardMutation({ variables: { id } }).catch((error) => {
+      console.error('[CardsCell] Archive failed:', error)
+      setHiddenCardIds((current) => {
+        const next = new Set(current)
+        next.delete(id)
+        return next
+      })
+      if (previousSelectedCard?.id === id) {
+        setSelectedCard(previousSelectedCard)
+      }
+    })
+  }
 
   return (
     <div className="px-4 py-6" style={{ maxWidth: 1200, margin: '0 auto' }}>
-      {/*
-       * Header — single-row information architecture.
-       * Left cluster answers "where am I in the data?" (identity + count + page position).
-       * Right cluster answers "how do I want to see it?" (filters + view mode).
-       * flex-wrap lets the two clusters stack cleanly on narrow viewports.
-       */}
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 sm:mb-5">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div
-            className="inline-flex items-baseline gap-1.5"
-            role="status"
-            aria-live="polite"
-          >
-            <span
-              className="text-xs font-medium sm:text-sm"
-              style={{ color: 'var(--foreground-muted)' }}
-            >
-              {headerLabel}
-            </span>
-            <strong
-              className="text-sm font-semibold"
-              style={{
-                color: 'var(--foreground)',
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              {visibleTotalLabel}
-            </strong>
-            <span
-              className="text-xs sm:text-sm"
-              style={{ color: 'var(--foreground-muted)' }}
-            >
-              cards
-            </span>
-          </div>
-
-          {totalPages > 1 && onPageChange && (
-            <>
-              <span
-                aria-hidden="true"
-                className="hidden h-3.5 w-px sm:block"
-                style={{ backgroundColor: 'var(--border-subtle)' }}
-              />
-              <nav
-                aria-label="Pagination"
-                className="inline-flex items-center gap-0.5"
-              >
-                <button
-                  type="button"
-                  onClick={() => onPageChange(Math.max(1, page - 1))}
-                  disabled={page <= 1}
-                  aria-label="Previous page"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-sm transition-colors hover:bg-[var(--surface-soft)] disabled:opacity-25 sm:h-8 sm:w-8"
-                  style={{ color: 'var(--foreground)' }}
-                >
-                  &lsaquo;
-                </button>
-                <div
-                  className="inline-flex items-baseline gap-1 px-1.5 text-xs font-medium sm:text-sm"
-                  style={{
-                    color: 'var(--foreground-muted)',
-                    fontVariantNumeric: 'tabular-nums',
-                  }}
-                >
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={page}
-                    onChange={(e) => {
-                      const val = parseInt(e.target.value, 10)
-                      if (!isNaN(val) && val >= 1 && val <= totalPages) {
-                        onPageChange(val)
-                      }
-                    }}
-                    onBlur={(e) => {
-                      const val = parseInt(e.target.value, 10)
-                      if (isNaN(val) || val < 1) onPageChange(1)
-                      else if (val > totalPages) onPageChange(totalPages)
-                    }}
-                    className="w-6 bg-transparent text-center font-semibold outline-none"
-                    style={{ color: 'var(--foreground)' }}
-                    aria-label="Current page"
-                  />
-                  <span>/</span>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={totalPages}
-                    onChange={(e) => {
-                      const val = parseInt(e.target.value, 10)
-                      if (!isNaN(val) && val >= 1 && val <= totalPages) {
-                        onPageChange(val)
-                      }
-                    }}
-                    className="w-6 bg-transparent text-center outline-none"
-                    aria-label="Total pages — type to jump"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-                  disabled={page >= totalPages}
-                  aria-label="Next page"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-sm transition-colors hover:bg-[var(--surface-soft)] disabled:opacity-25 sm:h-8 sm:w-8"
-                  style={{ color: 'var(--foreground)' }}
-                >
-                  &rsaquo;
-                </button>
-              </nav>
-            </>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setImagesOnly((v) => !v)}
-            aria-pressed={imagesOnly}
-            aria-label={
-              imagesOnly
-                ? 'Show all cards'
-                : 'Show only cards that have an image'
-            }
-            title={imagesOnly ? 'Showing images only' : 'Images only'}
-            className="flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors sm:h-9 sm:px-3"
-            style={{
-              backgroundColor: imagesOnly
-                ? 'var(--accent-light)'
-                : 'var(--surface-soft)',
-              borderColor: imagesOnly
-                ? 'var(--accent-primary)'
-                : 'var(--border-subtle)',
-              color: imagesOnly
-                ? 'var(--accent-primary)'
-                : 'var(--foreground-muted)',
-            }}
-          >
-            <ImageIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            <span className="hidden sm:inline">Images</span>
-          </button>
-          <ViewModeToggle
-            value={viewMode}
-            onChange={setViewMode}
-            ariaLabel="Library view"
-            options={[
-              {
-                value: 'grid',
-                label: 'Grid',
-                icon: <LayoutGrid className="h-4 w-4" />,
-              },
-              {
-                value: 'list',
-                label: 'List',
-                icon: <Rows3 className="h-4 w-4" />,
-              },
-              {
-                value: 'dense',
-                label: 'Dense',
-                icon: <AlignJustify className="h-4 w-4" />,
-              },
-            ]}
-          />
-        </div>
-      </header>
+      {/* Card count */}
+      <div className="mb-4 flex items-center justify-between">
+        <p className="text-xs" style={{ color: 'var(--foreground-muted)' }}>
+          {visibleTotal} cards
+        </p>
+      </div>
 
       {/* Masonry grid — 2 cols mobile, 3 cols desktop (CSS columns) */}
       {visibleCards.length === 0 ? (
         <Empty />
       ) : (
-        <FeedCollectionView
-          cards={visibleCards as FeedCardRecord[]}
-          viewMode={viewMode}
-          onOpenCard={(card) => setSelectedCard(toFeedCard(card))}
-        />
+        <div className="masonry-grid">
+          {visibleCards.map((card) => {
+            const feedCard = card as FeedCardRecord
+
+            return (
+              <div key={card.id} className="masonry-item">
+                <div
+                  className="card-base cursor-pointer"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setSelectedCard(toFeedCard(feedCard))}
+                  onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      setSelectedCard(toFeedCard(feedCard))
+                    }
+                  }}
+                >
+                  <FeedCardVisual card={feedCard} />
+                  <FeedCardBody card={feedCard} showSummary />
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Pagination controls */}
+      {totalPages > 1 && (
+        <div className="mt-8 flex flex-col items-center gap-3 pb-4">
+          <p className="text-xs" style={{ color: 'var(--foreground-muted)' }}>
+            Page {page} of {totalPages} — showing {visibleCards.length} of{' '}
+            {visibleTotal}
+          </p>
+          <div className="flex items-center gap-2">
+            {page > 1 && onPrevPage && (
+              <button
+                onClick={onPrevPage}
+                className="rounded-lg px-4 py-2 text-sm font-medium transition-colors"
+                style={{
+                  backgroundColor: 'var(--surface-card)',
+                  color: 'var(--foreground)',
+                  border: '1px solid var(--border-default)',
+                }}
+              >
+                Previous
+              </button>
+            )}
+            {hasMore && onNextPage && (
+              <button
+                onClick={onNextPage}
+                className="rounded-lg px-4 py-2 text-sm font-medium transition-colors"
+                style={{
+                  backgroundColor: 'var(--foreground)',
+                  color: 'var(--background)',
+                }}
+              >
+                Next page
+              </button>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Detail modal — opens when a card is clicked */}
@@ -457,8 +351,7 @@ export const Success = ({
         card={selectedCard}
         isOpen={selectedCard !== null}
         onClose={() => setSelectedCard(null)}
-        onArchive={mode === 'ARCHIVE' ? undefined : handleArchive}
-        onRestore={mode === 'ARCHIVE' ? handleUnarchive : mode === 'TRASH' ? handleRestore : undefined}
+        onArchive={handleArchive}
       />
     </div>
   )

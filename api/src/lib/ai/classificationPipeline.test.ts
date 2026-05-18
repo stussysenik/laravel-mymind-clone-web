@@ -5,8 +5,6 @@ import {
   validateClassification,
 } from './classificationPipeline'
 
-const aestheticTags = new Set<string>(AESTHETIC_VOCABULARY)
-
 describe('classificationPipeline validation', () => {
   it('normalizes generic-only tags into canonical fallback tags', () => {
     const result = validateClassification({
@@ -19,8 +17,12 @@ describe('classificationPipeline validation', () => {
     const normalized = normalizeTags(['website', 'link'], 'article')
 
     expect(result.valid).toBe(true)
-    expect(normalized.some((tag) => aestheticTags.has(tag))).toBe(true)
-    expect(normalized.some((tag) => !aestheticTags.has(tag))).toBe(true)
+    expect(normalized.some((tag) => AESTHETIC_VOCABULARY.includes(tag))).toBe(
+      true
+    )
+    expect(normalized.some((tag) => !AESTHETIC_VOCABULARY.includes(tag))).toBe(
+      true
+    )
   })
 
   it('accepts classifications with at least one specific tag', () => {
@@ -45,7 +47,9 @@ describe('generateFallbackTags', () => {
     )
 
     expect(result.tags.length).toBeGreaterThan(0)
-    expect(result.tags.some((tag) => aestheticTags.has(tag))).toBe(true)
+    expect(result.tags.some((tag) => AESTHETIC_VOCABULARY.includes(tag))).toBe(
+      true
+    )
     expect(result.title).toBeTruthy()
     expect(result.summary).toBeTruthy()
   })

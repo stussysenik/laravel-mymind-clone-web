@@ -32,13 +32,11 @@ const App = ({ children }: AppProps) => (
   <Sentry.ErrorBoundary fallback={<FatalErrorPage />}>
     <FatalErrorBoundary page={FatalErrorPage}>
       <RedwoodProvider titleTemplate="%PageTitle | %AppTitle">
-        <ThemeProvider>
-          <AuthProvider>
-            <RedwoodApolloProvider useAuth={useAuth}>
-              {children}
-            </RedwoodApolloProvider>
-          </AuthProvider>
-        </ThemeProvider>
+        <AuthProvider>
+          <RedwoodApolloProvider useAuth={useAuth}>
+            {children}
+          </RedwoodApolloProvider>
+        </AuthProvider>
       </RedwoodProvider>
     </FatalErrorBoundary>
   </Sentry.ErrorBoundary>

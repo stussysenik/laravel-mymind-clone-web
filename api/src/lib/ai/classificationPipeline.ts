@@ -28,6 +28,8 @@ import {
 
 export type { CardType, ClassificationResult } from 'src/lib/semantic';
 
+export type { CardType, ClassificationResult } from 'src/lib/semantic';
+
 // =============================================================================
 // PIPELINE TYPES
 // =============================================================================
@@ -98,7 +100,7 @@ async function importGLMDeps() {
 			throw error;
 		}
 
-		return import('./glmClient.js');
+		return import('./glmClient');
 	}
 }
 
