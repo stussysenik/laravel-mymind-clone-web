@@ -9,8 +9,8 @@ import { Sun, Moon, Monitor, Brain, Download, LogOut } from 'lucide-react'
 type Theme = 'light' | 'dark' | 'system'
 
 function getStoredTheme(): Theme {
-  if (typeof window === 'undefined') return 'system'
-  return (localStorage.getItem('mymind-theme') as Theme) || 'system'
+  if (typeof window === 'undefined') return 'light'
+  return (localStorage.getItem('mymind-theme') as Theme) || 'light'
 }
 
 function applyTheme(theme: Theme) {
