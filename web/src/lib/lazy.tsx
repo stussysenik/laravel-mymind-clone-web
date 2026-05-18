@@ -251,8 +251,8 @@ export type GraphRenderer = 'canvas' | 'webgl' | 'three'
 
 const graphBackendLoaders: Record<GraphRenderer, () => Promise<{ default: ComponentType<Record<string, unknown>> }>> = {
   canvas: () => import('src/components/GraphClient/GraphClient'),
-  webgl: () => import('src/components/GraphClient/WebGLGraphRenderer'),
-  three: () => import('src/components/GraphClient/ThreeGraphRenderer'),
+  webgl: () => import('src/components/WebGLGraphRenderer/WebGLGraphRenderer'),
+  three: () => import('src/components/ThreeGraphRenderer/ThreeGraphRenderer'),
 }
 
 const GRAPH_SHIM = (
