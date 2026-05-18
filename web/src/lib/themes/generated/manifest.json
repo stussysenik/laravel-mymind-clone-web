@@ -10,15 +10,8 @@
     ]
   },
   {
-    "name": "byoa",
-    "label": "BYOA / Build Your Own Algorithm",
-    "colorMode": "light",
-    "category": "custom",
-    "preview": "#0055FF"
-  },
-  {
     "name": "default",
-    "label": "Classic",
+    "label": "MyMind (Default)",
     "colorMode": "light",
     "category": "custom",
     "preview": "#FF6B4A"

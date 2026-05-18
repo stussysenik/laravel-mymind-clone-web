@@ -41,7 +41,7 @@ export const cards: QueryResolvers['cards'] = async ({
   ])
 
   return {
-    cards: cardsList.map((card) => sanitizeCardTags(card)),
+    cards: cardsList,
     total,
     page,
     pageSize,
@@ -50,14 +50,12 @@ export const cards: QueryResolvers['cards'] = async ({
 }
 
 export const card: QueryResolvers['card'] = async ({ id }) => {
-  const result = await db.card.findFirst({
+  return db.card.findFirst({
     where: {
       id,
       userId: context.currentUser!.id,
     },
   })
-
-  return result ? sanitizeCardTags(result) : null
 }
 
 export const randomCards: QueryResolvers['randomCards'] = async ({
@@ -73,29 +71,65 @@ export const randomCards: QueryResolvers['randomCards'] = async ({
     ORDER BY RANDOM()
     LIMIT ${limit}
   `
-  return cards.map((row) =>
-    sanitizeCardTags({
-      id: row.id,
-      userId: row.user_id,
-      type: row.type,
-      title: row.title,
-      content: row.content,
-      url: row.url,
-      imageUrl: row.image_url,
-      metadata: row.metadata || {},
-      tags: row.tags || [],
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
-      deletedAt: row.deleted_at,
-      archivedAt: row.archived_at,
-    })
-  )
+  return cards.map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    type: row.type,
+    title: row.title,
+    content: row.content,
+    url: row.url,
+    imageUrl: row.image_url,
+    metadata: row.metadata || {},
+    tags: row.tags || [],
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+    archivedAt: row.archived_at,
+  }))
 }
 
 export const saveCard: MutationResolvers['saveCard'] = async ({ input }) => {
   const userId = context.currentUser!.id
-  const card = await createCardForUser(userId, input)
-  clearGraphCache(userId)
+  const clientMetadata =
+    input.clientClassification &&
+    typeof input.clientClassification === 'object' &&
+    !Array.isArray(input.clientClassification)
+      ? (input.clientClassification as Record<string, unknown>)
+      : {}
+  const contentLength = (input.content?.length || 0) + (input.title?.length || 0)
+  const timing = createEnrichmentTiming(
+    input.url ? detectPlatform(input.url) : input.type || 'generic',
+    contentLength,
+    !!input.imageUrl
+  )
+
+  const card = await db.card.create({
+    data: {
+      userId,
+      type: input.type || 'website',
+      title: input.title || null,
+      content: input.content || null,
+      url: input.url || null,
+      imageUrl: input.imageUrl || null,
+      tags: input.tags || [],
+      metadata: {
+        ...clientMetadata,
+        processing: true,
+        enrichmentStage: 'queued',
+        enrichmentTiming: {
+          startedAt: timing.startedAt,
+          estimatedTotalMs: timing.estimatedTotalMs,
+          platform: timing.platform,
+        },
+      },
+    },
+  })
+
+  // Save is the single entry point for new-card enrichment.
+  enrichCardPipeline(card.id).catch((err) => {
+    logger.error({ cardId: card.id, err }, 'Background enrichment failed')
+  })
+
   return card
 }
 
@@ -113,18 +147,13 @@ export const updateCard: MutationResolvers['updateCard'] = async ({
   if (input.title !== undefined) data.title = input.title
   if (input.content !== undefined) data.content = input.content
   if (input.type !== undefined) data.type = input.type
-  if (input.tags !== undefined) data.tags = normalizePersistedTags(input.tags)
+  if (input.tags !== undefined) data.tags = input.tags
   if (input.imageUrl !== undefined) data.imageUrl = input.imageUrl
   if (input.metadata !== undefined) {
-    data.metadata = {
-      ...(existing.metadata as any),
-      ...(input.metadata as any),
-    }
+    data.metadata = { ...(existing.metadata as any), ...(input.metadata as any) }
   }
 
-  const card = await db.card.update({ where: { id }, data })
-  clearGraphCache(userId)
-  return card
+  return db.card.update({ where: { id }, data })
 }
 
 export const deleteCard: MutationResolvers['deleteCard'] = async ({
@@ -135,25 +164,14 @@ export const deleteCard: MutationResolvers['deleteCard'] = async ({
   const existing = await db.card.findFirst({ where: { id, userId } })
   if (!existing) throw new Error('Card not found')
 
-  let card
   if (permanent) {
-    // Cascade-delete annotations anchored to this card
-    await db.graphAnnotation.deleteMany({
-      where: {
-        userId,
-        anchorType: 'node',
-        anchorId: id,
-      },
-    })
-    card = await db.card.delete({ where: { id } })
-  } else {
-    card = await db.card.update({
-      where: { id },
-      data: { deletedAt: new Date() },
-    })
+    return db.card.delete({ where: { id } })
   }
-  clearGraphCache(userId)
-  return card
+
+  return db.card.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  })
 }
 
 export const archiveCard: MutationResolvers['archiveCard'] = async ({ id }) => {
@@ -161,12 +179,10 @@ export const archiveCard: MutationResolvers['archiveCard'] = async ({ id }) => {
   const existing = await db.card.findFirst({ where: { id, userId } })
   if (!existing) throw new Error('Card not found')
 
-  const card = await db.card.update({
+  return db.card.update({
     where: { id },
     data: { archivedAt: new Date() },
   })
-  clearGraphCache(userId)
-  return card
 }
 
 export const unarchiveCard: MutationResolvers['unarchiveCard'] = async ({
@@ -176,25 +192,23 @@ export const unarchiveCard: MutationResolvers['unarchiveCard'] = async ({
   const existing = await db.card.findFirst({ where: { id, userId } })
   if (!existing) throw new Error('Card not found')
 
-  const card = await db.card.update({
+  return db.card.update({
     where: { id },
     data: { archivedAt: null },
   })
-  clearGraphCache(userId)
-  return card
 }
 
-export const restoreCard: MutationResolvers['restoreCard'] = async ({ id }) => {
+export const restoreCard: MutationResolvers['restoreCard'] = async ({
+  id,
+}) => {
   const userId = context.currentUser!.id
   const existing = await db.card.findFirst({ where: { id, userId } })
   if (!existing) throw new Error('Card not found')
 
-  const card = await db.card.update({
+  return db.card.update({
     where: { id },
     data: { deletedAt: null },
   })
-  clearGraphCache(userId)
-  return card
 }
 
 export const bulkCardAction: MutationResolvers['bulkCardAction'] = async ({

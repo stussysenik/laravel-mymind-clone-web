@@ -1,5 +1,5 @@
 /**
- * BYOA - Instagram Content Extractor
+ * MyMind Clone - Instagram Content Extractor
  *
  * Extracts Instagram post data using fast HTTP-only methods (no Playwright):
  * 1. Instagram GraphQL API - richest data (all slides, metrics, author)
@@ -21,14 +21,11 @@
 
 export interface InstagramPostData {
 	shortcode: string;
-	targetKind: InstagramMediaKind;
 	caption: string;
 	authorName: string;
 	authorHandle: string;
 	authorAvatar: string;
 	images: string[];          // High-res CDN URLs
-	mediaTypes: Array<'image' | 'video'>;
-	videoPositions: number[];
 	isVideo: boolean;
 	videoUrl: string | null;
 	isCarousel: boolean;
@@ -44,35 +41,14 @@ export interface ExtractionStrategyTrace {
 	durationMs: number;
 	status: 'success' | 'failed' | 'skipped';
 	imageCount: number;
-	videoCount: number;
-	isPartial: boolean;
 	error?: string;
 }
 
 export interface ExtractionTrace {
-	originalUrl: string;
-	resolvedUrl: string;
 	shortcode: string;
-	targetKind: InstagramMediaKind;
-	slideHint: number | null;
 	totalMs: number;
 	strategies: ExtractionStrategyTrace[];
-	bestResult: {
-		strategy: string;
-		imageCount: number;
-		author: string;
-		videoPositions: number[];
-		previewSource: 'instagram-api' | 'embed-html' | 'og-tags' | 'instafix';
-		isPartial: boolean;
-	} | null;
-}
-
-export type InstagramMediaKind = 'p' | 'reel' | 'tv';
-
-interface InstagramTarget {
-	shortcode: string;
-	kind: InstagramMediaKind;
-	url: string;
+	bestResult: { strategy: string; imageCount: number; author: string } | null;
 }
 
 function getSlideHintFromUrl(url: string): number | null {
@@ -88,45 +64,11 @@ function getSlideHintFromUrl(url: string): number | null {
 }
 
 function isLikelyTruncated(result: InstagramPostData, slideHint: number | null): boolean {
-	if ((result.targetKind === 'reel' || result.targetKind === 'tv') && result.images.length > 1) {
-		return true;
-	}
 	if (slideHint && result.images.length < slideHint) {
 		return true;
 	}
-	if (result.slideCount > result.images.length) {
-		return true;
-	}
 	// Known provider edge-case: hard-capped 3-image carousels.
-	return result.source === 'instafix' && result.images.length === 3;
-}
-
-function getCandidateScore(
-	result: InstagramPostData,
-	slideHint: number | null,
-): number {
-	let score = 0;
-
-	if (!isLikelyTruncated(result, slideHint)) {
-		score += 1000;
-	}
-
-	if ((result.targetKind === 'reel' || result.targetKind === 'tv') && result.images.length === 1) {
-		score += 100;
-	}
-
-	if (result.source === 'graphql') {
-		score += 80;
-	} else if (result.source === 'instafix') {
-		score += 40;
-	} else if (result.source === 'embed-html') {
-		score += 20;
-	}
-
-	score += result.images.length * 10;
-	score += result.videoPositions.length * 5;
-
-	return score;
+	return result.images.length === 3;
 }
 
 // =============================================================================
@@ -141,40 +83,8 @@ function getCandidateScore(
  * - https://instagram.com/p/ABC123/?igsh=xxx
  */
 export function extractShortcode(url: string): string | null {
-	return extractInstagramTarget(url)?.shortcode ?? null;
-}
-
-export function extractInstagramTarget(url: string): InstagramTarget | null {
-	try {
-		const parsed = new URL(url);
-		const host = parsed.hostname.toLowerCase();
-		if (!host.includes('instagram.com')) return null;
-
-		const segments = parsed.pathname.split('/').filter(Boolean);
-		if (segments.length >= 2 && isInstagramMediaKind(segments[0])) {
-			return {
-				shortcode: segments[1],
-				kind: segments[0],
-				url,
-			};
-		}
-
-		if (
-			segments.length >= 3 &&
-			segments[0] === 'share' &&
-			isInstagramMediaKind(segments[1])
-		) {
-			return {
-				shortcode: segments[2],
-				kind: segments[1],
-				url,
-			};
-		}
-	} catch {
-		// Fall through to null
-	}
-
-	return null;
+	const match = url.match(/instagram\.com\/(?:p|reel|tv)\/([A-Za-z0-9_-]+)/);
+	return match?.[1] ?? null;
 }
 
 // =============================================================================
@@ -189,33 +99,6 @@ export function extractInstagramTarget(url: string): InstagramTarget | null {
  * These 302-redirect to canonical URLs (/reel/DHbVbT4Jx0c/, /p/C6q-XdvsU5v/).
  */
 const INSTAGRAM_SHARE_RE = /instagram\.com\/share\/(?:p|reel|tv)\/([A-Za-z0-9_-]+)/;
-
-function isInstagramMediaKind(value: string): value is InstagramMediaKind {
-	return value === 'p' || value === 'reel' || value === 'tv';
-}
-
-function parseResolvedInstagramUrl(html: string): string | null {
-	const patterns = [
-		/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/i,
-		/"canonical_url":"([^"]+)"/i,
-		/"url":"(\\\/(?:p|reel|tv)\\\/[A-Za-z0-9_-]+\\\/[^"]*)"/i,
-		/(https?:\\\/\\\/www\.instagram\.com\\\/(?:p|reel|tv)\\\/[A-Za-z0-9_-]+\\\/[^"]*)/i,
-	];
-
-	for (const pattern of patterns) {
-		const match = html.match(pattern)?.[1];
-		if (!match) continue;
-		const candidate = cleanCdnUrl(match);
-		if (candidate.startsWith('/')) {
-			return new URL(candidate, 'https://www.instagram.com').toString();
-		}
-		if (candidate.startsWith('http')) {
-			return candidate;
-		}
-	}
-
-	return null;
-}
 
 export function isInstagramShareUrl(url: string): boolean {
 	return INSTAGRAM_SHARE_RE.test(url);
@@ -244,16 +127,6 @@ export async function resolveInstagramShareUrl(url: string): Promise<string> {
 				return resolved;
 			}
 		}
-
-		if (res.ok) {
-			const html = await res.text();
-			const resolved = parseResolvedInstagramUrl(html);
-			if (resolved) {
-				console.log(`[Instagram] Share URL resolved from HTML: ${resolved}`);
-				return resolved;
-			}
-		}
-
 		console.warn(`[Instagram] Share URL returned ${res.status}, using original`);
 		return url;
 	} catch (err) {
@@ -274,42 +147,12 @@ export const UA_GOOGLEBOT = 'Googlebot/2.1 (+http://www.google.com/bot.html)';
 // HELPER: Clean Instagram CDN URLs
 // =============================================================================
 
-function decodeEscapedInstagramText(value: string): string {
-	return value
-		.replace(/&amp;/g, '&') // HTML entity decode
-		.replace(/\\\\u0026/gi, '&')
-		.replace(/\\\\u0025/gi, '%')
-		.replace(/\\\\u003d/gi, '=')
-		.replace(/\\\\u002f/gi, '/')
-		.replace(/\\\\\//g, '/')
-		.replace(/\\\\"/g, '"')
-		.replace(/\\u0026/gi, '&')
-		.replace(/\\u0025/gi, '%')
-		.replace(/\\u003d/gi, '=')
-		.replace(/\\u002f/gi, '/')
+function cleanCdnUrl(url: string): string {
+	return url
+		.replace(/&amp;/g, '&')       // HTML entity decode
+		.replace(/\\u0026/g, '&')
 		.replace(/\\\//g, '/')
 		.replace(/\\"/g, '"');
-}
-
-function cleanCdnUrl(url: string): string {
-	return decodeEscapedInstagramText(url);
-}
-
-function uniqStrings(values: string[]): string[] {
-	return values.filter((value, index) => values.indexOf(value) === index);
-}
-
-function buildVideoPositions(mediaTypes: Array<'image' | 'video'>): number[] {
-	return mediaTypes.reduce<number[]>((positions, type, index) => {
-		if (type === 'video') positions.push(index);
-		return positions;
-	}, []);
-}
-
-function inferMediaTypes(imageCount: number, isVideo: boolean): Array<'image' | 'video'> {
-	if (imageCount <= 0) return [];
-	if (imageCount === 1 && isVideo) return ['video'];
-	return Array.from({ length: imageCount }, () => 'image');
 }
 
 /** Extract a single OG meta tag value from HTML (handles both attribute orderings) */
@@ -353,27 +196,6 @@ function parseAuthorFromOgTitle(ogTitle: string): string {
 	return m?.[1]?.trim().replace(/^@/, '') ?? '';
 }
 
-function parseEmbedSidecarImages(html: string): string[] {
-	const normalizedHtml = decodeEscapedInstagramText(html);
-	const sidecarMatch = normalizedHtml.match(
-		/"edge_sidecar_to_children"\s*:\s*\{[\s\S]*?"edges"\s*:\s*\[([\s\S]*?)\]\s*\}/
-	);
-	if (!sidecarMatch) return [];
-
-	const images: string[] = [];
-	const displayUrlRegex = /"display_url"\s*:\s*"([^"]+)"/g;
-	let match: RegExpExecArray | null;
-
-	while ((match = displayUrlRegex.exec(sidecarMatch[1])) !== null) {
-		const cleanUrl = cleanCdnUrl(match[1]);
-		if (isContentImage(cleanUrl) && !images.includes(cleanUrl)) {
-			images.push(cleanUrl);
-		}
-	}
-
-	return images;
-}
-
 function isContentImage(url: string): boolean {
 	// Exclude profile pictures, thumbnails, and static assets
 	if (url.includes('150x150')) return false;
@@ -390,10 +212,10 @@ function isContentImage(url: string): boolean {
 // =============================================================================
 
 export const INSTAFIX_MIRRORS = [
-	'eeinstagram.com',    // FixEmbeds — most reliable surviving mirror
-	'instagramez.com',    // EmbedEZ — newer, reportedly reliable
+	'eeinstagram.com',    // FixEmbeds — works, returns OG tags + description
 	'zzinstagram.com',    // Load balancer across multiple backends (absolute URLs)
-	// ddinstagram.com archived April 2, 2026 — removed
+	'toinstagram.com',    // InstaFix by Tonchik (relative URLs)
+	'ddinstagram.com',    // Original InstaFix (currently DOWN, may recover)
 ];
 
 /**
@@ -406,16 +228,13 @@ export const INSTAFIX_MIRRORS = [
  *
  * First successful result wins.
  */
-export async function fetchViaInstaFix(
-	shortcode: string,
-	targetKind: InstagramMediaKind,
-): Promise<InstagramPostData | null> {
-	const canonicalUrl = `https://www.instagram.com/${targetKind}/${shortcode}/`;
+export async function fetchViaInstaFix(shortcode: string): Promise<InstagramPostData | null> {
+	const canonicalUrl = `https://www.instagram.com/p/${shortcode}/`;
 
 	for (const mirror of INSTAFIX_MIRRORS) {
 		// Sub-strategy A: HTML page with OG tags (carousel-aware)
 		try {
-			const ddUrl = `https://${mirror}/${targetKind}/${shortcode}/`;
+			const ddUrl = `https://${mirror}/p/${shortcode}/`;
 			const res = await fetch(ddUrl, {
 				signal: AbortSignal.timeout(5000),
 				headers: {
@@ -448,20 +267,16 @@ export async function fetchViaInstaFix(
 			const authorName = ogTitle ? parseAuthorFromOgTitle(ogTitle) : '';
 			const caption = cleanCaption(ogDesc || '');
 			const isVideo = !!ogVideo;
-			const mediaTypes = inferMediaTypes(images.length, isVideo);
 
 			console.log(`[Instagram] InstaFix HTML success (${mirror}): ${images.length} images, author="${authorName}"`);
 
 			return {
 				shortcode,
-				targetKind,
 				caption,
 				authorName,
 				authorHandle: authorName,
 				authorAvatar: '',
 				images,
-				mediaTypes,
-				videoPositions: buildVideoPositions(mediaTypes),
 				isVideo,
 				videoUrl: ogVideo || null,
 				isCarousel: images.length > 1,
@@ -481,7 +296,7 @@ export async function fetchViaInstaFix(
 			const res = await fetch(oembedUrl, {
 				signal: AbortSignal.timeout(5000),
 				headers: {
-					'User-Agent': 'Mozilla/5.0 (compatible; BYOABot/1.0)',
+					'User-Agent': 'Mozilla/5.0 (compatible; MyMindBot/1.0)',
 					'Accept': 'application/json',
 				},
 			});
@@ -496,18 +311,14 @@ export async function fetchViaInstaFix(
 						const caption = cleanCaption(data.title || '');
 
 						console.log(`[Instagram] InstaFix oEmbed success (${mirror}): thumbnail found`);
-						const mediaTypes = ['image'] as Array<'image' | 'video'>;
 
 						return {
 							shortcode,
-							targetKind,
 							caption,
 							authorName: authorHandle,
 							authorHandle,
 							authorAvatar: '',
 							images: [cleanCdnUrl(resolveAgainstHost(data.thumbnail_url, mirror))],
-							mediaTypes,
-							videoPositions: [],
 							isVideo: false,
 							videoUrl: null,
 							isCarousel: false,
@@ -538,16 +349,12 @@ export async function fetchViaInstaFix(
  * May return null from datacenter IPs (Instagram blocks non-residential).
  * Fast when it works (~150ms).
  */
-export async function fetchViaGraphQL(
-	shortcode: string,
-	targetKind: InstagramMediaKind,
-): Promise<InstagramPostData | null> {
+export async function fetchViaGraphQL(shortcode: string): Promise<InstagramPostData | null> {
 	// Try multiple doc_ids (Instagram rotates these every 2-4 weeks)
-	// Configurable via env var to update without redeploy
-	const docIds = (process.env.INSTAGRAM_DOC_IDS || '10015901848480474,8845758582119845')
-		.split(',')
-		.map((id) => id.trim())
-		.filter(Boolean);
+	const docIds = [
+		'10015901848480474',  // ahmedrangel/instagram-media-scraper (2025-2026)
+		'8845758582119845',   // scrapfly.io guide (2025)
+	];
 
 	for (const docId of docIds) {
 		try {
@@ -595,7 +402,6 @@ export async function fetchViaGraphQL(
 
 			// Successfully got data - parse it
 			const images: string[] = [];
-			const mediaTypes: Array<'image' | 'video'> = [];
 			let isCarousel = false;
 			const isVideo = media.is_video === true;
 			const videoUrl: string | null = media.video_url || null;
@@ -605,13 +411,10 @@ export async function fetchViaGraphQL(
 			if (isSidecar && media.edge_sidecar_to_children?.edges) {
 				isCarousel = true;
 				for (const edge of media.edge_sidecar_to_children.edges) {
-					if (!edge?.node?.display_url) continue;
 					images.push(edge.node.display_url);
-					mediaTypes.push(edge.node.is_video === true ? 'video' : 'image');
 				}
 			} else if (media.display_url) {
 				images.push(media.display_url);
-				mediaTypes.push(isVideo ? 'video' : 'image');
 			}
 
 			// Extract caption
@@ -632,14 +435,11 @@ export async function fetchViaGraphQL(
 
 			return {
 				shortcode,
-				targetKind,
 				caption,
 				authorName,
 				authorHandle,
 				authorAvatar,
 				images,
-				mediaTypes,
-				videoPositions: buildVideoPositions(mediaTypes),
 				isVideo,
 				videoUrl,
 				isCarousel,
@@ -667,12 +467,9 @@ export async function fetchViaGraphQL(
  * Instagram embeds used to contain display_url data in script tags.
  * Even when client-rendered, there may be initial data or img elements.
  */
-export async function fetchViaEmbedHTML(
-	shortcode: string,
-	targetKind: InstagramMediaKind,
-): Promise<InstagramPostData | null> {
+export async function fetchViaEmbedHTML(shortcode: string): Promise<InstagramPostData | null> {
 	try {
-		const embedUrl = `https://www.instagram.com/${targetKind}/${shortcode}/embed/captioned/`;
+		const embedUrl = `https://www.instagram.com/p/${shortcode}/embed/captioned/`;
 
 		const res = await fetch(embedUrl, {
 			signal: AbortSignal.timeout(8000),
@@ -690,7 +487,6 @@ export async function fetchViaEmbedHTML(
 		}
 
 		const html = await res.text();
-		const normalizedHtml = decodeEscapedInstagramText(html);
 		const images: string[] = [];
 		let caption = '';
 		let author = '';
@@ -699,14 +495,28 @@ export async function fetchViaEmbedHTML(
 		// Parse embedded JSON data from script tags
 		// =====================================================================
 
-		// Strategy A: decode escaped script payloads, then walk sidecar children.
-		images.push(...parseEmbedSidecarImages(html));
+		// Strategy A: Look for edge_sidecar_to_children (carousel posts)
+		const sidecarMatch = html.match(/"edge_sidecar_to_children"\s*:\s*\{[^}]*"edges"\s*:\s*\[([\s\S]*?)\]\s*\}/);
+		if (sidecarMatch) {
+			const carouselUrls = sidecarMatch[1].match(/"display_url"\s*:\s*"([^"]+)"/g);
+			if (carouselUrls) {
+				for (const urlMatch of carouselUrls) {
+					const url = urlMatch.match(/"display_url"\s*:\s*"([^"]+)"/)?.[1];
+					if (url) {
+						const cleanUrl = cleanCdnUrl(url);
+						if (isContentImage(cleanUrl)) {
+							images.push(cleanUrl);
+						}
+					}
+				}
+			}
+		}
 
 		// Strategy B: Look for single post display_url
 		if (images.length === 0) {
 			const displayUrlRegex = /"display_url"\s*:\s*"([^"]+)"/g;
 			let match;
-			while ((match = displayUrlRegex.exec(normalizedHtml)) !== null) {
+			while ((match = displayUrlRegex.exec(html)) !== null) {
 				const cleanUrl = cleanCdnUrl(match[1]);
 				if (isContentImage(cleanUrl) && !images.includes(cleanUrl)) {
 					images.push(cleanUrl);
@@ -718,7 +528,7 @@ export async function fetchViaEmbedHTML(
 		if (images.length === 0) {
 			const resourcesRegex = /"display_resources"\s*:\s*\[([\s\S]*?)\]/g;
 			let resMatch;
-			while ((resMatch = resourcesRegex.exec(normalizedHtml)) !== null) {
+			while ((resMatch = resourcesRegex.exec(html)) !== null) {
 				const resourceRegex = /\{"config_width":(\d+),"config_height":(\d+),"src":"([^"]+)"\}/g;
 				let best: { url: string; width: number } | null = null;
 				let rMatch;
@@ -794,18 +604,14 @@ export async function fetchViaEmbedHTML(
 		}
 
 		console.log(`[Instagram] Embed HTML: found ${images.length} images, author="${author}"`);
-		const mediaTypes = inferMediaTypes(images.length, false);
 
 		return {
 			shortcode,
-			targetKind,
 			caption,
 			authorName: author.replace('@', ''),
 			authorHandle: author.replace('@', ''),
 			authorAvatar: '',
 			images,
-			mediaTypes,
-			videoPositions: [],
 			isVideo: false,
 			videoUrl: null,
 			isCarousel: images.length > 1,
@@ -830,12 +636,9 @@ export async function fetchViaEmbedHTML(
  * Least data but most reliable — Instagram serves OG metadata to known search
  * crawlers (Googlebot) regardless of IP, so this works on Vercel/datacenter IPs.
  */
-export async function fetchViaOGTags(
-	shortcode: string,
-	targetKind: InstagramMediaKind,
-): Promise<InstagramPostData | null> {
+export async function fetchViaOGTags(shortcode: string): Promise<InstagramPostData | null> {
 	try {
-		const postUrl = `https://www.instagram.com/${targetKind}/${shortcode}/`;
+		const postUrl = `https://www.instagram.com/p/${shortcode}/`;
 
 		const res = await fetch(postUrl, {
 			signal: AbortSignal.timeout(5000),
@@ -854,11 +657,10 @@ export async function fetchViaOGTags(
 		const html = await res.text();
 
 		const ogImage = parseOgTag(html, 'og:image');
-		const ogVideo = parseOgTag(html, 'og:video') || parseOgTag(html, 'og:video:url');
 		const ogTitle = parseOgTag(html, 'og:title');
 		const ogDesc = parseOgTag(html, 'og:description');
 
-		if ((!ogImage || ogImage.includes('static.cdninstagram')) && !ogVideo) {
+		if (!ogImage || ogImage.includes('static.cdninstagram')) {
 			console.warn('[Instagram] OG tags: no valid image found');
 			return null;
 		}
@@ -870,23 +672,17 @@ export async function fetchViaOGTags(
 			if (captionMatch) captionStr = captionMatch[1].trim();
 		}
 
-		const images = ogImage ? [cleanCdnUrl(ogImage)] : [];
-		const mediaTypes = inferMediaTypes(images.length, !!ogVideo);
-
 		return {
 			shortcode,
-			targetKind,
 			caption: captionStr,
 			authorName: authorStr,
 			authorHandle: authorStr.replace(/\s/g, '').toLowerCase(),
 			authorAvatar: '',
-			images,
-			mediaTypes,
-			videoPositions: buildVideoPositions(mediaTypes),
-			isVideo: !!ogVideo,
-			videoUrl: ogVideo || null,
+			images: [cleanCdnUrl(ogImage)],
+			isVideo: false,
+			videoUrl: null,
 			isCarousel: false,
-			slideCount: images.length,
+			slideCount: 1,
 			likes: 0,
 			comments: 0,
 			timestamp: '',
@@ -912,65 +708,51 @@ export async function fetchViaOGTags(
  */
 export async function extractInstagramPost(url: string): Promise<InstagramPostData | null> {
 	const resolvedUrl = await resolveInstagramShareUrl(url);
-	const target = extractInstagramTarget(resolvedUrl) || extractInstagramTarget(url);
+	const shortcode = extractShortcode(resolvedUrl);
 	let bestResult: InstagramPostData | null = null;
 	const slideHint = getSlideHintFromUrl(resolvedUrl) ?? getSlideHintFromUrl(url);
-	if (!target?.shortcode) {
+	if (!shortcode) {
 		console.warn('[Instagram] Could not extract shortcode from URL:', url);
 		return null;
 	}
-	const { shortcode, kind: targetKind } = target;
 
-	console.log(`[Instagram] Extracting ${targetKind}/${shortcode}${slideHint ? ` (img_index hint=${slideHint})` : ''}`);
+	console.log(`[Instagram] Extracting post ${shortcode}${slideHint ? ` (img_index hint=${slideHint})` : ''}`);
 
 	const registerCandidate = (candidate: InstagramPostData): boolean => {
-		if (
-			!bestResult ||
-			getCandidateScore(candidate, slideHint) > getCandidateScore(bestResult, slideHint)
-		) {
+		if (!bestResult || candidate.images.length > bestResult.images.length) {
 			bestResult = candidate;
 		}
 		return !isLikelyTruncated(candidate, slideHint);
 	};
 
-	// Layer 1+2: Run GraphQL and InstaFix in parallel (independent strategies)
-	// Cuts latency from ~10s sequential to ~5s parallel
-	const [graphqlSettled, instaFixSettled] = await Promise.allSettled([
-		fetchViaGraphQL(shortcode, targetKind),
-		fetchViaInstaFix(shortcode, targetKind),
-	]);
-
-	const graphqlResult = graphqlSettled.status === 'fulfilled' ? graphqlSettled.value : null;
-	const instaFixResult = instaFixSettled.status === 'fulfilled' ? instaFixSettled.value : null;
-
+	// Layer 1: GraphQL API (richest data when accessible)
+	const graphqlResult = await fetchViaGraphQL(shortcode);
 	if (graphqlResult) {
 		console.log(`[Instagram] GraphQL success: ${graphqlResult.images.length} images, author="${graphqlResult.authorHandle}"`);
 		if (registerCandidate(graphqlResult)) {
 			return bestResult;
 		}
+		console.log('[Instagram] GraphQL may be truncated, probing additional strategies');
 	}
 
+	// Layer 2: InstaFix mirrors (works from datacenter IPs)
+	const instaFixResult = await fetchViaInstaFix(shortcode);
 	if (instaFixResult) {
 		console.log(`[Instagram] InstaFix success: ${instaFixResult.images.length} images, author="${instaFixResult.authorHandle}"`);
 		if (registerCandidate(instaFixResult)) {
 			return bestResult;
 		}
+		console.log('[Instagram] InstaFix may be truncated, trying embed parser');
 	}
 
-	// Accept partial results from Layer 1+2 if we have at least 3 images
-	// (InstaFix caps at 3 for some mirrors — good enough vs falling through to embed/OG)
-	if (bestResult && (bestResult as InstagramPostData).images.length >= 3) {
-		console.log(`[Instagram] Accepting partial result with ${(bestResult as InstagramPostData).images.length} images (skipping slower fallbacks)`);
-		return bestResult;
-	}
-
-	// Layer 3: Static Embed HTML parsing (only if Layer 1+2 gave insufficient results)
-	const embedResult = await fetchViaEmbedHTML(shortcode, targetKind);
+	// Layer 3: Static Embed HTML parsing
+	const embedResult = await fetchViaEmbedHTML(shortcode);
 	if (embedResult) {
 		console.log(`[Instagram] Embed HTML success: ${embedResult.images.length} images`);
 		if (registerCandidate(embedResult)) {
 			return bestResult;
 		}
+		console.log('[Instagram] Embed parser still appears truncated, keeping best candidate');
 	}
 
 	// Return best multi-image result instead of degrading to single-image fallbacks.
@@ -980,7 +762,7 @@ export async function extractInstagramPost(url: string): Promise<InstagramPostDa
 	}
 
 	// Layer 4: Direct page OG tags with Googlebot UA (last-resort single image)
-	const ogResult = await fetchViaOGTags(shortcode, targetKind);
+	const ogResult = await fetchViaOGTags(shortcode);
 	if (ogResult) {
 		console.log(`[Instagram] OG tags success: ${ogResult.images.length} images`);
 		return ogResult;
@@ -996,7 +778,6 @@ export async function extractInstagramPost(url: string): Promise<InstagramPostDa
 
 async function runStrategyTraced(
 	name: string,
-	slideHint: number | null,
 	fn: () => Promise<InstagramPostData | null>,
 ): Promise<{ trace: ExtractionStrategyTrace; result: InstagramPostData | null }> {
 	const start = performance.now();
@@ -1009,8 +790,6 @@ async function runStrategyTraced(
 				durationMs,
 				status: result ? 'success' : 'failed',
 				imageCount: result?.images.length ?? 0,
-				videoCount: result?.videoPositions.length ?? 0,
-				isPartial: result ? isLikelyTruncated(result, slideHint) : false,
 				error: result ? undefined : 'returned null (no data extracted)',
 			},
 			result,
@@ -1023,8 +802,6 @@ async function runStrategyTraced(
 				durationMs,
 				status: 'failed',
 				imageCount: 0,
-				videoCount: 0,
-				isPartial: false,
 				error: err instanceof Error ? err.message : String(err),
 			},
 			result: null,
@@ -1037,47 +814,30 @@ async function runStrategyTraced(
  * and returns an ExtractionTrace with timing/status for each.
  */
 export async function diagnoseInstagramExtraction(shortcode: string): Promise<ExtractionTrace> {
-	const syntheticUrl = `https://www.instagram.com/p/${shortcode}/`;
-	return diagnoseInstagramUrl(syntheticUrl);
-}
-
-export async function diagnoseInstagramUrl(url: string): Promise<ExtractionTrace> {
 	const overallStart = performance.now();
 	const strategies: ExtractionStrategyTrace[] = [];
 	let bestResult: InstagramPostData | null = null;
-	const resolvedUrl = await resolveInstagramShareUrl(url);
-	const target = extractInstagramTarget(resolvedUrl) || extractInstagramTarget(url);
-	if (!target) {
-		throw new Error(`Could not resolve Instagram target from URL: ${url}`);
-	}
-	const slideHint = getSlideHintFromUrl(resolvedUrl) ?? getSlideHintFromUrl(url);
 
 	const pickBest = (candidate: InstagramPostData | null) => {
-		if (
-			candidate &&
-			(
-				!bestResult ||
-				getCandidateScore(candidate, slideHint) > getCandidateScore(bestResult, slideHint)
-			)
-		) {
+		if (candidate && (!bestResult || candidate.images.length > bestResult.images.length)) {
 			bestResult = candidate;
 		}
 	};
 
 	// Run active strategies sequentially (so we can see individual timings cleanly)
-	const graphql = await runStrategyTraced('graphql', slideHint, () => fetchViaGraphQL(target.shortcode, target.kind));
+	const graphql = await runStrategyTraced('graphql', () => fetchViaGraphQL(shortcode));
 	strategies.push(graphql.trace);
 	pickBest(graphql.result);
 
-	const instafix = await runStrategyTraced('instafix', slideHint, () => fetchViaInstaFix(target.shortcode, target.kind));
+	const instafix = await runStrategyTraced('instafix', () => fetchViaInstaFix(shortcode));
 	strategies.push(instafix.trace);
 	pickBest(instafix.result);
 
-	const embed = await runStrategyTraced('embed-html', slideHint, () => fetchViaEmbedHTML(target.shortcode, target.kind));
+	const embed = await runStrategyTraced('embed-html', () => fetchViaEmbedHTML(shortcode));
 	strategies.push(embed.trace);
 	pickBest(embed.result);
 
-	const og = await runStrategyTraced('og-tags', slideHint, () => fetchViaOGTags(target.shortcode, target.kind));
+	const og = await runStrategyTraced('og-tags', () => fetchViaOGTags(shortcode));
 	strategies.push(og.trace);
 	pickBest(og.result);
 
@@ -1085,22 +845,11 @@ export async function diagnoseInstagramUrl(url: string): Promise<ExtractionTrace
 	const best = bestResult as InstagramPostData | null;
 
 	return {
-		originalUrl: url,
-		resolvedUrl,
-		shortcode: target.shortcode,
-		targetKind: target.kind,
-		slideHint,
+		shortcode,
 		totalMs,
 		strategies,
 		bestResult: best
-			? {
-				strategy: best.source,
-				imageCount: best.images.length,
-				author: best.authorHandle,
-				videoPositions: best.videoPositions,
-				previewSource: best.source === 'graphql' ? 'instagram-api' : best.source,
-				isPartial: isLikelyTruncated(best, slideHint),
-			}
+			? { strategy: best.source, imageCount: best.images.length, author: best.authorHandle }
 			: null,
 	};
 }

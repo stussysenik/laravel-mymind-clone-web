@@ -1,5 +1,5 @@
 /**
- * BYOA - CardGridClient Component (RedwoodJS)
+ * MyMind Clone - CardGridClient Component (RedwoodJS)
  *
  * Client-side card grid with masonry layout, search filtering,
  * view toggle (grid/list), card size slider, pagination, and
@@ -205,13 +205,7 @@ function searchCardsByQuery(cards: Card[], query: string): Card[] {
 
   return cards.filter((card) => {
     const title = normalizeSearchValue(card.title)
-    const summary = normalizeSearchValue(
-      resolveCardDescriptionText({
-        title: card.title,
-        content: card.content,
-        metadata: card.metadata,
-      })
-    )
+    const summary = normalizeSearchValue(card.metadata?.summary)
     const content = normalizeSearchValue(card.content?.slice(0, 1200))
     const tags = card.tags.map((t) => normalizeSearchValue(t))
     const author = normalizeSearchValue(
@@ -453,7 +447,7 @@ export function CardGridClient({
   // Pagination state
   const [effectivePageSize, setEffectivePageSize] = useState<number>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('byoa_page_size')
+      const saved = localStorage.getItem('mymind_page_size')
       if (saved) {
         const parsed = parseInt(saved, 10)
         if ((PAGE_SIZE_OPTIONS as readonly number[]).includes(parsed))
@@ -519,7 +513,7 @@ export function CardGridClient({
 
   // Load card size preferences on mount
   useEffect(() => {
-    const savedSize = localStorage.getItem('byoa_card_size')
+    const savedSize = localStorage.getItem('mymind_card_size')
     if (savedSize) {
       const parsed = parseFloat(savedSize)
       if (!isNaN(parsed) && parsed >= 0.7 && parsed <= 1.5) {
@@ -528,7 +522,7 @@ export function CardGridClient({
     }
 
     const savedMobileColumns = localStorage.getItem(
-      'byoa_mobile_grid_columns'
+      'mymind_mobile_grid_columns'
     )
     if (savedMobileColumns === '2') {
       setMobileGridColumns(2)
@@ -537,15 +531,15 @@ export function CardGridClient({
 
   // Save card size to localStorage when changed
   useEffect(() => {
-    localStorage.setItem('byoa_card_size', String(cardSize))
+    localStorage.setItem('mymind_card_size', String(cardSize))
   }, [cardSize])
 
   useEffect(() => {
-    localStorage.setItem('byoa_mobile_grid_columns', String(mobileGridColumns))
+    localStorage.setItem('mymind_mobile_grid_columns', String(mobileGridColumns))
   }, [mobileGridColumns])
 
   useEffect(() => {
-    localStorage.setItem('byoa_page_size', String(effectivePageSize))
+    localStorage.setItem('mymind_page_size', String(effectivePageSize))
   }, [effectivePageSize])
 
   // Optimistic card insert from AddModal
@@ -1004,7 +998,7 @@ export function CardGridClient({
       {similarityId && (
         <div className="mb-8 flex flex-col items-start justify-between gap-4 rounded-2xl border border-[var(--border-default)] bg-[var(--surface-accent)] p-6 animate-in slide-in-from-top-4 md:flex-row md:items-center">
           <div>
-            <h3 className="mb-1 flex items-center gap-2 font-display text-xl text-[var(--foreground)]">
+            <h3 className="mb-1 flex items-center gap-2 font-serif text-xl text-[var(--foreground)]">
               <Sparkles className="w-5 h-5 text-[var(--accent-primary)]" />
               Similar Minds
             </h3>
@@ -1273,10 +1267,10 @@ export function CardGridClient({
               </svg>
             </div>
           </div>
-          <h3 className="mb-2 text-2xl font-display text-[var(--foreground)]">
+          <h3 className="mb-2 text-2xl font-serif text-[var(--foreground)]">
             {similarityId
               ? 'No similar cards found'
-              : 'Nothing saved yet'}
+              : 'Your mind is waiting'}
           </h3>
           <p className="mx-auto mb-8 max-w-md leading-relaxed text-[var(--foreground-muted)]">
             {currentQuery ? (

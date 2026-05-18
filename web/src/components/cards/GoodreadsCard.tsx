@@ -1,5 +1,5 @@
 /**
- * BYOA - Goodreads Card Component
+ * MyMind Clone - Goodreads Card Component
  *
  * Renders books from Goodreads with rating and author.
  * Brown/cream accent matching Goodreads brand.
@@ -9,7 +9,6 @@
 
 import { useState } from 'react';
 import { Star, BookOpen, Globe } from 'lucide-react';
-import { normalizeCardTitleText } from 'src/lib/cardText';
 import type { Card } from 'src/lib/types';
 import { MASONRY_IMAGE_SIZES, PRIORITY_CARD_COUNT } from 'src/lib/image-config';
 import { TagDisplay, TagShimmerPlaceholder } from '../TagDisplay';
@@ -55,7 +54,7 @@ export function GoodreadsCard({ card, index, onDelete, onArchive, onRestore, onC
 				{card.imageUrl && !imageError ? (
 					<img
 						src={card.imageUrl}
-						alt={normalizeCardTitleText(card.title, 'Book cover')}
+						alt={card.title || 'Book cover'}
 						className="object-cover w-full h-full"
 						loading={isPriority ? "eager" : "lazy"}
 						onError={() => setImageError(true)}
@@ -102,7 +101,7 @@ export function GoodreadsCard({ card, index, onDelete, onArchive, onRestore, onC
 			{/* Content */}
 			<div className="p-3 bg-[#F4F1EA]">
 				<h3 className="text-sm font-medium text-[#382110] line-clamp-2 leading-snug">
-					{normalizeCardTitleText(card.title)}
+					{card.title}
 				</h3>
 				{author && (
 					<p className="mt-1 text-xs text-[#553B08]">by {author}</p>

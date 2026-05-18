@@ -1,16 +1,6 @@
 import type { QueryResolvers, MutationResolvers } from 'types/graphql'
 
 import { db } from 'src/lib/db'
-import { normalizeTag } from 'src/lib/semantic'
-
-function normalizeSpaceQuery(query: string | null | undefined): string | null {
-  if (typeof query !== 'string') {
-    return null
-  }
-
-  const normalized = normalizeTag(query.replace(/^#+/, ''))
-  return normalized || null
-}
 
 export const spaces: QueryResolvers['spaces'] = async () => {
   const userId = context.currentUser!.id
@@ -20,27 +10,21 @@ export const spaces: QueryResolvers['spaces'] = async () => {
     orderBy: { createdAt: 'desc' },
   })
 
-  // For each space, count matching cards and fetch a few previews
+  // For each space, count matching cards via query/tag filter
   const results = await Promise.all(
     spacesList.map(async (s) => {
       let cardCount = 0
-      let previewCards: any[] = []
-      const normalizedQuery = normalizeSpaceQuery(s.query)
-      if (normalizedQuery) {
-        const where = {
-          userId,
-          deletedAt: null,
-          archivedAt: null,
-          tags: { has: normalizedQuery },
-        }
-        cardCount = await db.card.count({ where })
-        previewCards = await db.card.findMany({
-          where: { ...where, imageUrl: { not: null } },
-          orderBy: { createdAt: 'desc' },
-          take: 4,
+      if (s.query) {
+        cardCount = await db.card.count({
+          where: {
+            userId,
+            deletedAt: null,
+            archivedAt: null,
+            tags: { has: s.query },
+          },
         })
       }
-      return { ...s, cardCount, cards: previewCards }
+      return { ...s, cardCount, cards: [] }
     })
   )
 
@@ -58,14 +42,13 @@ export const space: QueryResolvers['space'] = async ({ id }) => {
 
   // Fetch cards matching this space's query/tag filter
   let cards: any[] = []
-  const normalizedQuery = normalizeSpaceQuery(s.query)
-  if (normalizedQuery) {
+  if (s.query) {
     cards = await db.card.findMany({
       where: {
         userId,
         deletedAt: null,
         archivedAt: null,
-        tags: { has: normalizedQuery },
+        tags: { has: s.query },
       },
       orderBy: { createdAt: 'desc' },
       take: 100,
@@ -112,7 +95,7 @@ export const createSpace: MutationResolvers['createSpace'] = async ({
     data: {
       userId,
       name: input.name,
-      query: normalizeSpaceQuery(input.query),
+      query: input.query || null,
       isSmart: input.isSmart ?? false,
     },
   })
@@ -132,7 +115,7 @@ export const updateSpace: MutationResolvers['updateSpace'] = async ({
 
   const data: any = {}
   if (input.name !== undefined) data.name = input.name
-  if (input.query !== undefined) data.query = normalizeSpaceQuery(input.query)
+  if (input.query !== undefined) data.query = input.query
 
   const space = await db.space.update({
     where: { id },

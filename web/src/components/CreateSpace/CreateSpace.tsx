@@ -1,5 +1,5 @@
 /**
- * BYOA - Create Space Component
+ * MyMind Clone - Create Space Component
  *
  * Modal form for creating a new space.
  * Uses GraphQL mutation via useMutation hook.
@@ -56,15 +56,14 @@ export function CreateSpace() {
     return (
       <button
         onClick={() => setIsOpen(true)}
-        className="flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-all hover:-translate-y-0.5 active:scale-95"
+        className="flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm physics-press"
         style={{
-          backgroundColor: 'var(--accent-primary)',
-          color: 'white',
-          boxShadow: '0 2px 8px color-mix(in srgb, var(--accent-primary) 35%, transparent)',
+          backgroundColor: 'var(--foreground)',
+          color: 'var(--background)',
         }}
       >
-        <Plus className="w-4 h-4" strokeWidth={2.5} />
-        <span>New</span>
+        <Plus className="w-4 h-4" />
+        <span>Create Space</span>
       </button>
     )
   }
@@ -84,7 +83,7 @@ export function CreateSpace() {
       >
         <div className="flex justify-between items-center mb-4">
           <h3
-            className="text-lg font-bold font-display"
+            className="text-lg font-bold font-serif"
             style={{ color: 'var(--foreground)' }}
           >
             Create New Space

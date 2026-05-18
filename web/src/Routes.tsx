@@ -7,8 +7,6 @@ import { useAuth } from 'src/auth'
 const Routes = () => {
   return (
     <Router useAuth={useAuth}>
-      <Route path="/landing" page={LandingPage} name="landing" />
-
       <Set wrap={AuthLayout}>
         <Route path="/login" page={LoginPage} name="login" />
         <Route path="/signup" page={SignupPage} name="signup" />
@@ -23,7 +21,6 @@ const Routes = () => {
           <Route path="/trash" page={TrashPage} name="trash" />
           <Route path="/serendipity" page={SerendipityPage} name="serendipity" />
           <Route path="/graph" page={GraphPage} name="graph" />
-          <Route path="/review" page={ReviewPage} name="review" />
           <Route path="/settings" page={SettingsPage} name="settings" />
         </Set>
       </Private>

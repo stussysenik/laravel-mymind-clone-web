@@ -398,8 +398,7 @@ export async function extractTitleWithDSPy(
   // Remove leading separators
   cleanContent = cleanContent.replace(/^[\s\-:·]+/, '');
 
-  const title =
-    compactTitleText(cleanContent.slice(0, 80).trim()) || 'Saved Visual Reference';
+  const title = cleanContent.slice(0, 80).trim() || 'Untitled';
 
   return {
     title,

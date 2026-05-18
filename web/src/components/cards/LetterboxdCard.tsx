@@ -1,5 +1,5 @@
 /**
- * BYOA - Letterboxd Card Component
+ * MyMind Clone - Letterboxd Card Component
  *
  * Renders films from Letterboxd with rating, year, and director.
  * Green accent matching Letterboxd brand.
@@ -9,7 +9,6 @@
 
 import { useState } from 'react';
 import { Star, Film, Globe } from 'lucide-react';
-import { normalizeCardTitleText } from 'src/lib/cardText';
 import type { Card } from 'src/lib/types';
 import { MASONRY_IMAGE_SIZES, PRIORITY_CARD_COUNT } from 'src/lib/image-config';
 import { TagDisplay, TagShimmerPlaceholder } from '../TagDisplay';
@@ -56,7 +55,7 @@ export function LetterboxdCard({ card, index, onDelete, onArchive, onRestore, on
 				{card.imageUrl && !imageError ? (
 					<img
 						src={card.imageUrl}
-						alt={normalizeCardTitleText(card.title, 'Film poster')}
+						alt={card.title || 'Film poster'}
 						className="object-cover w-full h-full"
 						loading={isPriority ? "eager" : "lazy"}
 						onError={() => setImageError(true)}
@@ -103,7 +102,7 @@ export function LetterboxdCard({ card, index, onDelete, onArchive, onRestore, on
 			{/* Content */}
 			<div className="p-3 bg-[#14181C]">
 				<h3 className="text-sm font-medium text-white line-clamp-2 leading-snug">
-					{normalizeCardTitleText(card.title)}
+					{card.title}
 				</h3>
 				<div className="flex items-center gap-2 mt-1 text-xs text-[#9AB]">
 					{year && <span>{year}</span>}

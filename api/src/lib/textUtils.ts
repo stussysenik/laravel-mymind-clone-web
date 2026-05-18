@@ -1,5 +1,5 @@
 /**
- * BYOA - Text Utilities
+ * MyMind Clone - Text Utilities
  *
  * Utility functions for text processing and normalization.
  *

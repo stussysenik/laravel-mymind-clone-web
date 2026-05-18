@@ -6,19 +6,11 @@ import { Sentry } from 'src/lib/sentry'
 import { detectPlatform } from 'src/lib/platforms'
 import { createEnrichmentTiming } from 'src/lib/enrichmentTiming'
 import { buildEmbeddingText } from 'src/lib/pinecone'
-import { buildMicrolinkScreenshotUrl } from 'src/lib/scraper/fallbackPreview'
 import {
   classifyContent,
   generateFallbackTags,
 } from 'src/lib/ai/classificationPipeline'
 import {
-  normalizeTag,
-  normalizeTagList,
-  sanitizeGeneratedTags,
-  stripGeneratedTagNoise,
-} from 'src/lib/semantic'
-import {
-  extractTitleWithDSPy,
   generateSummaryWithDSPy,
   generateTagsWithDSPy,
   cleanMovieTitle,
@@ -30,13 +22,6 @@ import {
   getEmbeddingAvailability,
   getEmbeddingProvenance,
 } from 'src/lib/ai/embeddings'
-import { extractStoredLocalClassification } from 'src/lib/ai/localClassification'
-import {
-  buildHeuristicSourceTitle,
-  isWeakTitle,
-  pickBestTitleCandidate,
-  toPersistedTitleSource,
-} from 'src/lib/ai/titleOptimization'
 import { storeEmbedding, matchCards } from 'src/lib/vectorOperations'
 
 // =============================================================================
@@ -289,98 +274,7 @@ export function buildScrapedCardUpdate(
 }
 
 // =============================================================================
-// =============================================================================
-// graphData LRU CACHE
-// In-process cache keyed on (userId, spaceId, tag, minWeight).
-// Max 50 entries, 120 s TTL. Invalidated on card mutations via clearGraphCache.
-// =============================================================================
-
-interface GraphDataResult {
-  nodes: {
-    id: string
-    title: string | null
-    imageUrl: string | null
-    type: string
-    tags: string[]
-    colors: string[]
-    connections: number
-  }[]
-  links: {
-    source: string
-    target: string
-    sharedTags: string[]
-    weight: number
-  }[]
-}
-
-interface CacheEntry {
-  value: GraphDataResult
-  expiresAt: number
-}
-
-const GRAPH_CACHE_TTL_MS = 120_000
-const GRAPH_CACHE_MAX = 50
-
-// Hard ceiling on the enrichment pipeline. If scrape/classify/DSPy hangs for
-// longer than this, the pipeline throws and the fallback catch flips the card
-// to `processing: false` so the UI never stays stuck on "retrieving tags".
-const ENRICHMENT_PIPELINE_TIMEOUT_MS = 3 * 60 * 1000
-
-const _graphCache = new Map<string, CacheEntry>()
-const _graphCacheOrder: string[] = []
-
-function _graphCacheKey(
-  userId: string,
-  spaceId: string | null | undefined,
-  tag: string | null | undefined,
-  minWeight: number
-): string {
-  return `${userId}:${spaceId ?? ''}:${tag ?? ''}:${minWeight}`
-}
-
-function _graphCacheGet(key: string): GraphDataResult | null {
-  const entry = _graphCache.get(key)
-  if (!entry) return null
-  if (Date.now() > entry.expiresAt) {
-    _graphCache.delete(key)
-    const idx = _graphCacheOrder.indexOf(key)
-    if (idx !== -1) _graphCacheOrder.splice(idx, 1)
-    return null
-  }
-  // Move to end (most recently used)
-  const idx = _graphCacheOrder.indexOf(key)
-  if (idx !== -1) _graphCacheOrder.splice(idx, 1)
-  _graphCacheOrder.push(key)
-  return entry.value
-}
-
-function _graphCacheSet(key: string, value: GraphDataResult): void {
-  if (_graphCache.has(key)) {
-    const idx = _graphCacheOrder.indexOf(key)
-    if (idx !== -1) _graphCacheOrder.splice(idx, 1)
-  } else if (_graphCache.size >= GRAPH_CACHE_MAX) {
-    // Evict LRU
-    const lru = _graphCacheOrder.shift()
-    if (lru) _graphCache.delete(lru)
-  }
-  _graphCache.set(key, { value, expiresAt: Date.now() + GRAPH_CACHE_TTL_MS })
-  _graphCacheOrder.push(key)
-}
-
-/** Invalidate all cached graph results for a user. Call after any card mutation. */
-export function clearGraphCache(userId: string): void {
-  const prefix = `${userId}:`
-  for (const key of [..._graphCache.keys()]) {
-    if (key.startsWith(prefix)) {
-      _graphCache.delete(key)
-      const idx = _graphCacheOrder.indexOf(key)
-      if (idx !== -1) _graphCacheOrder.splice(idx, 1)
-    }
-  }
-}
-
-// =============================================================================
-// graphData RESOLVER
+// graphData RESOLVER (unchanged)
 // =============================================================================
 
 export const graphData: QueryResolvers['graphData'] = async ({
@@ -411,10 +305,7 @@ export const graphData: QueryResolvers['graphData'] = async ({
   }
 
   if (tag) {
-    const normalizedTag = normalizeTag(tag.replace(/^#+/, ''))
-    if (normalizedTag) {
-      where.tags = { has: normalizedTag }
-    }
+    where.tags = { has: tag }
   }
 
   let cards
@@ -438,26 +329,8 @@ export const graphData: QueryResolvers['graphData'] = async ({
     })
   }
 
-  const cardsWithVisibleTags = cards.map((card) => {
-    const metadata = ((card.metadata as Record<string, unknown> | null) ||
-      {}) as Record<string, unknown>
-    const visibleTags = stripGeneratedTagNoise(card.tags || [], {
-      ...buildGeneratedTagOptions({
-        contentType: card.type,
-        platform: pickText(metadata.platform) || detectPlatform(card.url),
-        url: card.url,
-        metadata,
-      }),
-    })
-
-    return {
-      ...card,
-      tags: visibleTags,
-    }
-  })
-
   // Build graph nodes
-  const nodes = cardsWithVisibleTags.map((card) => ({
+  const nodes = cards.map((card) => ({
     id: card.id,
     title: card.title,
     imageUrl: card.imageUrl,
@@ -467,39 +340,7 @@ export const graphData: QueryResolvers['graphData'] = async ({
     connections: 0,
   }))
 
-  // Build graph links using an inverted tag index — O(n·k + E) instead of O(n²)
-  // Step 1: build tag → [cardId] index
-  const tagIndex = new Map<string, string[]>()
-  for (const card of cardsWithVisibleTags) {
-    for (const t of card.tags || []) {
-      const bucket = tagIndex.get(t)
-      if (bucket) {
-        bucket.push(card.id)
-      } else {
-        tagIndex.set(t, [card.id])
-      }
-    }
-  }
-
-  // Step 2: enumerate card pairs per tag bucket, accumulate shared tags
-  const pairShared = new Map<string, Set<string>>()
-  for (const [tag, ids] of tagIndex) {
-    for (let i = 0; i < ids.length; i++) {
-      for (let j = i + 1; j < ids.length; j++) {
-        const a = ids[i]
-        const b = ids[j]
-        const key = a < b ? `${a}::${b}` : `${b}::${a}`
-        const tags = pairShared.get(key)
-        if (tags) {
-          tags.add(tag)
-        } else {
-          pairShared.set(key, new Set([tag]))
-        }
-      }
-    }
-  }
-
-  // Step 3: emit links that meet minWeight threshold
+  // Build graph links based on shared tags
   const links: {
     source: string
     target: string
@@ -507,15 +348,20 @@ export const graphData: QueryResolvers['graphData'] = async ({
     weight: number
   }[] = []
 
-  for (const [key, tagSet] of pairShared) {
-    if (tagSet.size >= minWeight) {
-      const sep = key.indexOf('::')
-      links.push({
-        source: key.slice(0, sep),
-        target: key.slice(sep + 2),
-        sharedTags: [...tagSet],
-        weight: tagSet.size,
-      })
+  for (let i = 0; i < cards.length; i++) {
+    for (let j = i + 1; j < cards.length; j++) {
+      const sharedTags = (cards[i].tags || []).filter((t) =>
+        (cards[j].tags || []).includes(t)
+      )
+
+      if (sharedTags.length >= minWeight) {
+        links.push({
+          source: cards[i].id,
+          target: cards[j].id,
+          sharedTags,
+          weight: sharedTags.length,
+        })
+      }
     }
   }
 
@@ -531,9 +377,7 @@ export const graphData: QueryResolvers['graphData'] = async ({
     connections: connectionMap[n.id] || 0,
   }))
 
-  const result: GraphDataResult = { nodes: nodesWithConnections, links }
-  _graphCacheSet(cacheKey, result)
-  return result
+  return { nodes: nodesWithConnections, links }
 }
 
 // =============================================================================
@@ -566,23 +410,8 @@ export const enrichCard: MutationResolvers['enrichCard'] = async ({
 
 export async function enrichCardPipeline(cardId: string): Promise<void> {
   let card: any
-  let timeoutHandle: ReturnType<typeof setTimeout> | undefined
 
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    timeoutHandle = setTimeout(
-      () =>
-        reject(
-          new Error(
-            `Enrichment pipeline timed out after ${Math.round(
-              ENRICHMENT_PIPELINE_TIMEOUT_MS / 1000
-            )}s`
-          )
-        ),
-      ENRICHMENT_PIPELINE_TIMEOUT_MS
-    )
-  })
-
-  const runPipeline = async () => {
+  try {
     // 1. Fetch card from DB
     card = await db.card.findUnique({ where: { id: cardId } })
     if (!card) {
@@ -714,8 +543,6 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
     })
 
     // 5. Run AI classification
-    const localClassification = extractStoredLocalClassification(currentMetadata)
-    const shouldUseLocalClassification = !!localClassification
     const classifyStart = Date.now()
     const classification = await classifyContent(
       card.url,
@@ -725,12 +552,7 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
     )
     const classifyMs = Date.now() - classifyStart
     logger.info(
-      {
-        cardId,
-        classifyMs,
-        type: classification.type,
-        source: shouldUseLocalClassification ? 'local-ai' : 'glm',
-      },
+      { cardId, classifyMs, type: classification.type },
       'Classification complete'
     )
 
@@ -746,10 +568,8 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
     let finalTags: string[] = Array.isArray(classification.tags)
       ? classification.tags
       : []
-    let summarySource: 'dspy' | 'glm' | 'fallback' | 'local-ai' =
-      shouldUseLocalClassification ? 'local-ai' : 'glm'
-    let tagsSource: 'dspy' | 'glm' | 'fallback' | 'local-ai' =
-      shouldUseLocalClassification ? 'local-ai' : 'glm'
+    let summarySource: 'dspy' | 'glm' | 'fallback' = 'glm'
+    let tagsSource: 'dspy' | 'glm' | 'fallback' = 'glm'
 
     await db.card.update({
       where: { id: cardId },
@@ -774,7 +594,8 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
       try {
         const [dspySummary, dspyTags] = await Promise.all([
           generateSummaryWithDSPy(contentToAnalyze, dspyPlatform, {
-            author: currentMetadata.authorHandle || currentMetadata.authorName,
+            author:
+              currentMetadata.authorHandle || currentMetadata.authorName,
             title: classification.title,
             imageCount,
           }),
@@ -872,8 +693,6 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
     // 8. Determine final title
     const shouldUpdateTitle = !currentMetadata.titleEditedAt
     let finalTitle: string | undefined
-    let titleTraceCandidates: ReturnType<typeof pickBestTitleCandidate>['candidates'] = []
-    let selectedTitleSource: string | null = null
 
     if (shouldUpdateTitle) {
       const platformsWithExplicitTitles = [
@@ -890,75 +709,7 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
         detectedPlatform.toLowerCase()
       )
       const existingTitleIsGood =
-        !!card.title && !isWeakTitle(card.title)
-
-      let dspyTitleCandidate: { title: string; confidence: number } | null = null
-      const titleOptimizationContent = [
-        pickText(currentMetadata.scrapedTitle),
-        pickText(currentMetadata.scrapedDescription),
-        contentToAnalyze,
-        finalSummary,
-      ]
-        .filter((value): value is string => !!value)
-        .join('\n\n')
-
-      if (
-        dspyPlatform &&
-        titleOptimizationContent.length > 20 &&
-        (!existingTitleIsGood || isWeakTitle(classification.title))
-      ) {
-        try {
-          dspyTitleCandidate = await extractTitleWithDSPy(
-            titleOptimizationContent,
-            pickText(currentMetadata.authorHandle) ||
-              pickText(currentMetadata.authorName) ||
-              pickText(currentMetadata.author) ||
-              '',
-            dspyPlatform
-          )
-        } catch (titleErr) {
-          logger.warn({ cardId, err: titleErr }, 'DSPy title optimization failed')
-        }
-      }
-
-      const titleSelection = pickBestTitleCandidate([
-        {
-          title: card.title,
-          source: 'existing',
-        },
-        {
-          title: pickText(currentMetadata.scrapedTitle),
-          source: 'scraped',
-        },
-        {
-          title: localClassification?.title,
-          source: 'local-ai',
-        },
-        {
-          title: classification.title,
-          source: shouldUseLocalClassification ? 'local-ai' : 'classification',
-        },
-        {
-          title: dspyTitleCandidate?.title,
-          source: 'dspy',
-          confidence: dspyTitleCandidate?.confidence,
-        },
-        {
-          title: buildHeuristicSourceTitle({
-            content: titleOptimizationContent,
-            summary: finalSummary,
-            url: card.url,
-            author:
-              pickText(currentMetadata.authorHandle) ||
-              pickText(currentMetadata.authorName) ||
-              pickText(currentMetadata.author),
-          }),
-          source: 'heuristic',
-        },
-      ])
-
-      titleTraceCandidates = titleSelection.candidates
-      selectedTitleSource = titleSelection.selected?.source || null
+        card.title && card.title !== 'Link' && card.title.length > 3
 
       if (hasExplicitTitle && existingTitleIsGood) {
         if (isMoviePlatform(detectedPlatform) && card.title) {
@@ -967,50 +718,22 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
         }
         // else keep existing title (don't set finalTitle)
       } else {
-        finalTitle = titleSelection.selected?.title || classification.title
+        finalTitle = classification.title
       }
     }
 
     // 9. Merge tags
     const currentTags = Array.isArray(card.tags) ? card.tags : []
-    const mergedTags = mergeGeneratedCardTags({
-      currentTags,
-      nextTags: finalTags,
-      metadata: currentMetadata,
-      contentType: classification.type,
-      platform: detectedPlatform,
-      url: card.url,
-    })
+    const mergedTags = Array.from(new Set([...currentTags, ...finalTags]))
 
     // 10. Calculate total timing
     const totalMs = Date.now() - timing.startedAt
     const enrichmentSource =
-      sourceSet.size > 1
-        ? 'mixed'
-        : uniformSource === 'dspy'
-          ? 'dspy'
-          : uniformSource === 'local-ai'
-            ? 'local-ai'
-            : 'glm'
-
-    await db.card.update({
-      where: { id: cardId },
-      data: {
-        metadata: {
-          ...currentMetadata,
-          processing: true,
-          enrichmentStage: 'finalizing',
-          enrichmentTiming: {
-            startedAt: timing.startedAt,
-            estimatedTotalMs: timing.estimatedTotalMs,
-            platform: timing.platform,
-            scrapeMs,
-            classifyMs,
-            stageUpdatedAt: Date.now(),
-          },
-        },
-      },
-    })
+      summarySource === 'dspy' && tagsSource === 'dspy'
+        ? 'dspy'
+        : summarySource === 'dspy' || tagsSource === 'dspy'
+          ? 'mixed'
+          : 'glm'
 
     await db.card.update({
       where: { id: cardId },
@@ -1043,7 +766,8 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
           summary: currentMetadata.summaryEditedAt
             ? currentMetadata.summary
             : finalSummary,
-          platform: classification.platform || currentMetadata.platform,
+          platform:
+            classification.platform || currentMetadata.platform,
           processing: false,
           enrichmentError: null,
           enrichmentFailedAt: null,
@@ -1076,10 +800,6 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
       { cardId, totalMs, scrapeMs, classifyMs, enrichmentSource },
       'Enrichment pipeline complete'
     )
-  }
-
-  try {
-    await Promise.race([runPipeline(), timeoutPromise])
   } catch (error) {
     const errorMessage =
       error instanceof Error ? error.message : 'Unknown enrichment error'
@@ -1094,8 +814,7 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
 
     // Apply fallback tags so the card never gets stuck
     try {
-      const fallbackCard =
-        card || (await db.card.findUnique({ where: { id: cardId } }))
+      const fallbackCard = card || (await db.card.findUnique({ where: { id: cardId } }))
       if (fallbackCard) {
         const fallback = generateFallbackTags(
           fallbackCard.url || null,
@@ -1103,34 +822,13 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
           fallbackCard.title || null,
           fallbackCard.imageUrl || null
         )
-        const fallbackMetadata =
-          (fallbackCard.metadata as Record<string, unknown>) || {}
-        const fallbackTagOptions = buildGeneratedTagOptions({
-          contentType: fallback.type,
-          platform:
-            pickText(fallbackMetadata.platform) ||
-            detectPlatform(fallbackCard.url),
-          url: fallbackCard.url || null,
-          metadata: fallbackMetadata,
-        })
-        const sanitizedFallbackTags = sanitizeGeneratedTags(
-          fallback.tags,
-          fallbackTagOptions
-        )
 
         const existingTags = Array.isArray(fallbackCard.tags)
           ? fallbackCard.tags
           : []
-        const mergedTags = mergeGeneratedCardTags({
-          currentTags: existingTags,
-          nextTags: sanitizedFallbackTags,
-          metadata: fallbackMetadata,
-          contentType: fallback.type,
-          platform:
-            pickText(fallbackMetadata.platform) ||
-            detectPlatform(fallbackCard.url),
-          url: fallbackCard.url || null,
-        })
+        const mergedTags = Array.from(
+          new Set([...existingTags, ...fallback.tags])
+        )
 
         await db.card.update({
           where: { id: cardId },
@@ -1152,7 +850,7 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
         })
 
         logger.info(
-          { cardId, tags: sanitizedFallbackTags },
+          { cardId, tags: fallback.tags },
           'Fallback tags applied after enrichment failure'
         )
       }
@@ -1178,8 +876,6 @@ export async function enrichCardPipeline(cardId: string): Promise<void> {
         /* truly nothing left to do */
       }
     }
-  } finally {
-    if (timeoutHandle) clearTimeout(timeoutHandle)
   }
 }
 
@@ -1198,8 +894,8 @@ export const captureScreenshot: MutationResolvers['captureScreenshot'] =
 
       return {
         success: result.success,
-        url: null,
-        source: 'playwright',
+        url: result.screenshotUrl || null,
+        source: result.source || 'playwright',
         platform: result.platform || null,
         error: result.error || null,
       }
@@ -1307,7 +1003,10 @@ export const backfillEmbeddings: MutationResolvers['backfillEmbeddings'] =
         })
 
         processed++
-        logger.info({ cardId: card.id, processed }, 'Backfilled embedding')
+        logger.info(
+          { cardId: card.id, processed },
+          'Backfilled embedding'
+        )
       } catch (err) {
         const errorMessage = getErrorMessage(
           err,

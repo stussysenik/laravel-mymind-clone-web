@@ -1,5 +1,5 @@
 /**
- * BYOA - TypeScript Type Definitions
+ * MyMind Clone - TypeScript Type Definitions
  *
  * Core types shared across the RedwoodJS web side.
  * These mirror the source app's types exactly.
@@ -95,8 +95,6 @@ export interface CardMetadata {
   vectorBackend?: SharedVectorBackend
   previewSource?: SharedPreviewSource
   previewAspectRatio?: string
-  scrapedTitle?: string
-  scrapedDescription?: string
 
   // Social engagement
   engagement?: {
@@ -112,11 +110,6 @@ export interface CardMetadata {
   videoPositions?: number[]
   mediaPersisted?: boolean
   originalCdnUrls?: string[]
-  scrapedImageUrl?: string
-
-  // Re-extraction state
-  lastReExtractAt?: string
-  reExtractSuccess?: boolean
 
   // Enrichment timing
   enrichmentTiming?: {

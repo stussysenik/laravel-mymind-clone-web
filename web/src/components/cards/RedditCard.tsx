@@ -1,5 +1,5 @@
 /**
- * BYOA - Reddit Card Component
+ * MyMind Clone - Reddit Card Component
  *
  * Renders Reddit posts with subreddit and upvote styling.
  *
@@ -8,7 +8,6 @@
 
 import { useState } from 'react';
 import { ArrowBigUp, MessageSquare, Globe } from 'lucide-react';
-import { normalizeCardBodyText, normalizeCardTitleText } from 'src/lib/cardText';
 import type { Card } from 'src/lib/types';
 import { MASONRY_IMAGE_SIZES, PRIORITY_CARD_COUNT } from 'src/lib/image-config';
 import { TagDisplay, TagShimmerPlaceholder } from '../TagDisplay';
@@ -86,7 +85,7 @@ export function RedditCard({ card, index, onDelete, onArchive, onRestore, onClic
 			{/* Title */}
 			<div className="px-3 pb-2">
 				<h3 className="text-sm font-medium text-[var(--foreground)] line-clamp-3 leading-snug">
-					{normalizeCardTitleText(card.title)}
+					{card.title}
 				</h3>
 			</div>
 
@@ -95,7 +94,7 @@ export function RedditCard({ card, index, onDelete, onArchive, onRestore, onClic
 				<div className="relative aspect-video w-full overflow-hidden border-t border-b border-[var(--border)]" style={{ backgroundColor: card.metadata?.colors?.[0] || 'rgb(243, 244, 246)' }}>
 					<img
 						src={card.imageUrl}
-						alt={normalizeCardTitleText(card.title, 'Reddit post')}
+						alt={card.title || 'Reddit post'}
 						className="object-cover w-full h-full"
 						loading={isPriority ? "eager" : "lazy"}
 						onError={() => setImageError(true)}
@@ -116,7 +115,7 @@ export function RedditCard({ card, index, onDelete, onArchive, onRestore, onClic
 			{card.content && !card.imageUrl && (
 				<div className="px-3 pb-2">
 					<p className="text-xs text-[var(--foreground-muted)] line-clamp-3">
-						{normalizeCardBodyText(card.content)}
+						{card.content}
 					</p>
 				</div>
 			)}

@@ -70,5 +70,3 @@ export function GraphFilterPanel({
 		</div>
 	);
 }
-
-export const GraphFilterPanel = memo(GraphFilterPanelInner);

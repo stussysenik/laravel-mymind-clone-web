@@ -1,5 +1,5 @@
 /**
- * BYOA - Toast Notification Component
+ * MyMind Clone - Toast Notification Component
  *
  * Minimal toast component for success/error/warning feedback.
  * Includes a confirmation variant with action buttons.

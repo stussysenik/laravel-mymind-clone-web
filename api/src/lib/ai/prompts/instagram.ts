@@ -1,5 +1,5 @@
 /**
- * BYOA - Instagram Prompt Template
+ * MyMind Clone - Instagram Prompt Template
  *
  * Visual-first analysis for Instagram posts and carousels.
  * Emphasizes image description before caption text.

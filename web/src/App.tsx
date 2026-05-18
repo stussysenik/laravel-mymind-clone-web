@@ -6,7 +6,6 @@ import { RedwoodApolloProvider } from '@redwoodjs/web/apollo'
 
 import FatalErrorPage from 'src/pages/FatalErrorPage'
 import { AuthProvider, useAuth } from 'src/auth'
-import { ThemeProvider } from 'src/lib/theme'
 
 import './index.css'
 

@@ -18,18 +18,17 @@
  */
 
 /**
- * BYOA - Global Styles (RedwoodJS)
+ * MyMind Clone - Global Styles (RedwoodJS)
  *
  * Mobile-first design system with Golden Ratio spacing,
  * Riso color palette, and physics-based animations.
  */
 
 /* =============================================================================
-   DESIGN TOKENS (BYOA Palette)
+   DESIGN TOKENS (MyMind Palette)
    ============================================================================= */
 
-:root,
-[data-theme="light"] {
+:root {
   /* Core Colors - Light Theme */
   --background: #F7F6F3;
   --background-secondary: #EFEEEB;
@@ -54,14 +53,9 @@
   --tag-cyan: #00A99D;
   --tag-amber: #FFE800;
 
-  /* Typography — pairing system (3 roles) */
-  --font-display: 'Playfair Display', 'Georgia', 'Charter', serif;
-  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-ui: 'JetBrains Mono', 'Menlo', monospace;
-
-  /* Legacy aliases (theme engine compat) */
-  --font-serif: var(--font-display);
-  --font-sans: var(--font-body);
+  /* Typography */
+  --font-serif: 'Libre Baskerville', 'Georgia', 'Charter', serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 
   /* Spacing */
   --header-height: 56px;
@@ -109,10 +103,6 @@
   /* Touch targets (mobile-first) */
   --touch-target-min: 44px;
   --touch-target-comfortable: 48px;
-  --safe-area-top: env(safe-area-inset-top, 0px);
-  --safe-area-right: env(safe-area-inset-right, 0px);
-  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-area-left: env(safe-area-inset-left, 0px);
 
   /* 60/30/10 Surface System */
   --surface-primary: var(--background);
@@ -161,47 +151,9 @@
   --shimmer-highlight: rgba(255, 255, 255, 0.72);
 }
 
-/* =============================================================================
-   TYPOGRAPHY PAIRINGS
-   ============================================================================= */
-
-/* Editorial (default) — already set in :root */
-
-[data-typography="technical"] {
-  --font-display: 'IBM Plex Sans', system-ui, sans-serif;
-  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
-  --font-ui: 'JetBrains Mono', 'Menlo', monospace;
-  --font-serif: var(--font-display);
-  --font-sans: var(--font-body);
-}
-
-[data-typography="warm"] {
-  --font-display: 'Fraunces', 'Georgia', serif;
-  --font-body: 'Source Sans 3', system-ui, sans-serif;
-  --font-ui: 'JetBrains Mono', 'Menlo', monospace;
-  --font-serif: var(--font-display);
-  --font-sans: var(--font-body);
-}
-
-[data-typography="helvetica"] {
-  --font-display: 'Helvetica Neue', 'Helvetica', 'Arial', sans-serif;
-  --font-body: 'Helvetica Neue', 'Helvetica', 'Arial', sans-serif;
-  --font-ui: 'JetBrains Mono', 'Menlo', monospace;
-  --font-serif: var(--font-display);
-  --font-sans: var(--font-body);
-}
-
-[data-typography="inter"] {
-  --font-display: 'Inter', system-ui, sans-serif;
-  --font-body: 'Inter', system-ui, sans-serif;
-  --font-ui: 'JetBrains Mono', 'Menlo', monospace;
-  --font-serif: var(--font-display);
-  --font-sans: var(--font-body);
-}
-
 /* Dark Mode Theme (system preference) */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-theme="daisy-cupcake"]):not([data-theme="daisy-retro"]) {
+  :root:not([data-theme="light"]) {
     --background: #0B1020;
     --background-secondary: #121A2B;
     --foreground: #F5EFE5;
@@ -324,9 +276,6 @@
 html {
   scroll-behavior: smooth;
   transition: background-color 200ms ease, color 200ms ease;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-  overflow-x: hidden;
 }
 
 html.no-transition,
@@ -335,23 +284,16 @@ html.no-transition * {
 }
 
 body {
-  font-family: var(--font-body);
+  font-family: var(--font-sans);
   position: relative;
   min-height: 100vh;
   isolation: isolate;
-  overflow-x: hidden;
   background-color: var(--background);
   color: var(--foreground);
   line-height: 1.6;
   transition: background-color 200ms ease, color 200ms ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  -webkit-tap-highlight-color: rgba(255, 107, 74, 0.12);
-}
-
-#redwood-app {
-  min-height: 100vh;
-  overflow-x: hidden;
 }
 
 body::before {
@@ -366,9 +308,9 @@ body::before {
     linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 240px);
 }
 
-/* Display headings */
+/* Serif headings */
 h1, h2, h3 {
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
 }
 
 /* Custom scrollbar */
@@ -459,12 +401,8 @@ h1, h2, h3 {
   display: none;
 }
 
-.font-display {
-  font-family: var(--font-display);
-}
-
 .font-serif {
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
 }
 
 /* Card base (unified foundation for all card types) */
@@ -486,164 +424,17 @@ h1, h2, h3 {
   transform: scale(1.01);
 }
 
-.feed-card-shell {
-  border-radius: 18px;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(180deg, var(--surface-elevated), var(--surface-card)) padding-box,
-    linear-gradient(145deg, rgba(255, 255, 255, 0.75), rgba(148, 163, 184, 0.2), rgba(71, 85, 105, 0.08)) border-box;
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08), 0 2px 10px rgba(15, 23, 42, 0.04);
-}
-
-.feed-card-shell::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), transparent 32%);
-}
-
-.feed-list-item {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 22px;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--surface-card) 90%, white 10%) 0%,
-      color-mix(in srgb, var(--surface-elevated) 96%, white 4%) 100%
-    ) padding-box,
-    linear-gradient(
-      145deg,
-      rgba(255, 255, 255, 0.88),
-      rgba(148, 163, 184, 0.14),
-      rgba(71, 85, 105, 0.08)
-    ) border-box;
-  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.07), 0 2px 10px rgba(15, 23, 42, 0.035);
-  transition:
-    transform var(--duration-normal) var(--ease-snappy),
-    box-shadow var(--duration-normal) ease,
-    border-color var(--duration-normal) ease;
-}
-
-.feed-list-item::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.24), transparent 28%),
-    radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.045) 0.7px, transparent 0.8px);
-  background-size: auto, 7px 7px;
-  opacity: 0.18;
-  mix-blend-mode: multiply;
-}
-
-.feed-list-item:hover {
-  box-shadow: 0 22px 48px rgba(15, 23, 42, 0.1), 0 4px 14px rgba(15, 23, 42, 0.045);
-  transform: translateY(-1px);
-}
-
-/* =============================================================================
-   FEED CARD LABELS — domain/source pill over the card visual
-   Two variants, switched via [data-card-label-style] on <html>:
-     • blend  (default) — pure typography with tone-aware contrast
-     • glass            — frosted pill with backdrop blur
-   ============================================================================= */
-.feed-card-label {
-  display: inline-block;
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  text-transform: lowercase;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-/* Blend variant — default. Fallback uses a tight dark halo (stroke + shadow)
-   that stays legible on any image. The React layer augments this by sampling
-   the image and applying .label-on-dark / .label-on-light for crisp contrast
-   against flat-colored imagery. */
-:root:not([data-card-label-style]) .feed-card-label,
-[data-card-label-style='blend'] .feed-card-label {
-  color: #ffffff;
-  -webkit-text-stroke: 0.75px rgba(0, 0, 0, 0.78);
-  paint-order: stroke fill;
-  text-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.45),
-    0 0 1px rgba(0, 0, 0, 0.35);
-}
-
-[data-card-label-style='blend'] .feed-card-label.label-on-dark {
-  color: rgba(255, 255, 255, 0.96);
-  -webkit-text-stroke: 0 transparent;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
-}
-
-[data-card-label-style='blend'] .feed-card-label.label-on-light {
-  color: rgba(0, 0, 0, 0.88);
-  -webkit-text-stroke: 0 transparent;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.5);
-}
-
-/* Glass variant — same regardless of backdrop. */
-[data-card-label-style='glass'] .feed-card-label {
-  padding: 5px 10px;
-  border-radius: 999px;
-  color: rgba(255, 255, 255, 0.96);
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.22),
-    rgba(255, 255, 255, 0.08)
-  );
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
-    0 4px 16px -4px rgba(0, 0, 0, 0.25);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
-}
-
-/* Glass variant with dark-tone override uses darker fill so the frosted
-   look still reads over very bright imagery. */
-[data-card-label-style='glass'] .feed-card-label.label-on-light {
-  color: rgba(0, 0, 0, 0.92);
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.55),
-    rgba(255, 255, 255, 0.38)
-  );
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.06),
-    0 4px 16px -4px rgba(0, 0, 0, 0.18);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-
 /* =============================================================================
    MASONRY LAYOUT (CSS Columns, mobile-first)
    ============================================================================= */
 
 .masonry-grid {
-  columns: 1;
-  column-gap: 16px;
-}
-
-@media (min-width: 540px) {
-  .masonry-grid {
-    columns: 2;
-    column-gap: 14px;
-  }
+  columns: 2;
+  column-gap: 12px;
 }
 
 /* Desktop: 3 columns */
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .masonry-grid {
     columns: 3;
   }
@@ -651,42 +442,7 @@ h1, h2, h3 {
 
 .masonry-item {
   break-inside: avoid;
-  margin-bottom: 16px;
-}
-
-.app-shell {
-  overflow-x: hidden;
-}
-
-.app-header {
-  padding-top: var(--safe-area-top);
-  height: calc(var(--header-height) + var(--safe-area-top));
-  padding-left: calc(16px + var(--safe-area-left));
-  padding-right: calc(16px + var(--safe-area-right));
-}
-
-.app-main {
-  padding-bottom: calc(112px + var(--safe-area-bottom));
-}
-
-.app-bottom-nav {
-  padding-left: max(8px, var(--safe-area-left));
-  padding-right: max(8px, var(--safe-area-right));
-}
-
-.app-fab {
-  bottom: calc(var(--touch-target-comfortable) + 32px + var(--safe-area-bottom));
-}
-
-@media (min-width: 640px) {
-  .app-header {
-    padding-left: calc(24px + var(--safe-area-left));
-    padding-right: calc(24px + var(--safe-area-right));
-  }
-
-  .app-main {
-    padding-bottom: 0;
-  }
+  margin-bottom: 12px;
 }
 
 /* =============================================================================

@@ -14,11 +14,11 @@ import { embedDocument, embedQuery, getEmbeddingProvenance, isEmbeddingsConfigur
 import { storeEmbedding, matchCards } from 'src/lib/vectorOperations';
 
 // Pinecone is optional — guard the import so the module works without it
-let _pineconeModule: typeof import('../pinecone.js') | null = null;
+let _pineconeModule: typeof import('src/lib/pinecone') | null = null;
 async function getPinecone() {
   if (_pineconeModule) return _pineconeModule;
   try {
-    _pineconeModule = await import('../pinecone.js');
+    _pineconeModule = await import('src/lib/pinecone');
     return _pineconeModule;
   } catch {
     return null;

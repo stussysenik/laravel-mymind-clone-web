@@ -1,5 +1,5 @@
 /**
- * BYOA - Twitter/X Prompt Template
+ * MyMind Clone - Twitter/X Prompt Template
  *
  * Tweet structure and text analysis with formatting preservation.
  * Includes thread context detection and hashtag highlighting.

@@ -1,5 +1,5 @@
 /**
- * BYOA - Platform Detection Utilities
+ * MyMind Clone - Platform Detection Utilities
  *
  * Detects platform from URLs and provides platform-specific metadata.
  *

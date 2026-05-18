@@ -1,5 +1,5 @@
 /**
- * BYOA - SerendipityClient Component
+ * MyMind Clone - SerendipityClient Component
  *
  * Interactive focused discovery experience for Serendipity mode.
  * Features single-card focus view with swipe/keyboard navigation.
@@ -177,7 +177,7 @@ export function SerendipityClient({ initialCards }: SerendipityClientProps) {
 			.subscribe();
 
 		return () => {
-			supabase.removeChannel(channel);
+			supabaseBrowser?.removeChannel(channel);
 		};
 	}, []);
 

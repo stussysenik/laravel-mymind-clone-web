@@ -1,10 +1,10 @@
 /**
- * BYOA - SearchBar Component
+ * MyMind Clone - SearchBar Component
  *
- * Serif italic search input matching BYOA aesthetic.
+ * Serif italic search input matching mymind.com aesthetic.
  * "Search my mind..." placeholder in elegant serif typography.
  *
- * @fileoverview Search input with BYOA-inspired styling
+ * @fileoverview Search input with mymind-inspired styling
  */
 
 import React from 'react';
@@ -19,12 +19,10 @@ import { useDebounce } from '../../hooks/useDebounce';
 // =============================================================================
 
 interface SearchBarProps {
-  /** Placeholder text */
-  placeholder?: string;
-  /** Callback when search query changes */
-  onSearch?: (query: string) => void;
-  /** Search mode to retain in URL (e.g. ARCHIVE) */
-  mode?: string;
+	/** Placeholder text */
+	placeholder?: string;
+	/** Callback when search query changes */
+	onSearch?: (query: string) => void;
 }
 
 // =============================================================================
@@ -35,9 +33,8 @@ interface SearchBarProps {
  * Search bar with serif italic placeholder.
  */
 export function SearchBar({
-  placeholder = 'Search...',
-  onSearch,
-  mode
+	placeholder = 'Search your creative brain...',
+	onSearch
 }: SearchBarProps) {
 	const { search } = useLocation();
 	const searchParams = new URLSearchParams(search);
@@ -71,13 +68,9 @@ export function SearchBar({
 			params.delete('q');
 		}
 
-    if (mode) {
-      params.set('mode', mode);
-    } else {
-      params.delete('mode');
-    }
+		params.delete('mode');
 
-    const nextQuery = params.toString();
+		const nextQuery = params.toString();
 		return nextQuery ? `?${nextQuery}` : '/';
 	}, [query, searchParamsString]);
 
@@ -103,11 +96,7 @@ export function SearchBar({
 		} else {
 			params.delete('q');
 		}
-    if (mode) {
-      params.set('mode', mode);
-    } else {
-      params.delete('mode');
-    }
+		params.delete('mode');
 
 		const nextQuery = params.toString();
 		startTransition(() => {
@@ -126,11 +115,7 @@ export function SearchBar({
 		setQuery('');
 		const params = new URLSearchParams(searchParamsString);
 		params.delete('q');
-    if (mode) {
-      params.set('mode', mode);
-    } else {
-      params.delete('mode');
-    }
+		params.delete('mode');
 		const nextQuery = params.toString();
 
 		startTransition(() => {
@@ -163,16 +148,7 @@ export function SearchBar({
 	};
 
 	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
-			e.preventDefault();
-			e.currentTarget.select();
-		} else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-			e.preventDefault();
-			startTransition(() => {
-				navigate(searchHref);
-			});
-			onSearch?.(query.trim());
-		} else if (e.key === 'Escape') {
+		if (e.key === 'Escape') {
 			handleClear();
 			(e.target as HTMLInputElement).blur();
 		} else if (e.key === 'Enter' && !e.shiftKey) {
@@ -193,8 +169,8 @@ export function SearchBar({
 			{/* Search Container */}
 			<div
 				className={`
-					surface-shell flex items-center gap-2.5 py-2.5 px-3.5 sm:gap-3 sm:py-3 sm:px-4 rounded-[var(--radius-xl)]
-					transition-[background-color,border-color,box-shadow,transform] duration-300 ease-out
+					surface-shell flex items-center gap-3 py-3 px-4 rounded-[var(--radius-lg)]
+					transition-all duration-300 ease-out
 					${isFocused
 						? 'bg-[var(--surface-elevated)] border-[var(--border-default)] shadow-[var(--shadow-xl)] transform -translate-y-0.5'
 						: 'hover:bg-[var(--surface-elevated)] hover:border-[var(--border-default)]'
@@ -214,7 +190,6 @@ export function SearchBar({
 				<input
 					ref={inputRef}
 					type="text"
-					name="search"
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
 					onFocus={() => setIsFocused(true)}
@@ -222,16 +197,13 @@ export function SearchBar({
 					onKeyDown={handleKeyDown}
 					placeholder={placeholder}
 					className={`
-            flex-1 bg-transparent text-base sm:text-lg
+            flex-1 bg-transparent text-lg
             placeholder:text-[var(--foreground-muted)]
             focus:outline-none
             font-medium tracking-tight text-[var(--foreground)]
           `}
-					style={{ fontFamily: 'var(--font-display)' }}
+					style={{ fontFamily: 'var(--font-serif)' }}
 					aria-label="Search cards"
-					autoComplete="off"
-					spellCheck={false}
-					enterKeyHint="search"
 					data-testid="search-input"
 				/>
 

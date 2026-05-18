@@ -6,7 +6,6 @@ import {
   type KeyboardEvent,
 } from 'react'
 
-import { AlignJustify, ImageIcon, LayoutGrid, Rows3 } from 'lucide-react'
 import type { CardsQuery, CardsQueryVariables } from 'types/graphql'
 
 import {
@@ -92,7 +91,7 @@ export const Loading = () => {
 }
 
 /**
- * Empty state — centered serif italic prompt, BYOA aesthetic.
+ * Empty state — centered serif italic prompt, MyMind aesthetic.
  */
 export const Empty = () => (
   <div
@@ -103,20 +102,10 @@ export const Empty = () => (
       className="font-serif text-2xl italic"
       style={{ color: 'var(--foreground-muted)' }}
     >
-      Nothing saved yet
+      Your mind, organized
     </p>
   </div>
 )
-
-// A card "has an image" when it ships a primary imageUrl or its metadata
-// lists one or more image URLs (carousels, slideshows). Notes and URL-only
-// cards without imagery get filtered out when the Images-only toggle is on.
-function cardHasImage(card: FeedCardRecord): boolean {
-  if (card.imageUrl) return true
-  const meta = (card.metadata ?? {}) as Record<string, unknown>
-  const images = meta.images
-  return Array.isArray(images) && images.length > 0
-}
 
 export const Failure = ({ error }: CellFailureProps) => (
   <div

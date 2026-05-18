@@ -1,5 +1,5 @@
 /**
- * BYOA - Add Button Component
+ * MyMind Clone - Add Button Component
  *
  * Floating action button for adding new items.
  * Opens AddModal on click.
@@ -15,30 +15,17 @@ import { AddModal } from 'src/components/AddModal';
 // COMPONENT
 // =============================================================================
 
-function isEditableTarget(target: EventTarget | null): boolean {
-        return (
-                target instanceof HTMLElement &&
-                (target.isContentEditable ||
-                        target.tagName === 'INPUT' ||
-                        target.tagName === 'TEXTAREA' ||
-                        target.tagName === 'SELECT')
-        );
-}
-
 /**
  * Floating action button that opens the add modal.
  */
 export function AddButton() {
         const [isModalOpen, setIsModalOpen] = useState(false);
 
-        // Global keyboard shortcut stays off common editing keys.
+        // Global keyboard shortcut (Cmd+A or Cmd+I)
         useEffect(() => {
                 const handleKeyDown = (e: KeyboardEvent) => {
-                        if (
-                                (e.metaKey || e.ctrlKey) &&
-                                e.key.toLowerCase() === 'i' &&
-                                !isEditableTarget(e.target)
-                        ) {
+                        // Check for Cmd/Ctrl + A or Cmd/Ctrl + I
+                        if ((e.metaKey || e.ctrlKey) && (e.key === 'a' || e.key === 'i')) {
                                 e.preventDefault();
                                 setIsModalOpen(true);
                         }
@@ -64,7 +51,7 @@ export function AddButton() {
           active:scale-95
         "
                                 aria-label="Add new item"
-                                title="Add Item (Cmd+I)"
+                                title="Add Item (Cmd+A)"
                         >
                                 <Plus className="h-6 w-6" strokeWidth={2.5} />
                         </button>

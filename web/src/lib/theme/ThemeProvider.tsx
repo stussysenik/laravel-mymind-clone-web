@@ -18,7 +18,6 @@ import { getSkins } from 'src/lib/themes/skins'
 import type { SkinInfo } from 'src/lib/themes/skins'
 
 export type Theme = 'light' | 'dark' | 'system'
-export type InteractionMode = 'standard' | 'fluid' | 'overdrive'
 
 interface ThemeContextValue {
   // Existing
@@ -36,38 +35,11 @@ interface ThemeContextValue {
   availableSkins: SkinInfo[]
 }
 
-const STORAGE_KEY = 'byoa-theme'
+const STORAGE_KEY = 'mymind-theme'
 const DEFAULT_THEME: Theme = 'light'
 
-const PACK_STORAGE_KEY = 'byoa-theme-pack'
-export const DEFAULT_PACK = 'default'
-/** The sentinel value meaning "no custom theme pack, just light/dark" */
-export const NO_PACK = 'default'
-
-const SKIN_STORAGE_KEY = 'byoa-skin'
-export const DEFAULT_SKIN = 'native'
-/** The sentinel value meaning "no skin override" */
-export const NO_SKIN = 'default'
-
-const INTERACTION_STORAGE_KEY = 'byoa-interaction-mode'
-export const DEFAULT_INTERACTION: InteractionMode = 'fluid'
-
-// Migrate old localStorage keys from mymind-* to byoa-*
-if (typeof localStorage !== 'undefined') {
-  const migrations: [string, string][] = [
-    ['mymind-theme', 'byoa-theme'],
-    ['mymind-theme-pack', 'byoa-theme-pack'],
-    ['mymind-skin', 'byoa-skin'],
-    ['mymind-interaction-mode', 'byoa-interaction-mode'],
-  ]
-  for (const [oldKey, newKey] of migrations) {
-    const old = localStorage.getItem(oldKey)
-    if (old && !localStorage.getItem(newKey)) {
-      localStorage.setItem(newKey, old)
-      localStorage.removeItem(oldKey)
-    }
-  }
-}
+const PACK_STORAGE_KEY = 'mymind-theme-pack'
+const DEFAULT_PACK = 'default'
 
 const SKIN_STORAGE_KEY = 'mymind-skin'
 const DEFAULT_SKIN = 'default'
@@ -81,15 +53,9 @@ interface ThemeProviderProps {
 
 export function ThemeProvider({
   children,
-  defaultTheme = 'light',
+  defaultTheme = DEFAULT_THEME,
 }: ThemeProviderProps) {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof localStorage !== 'undefined') {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (stored) return stored as Theme
-    }
-    return 'light'
-  })
+  const [theme, setThemeState] = useState<Theme>(defaultTheme)
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light')
   const [themePack, setThemePackState] = useState<string>(DEFAULT_PACK)
   const [skin, setSkinState] = useState<string>(DEFAULT_SKIN)
@@ -112,8 +78,14 @@ export function ThemeProvider({
     if (typeof document === 'undefined') return
 
     const root = document.documentElement
-    root.setAttribute('data-theme', resolved)
-    root.classList.toggle('dark', resolved === 'dark')
+    root.removeAttribute('data-theme')
+
+    if (resolved === 'dark') {
+      root.setAttribute('data-theme', 'dark')
+    } else {
+      root.setAttribute('data-theme', 'light')
+    }
+
     root.style.colorScheme = resolved
   }, [])
 
@@ -125,17 +97,17 @@ export function ThemeProvider({
       }
 
       const root = document.documentElement
-      if (pack === NO_PACK) {
+      if (pack === DEFAULT_PACK) {
         // Remove theme pack — fall back to light/dark system
         const resolved = computeResolvedTheme(theme)
-        applyTheme(resolved)
+        root.setAttribute('data-theme', resolved)
+        root.style.colorScheme = resolved
       } else {
         // Apply the theme pack
         root.setAttribute('data-theme', pack)
         const themeInfo = getTheme(pack)
         if (themeInfo) {
           root.style.colorScheme = themeInfo.colorMode
-          root.classList.toggle('dark', themeInfo.colorMode === 'dark')
         }
       }
 
@@ -180,7 +152,7 @@ export function ThemeProvider({
       setResolvedTheme(resolved)
 
       // Only apply light/dark to DOM when no custom pack is active
-      if (themePack === NO_PACK) {
+      if (themePack === DEFAULT_PACK) {
         applyTheme(resolved)
       }
     },
@@ -220,7 +192,6 @@ export function ThemeProvider({
       const themeInfo = getTheme(storedPack)
       if (themeInfo) {
         root.style.colorScheme = themeInfo.colorMode
-        root.classList.toggle('dark', themeInfo.colorMode === 'dark')
       }
       // Load fonts for the stored pack
       if (themeInfo?.fonts) {
@@ -249,7 +220,7 @@ export function ThemeProvider({
         const resolved = getSystemTheme()
         setResolvedTheme(resolved)
         // Only update DOM when no custom pack is active
-        if (themePack === NO_PACK) {
+        if (themePack === DEFAULT_PACK) {
           applyTheme(resolved)
         }
       }
@@ -291,34 +262,16 @@ export function useTheme() {
 export const themeScript = `
 (function() {
   try {
-    var STORAGE_KEY = '${STORAGE_KEY}';
-    var PACK_STORAGE_KEY = '${PACK_STORAGE_KEY}';
-    var SKIN_STORAGE_KEY = '${SKIN_STORAGE_KEY}';
-    var NO_PACK = '${NO_PACK}';
-    var NO_SKIN = '${NO_SKIN}';
-    var DEFAULT_PACK = '${DEFAULT_PACK}';
-    var DEFAULT_SKIN = '${DEFAULT_SKIN}';
-    var INTERACTION_STORAGE_KEY = '${INTERACTION_STORAGE_KEY}';
-    var DEFAULT_INTERACTION = '${DEFAULT_INTERACTION}';
-
-    var pack = localStorage.getItem(PACK_STORAGE_KEY) || DEFAULT_PACK;
-    var skin = localStorage.getItem(SKIN_STORAGE_KEY) || DEFAULT_SKIN;
-    var interaction = localStorage.getItem(INTERACTION_STORAGE_KEY) || DEFAULT_INTERACTION;
-
-    document.documentElement.setAttribute('data-interaction-mode', interaction);
-    
-    if (pack !== NO_PACK) {
+    var pack = localStorage.getItem('${PACK_STORAGE_KEY}');
+    if (pack && pack !== '${DEFAULT_PACK}') {
       document.documentElement.setAttribute('data-theme', pack);
     } else {
-      var theme = localStorage.getItem(STORAGE_KEY) || 'system';
-      var isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-      document.documentElement.classList.toggle('dark', isDark);
-      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-    }
-    
-    if (skin !== NO_SKIN) {
-      document.documentElement.setAttribute('data-skin', skin);
+      var theme = localStorage.getItem('${STORAGE_KEY}');
+      var resolved = theme === 'dark' ? 'dark' :
+                     theme === 'light' ? 'light' :
+                     window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', resolved);
+      document.documentElement.style.colorScheme = resolved;
     }
   } catch (e) {}
 })();

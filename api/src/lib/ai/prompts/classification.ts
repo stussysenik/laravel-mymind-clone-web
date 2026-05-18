@@ -1,5 +1,5 @@
 /**
- * BYOA - Classification Tool Definition
+ * MyMind Clone - Classification Tool Definition
  *
  * Main tool definition for AI content classification.
  * Used across all platforms for structured metadata extraction.

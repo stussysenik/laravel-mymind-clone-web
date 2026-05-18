@@ -1,7 +1,7 @@
 /**
- * BYOA - TagScroller Component
+ * MyMind Clone - TagScroller Component
  *
- * Horizontal scrolling tag/filter bar matching BYOA.
+ * Horizontal scrolling tag/filter bar matching mymind.com.
  * Now uses PLATFORM-BASED pills instead of content-type pills.
  *
  * Features:

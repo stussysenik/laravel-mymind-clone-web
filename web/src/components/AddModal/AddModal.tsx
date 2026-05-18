@@ -1,8 +1,9 @@
 /**
- * BYOA - Add Modal Component
+ * MyMind Clone - Add Modal Component
  *
  * "Smart Input" modal for adding new items.
  * Auto-detects URLs, text notes, and handles image drops/pastes fluidly.
+ * Designed for "addictive loop" with minimal friction.
  *
  * @fileoverview Modal for adding new cards (Smart Input)
  */
@@ -41,33 +42,9 @@ const SAVE_CARD_MUTATION = gql`
 
 type Mode = 'auto' | 'link' | 'note' | 'image';
 
-type LinkSaveStatus = 'pending' | 'saving' | 'done' | 'failed';
-
 interface AddModalProps {
 	isOpen: boolean;
 	onClose: () => void;
-}
-
-/**
- * Concurrency-limited parallel executor.
- * Runs `fn` for each item with at most `concurrency` in-flight at once.
- * Teaches: this is the "pool" pattern — useful anywhere you need to
- * parallelize network calls without overwhelming the server.
- */
-async function promisePool<T>(
-	items: T[],
-	concurrency: number,
-	fn: (item: T) => Promise<void>
-): Promise<void> {
-	const executing = new Set<Promise<void>>();
-	for (const item of items) {
-		const p = fn(item).finally(() => executing.delete(p));
-		executing.add(p);
-		if (executing.size >= concurrency) {
-			await Promise.race(executing);
-		}
-	}
-	await Promise.all(executing);
 }
 
 // =============================================================================
@@ -98,9 +75,8 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 	const [isDragOver, setIsDragOver] = useState(false);
 	const [isVanishing, setIsVanishing] = useState(false);
 
-	// Batch link upload state — per-link status tracking for parallel saves
-	const [batchLinks, setBatchLinks] = useState<Map<string, LinkSaveStatus> | null>(null);
-	const [batchPayloads, setBatchPayloads] = useState<SavePayload[] | null>(null);
+	// Batch link upload state
+	const [batchProgress, setBatchProgress] = useState<{ current: number, total: number } | null>(null);
 
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -173,14 +149,19 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 			return;
 		}
 
-		setError('Unsupported file type. Please upload an image or a CSV file.');
+		setImageFile(file);
+		setError(null);
+
+		const reader = new FileReader();
+		reader.onload = (e) => setImagePreview(e.target?.result as string);
+		reader.readAsDataURL(file);
 	};
 
 	const handleDrop = (e: React.DragEvent) => {
 		e.preventDefault();
 		setIsDragOver(false);
 		const file = e.dataTransfer.files[0];
-		if (file) handleFile(file);
+		if (file) handleImageFile(file);
 	};
 
 	const handleSubmit = useCallback(async () => {
@@ -197,27 +178,14 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 		setError(null);
 
 		try {
-			const activeBatchPayloads = batchPayloads?.length ? batchPayloads : (isMultiMode ? detectedLinks.map(url => ({ url, type: 'website' } as SavePayload)) : null);
+			// BATCH MODE: Multiple links detected
+			if (isMultiMode) {
+				const links = detectedLinks;
+				setBatchProgress({ current: 0, total: links.length });
 
-			// BATCH MODE: Multiple items detected — parallel with per-item progress
-			if (activeBatchPayloads && activeBatchPayloads.length > 1) {
-				const items = activeBatchPayloads;
-
-				// Initialize all items as pending
-				const statusMap = new Map<string, LinkSaveStatus>(
-					items.map((item, idx) => [item.url || `note-${idx}`, 'pending'])
-				);
-				setBatchLinks(new Map(statusMap));
-
-				const updateStatus = (key: string, status: LinkSaveStatus) => {
-					statusMap.set(key, status);
-					setBatchLinks(new Map(statusMap));
-				};
-
-				// Run saves in parallel, 3 at a time
-				await promisePool(items, 3, async (item: SavePayload) => {
-					const key = item.url || `note-${items.indexOf(item)}`;
-					updateStatus(key, 'saving');
+				let successCount = 0;
+				for (let i = 0; i < links.length; i++) {
+					setBatchProgress({ current: i + 1, total: links.length });
 					try {
 						const result = await saveCard({
 							variables: { input: { url: links[i], type: 'website' } },
@@ -226,24 +194,13 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 							successCount++;
 						}
 					} catch (err) {
-						console.error(`[AddModal] Failed to save ${key}:`, err);
-						updateStatus(key, 'failed');
+						console.error(`[AddModal] Failed to save ${links[i]}:`, err);
 					}
-				});
-
-				const doneCount = [...statusMap.values()].filter((s) => s === 'done').length;
-				const failedCount = [...statusMap.values()].filter((s) => s === 'failed').length;
-
-				if (doneCount === 0) {
-					throw new Error('Failed to save any items');
 				}
 
-				if (failedCount > 0) {
-					// Keep modal open so user can retry failed items
-					showToast(`Saved ${doneCount} of ${items.length} items`, 'success');
-					setIsSubmitting(false);
-					setSaveStatus('idle');
-					return;
+				setBatchProgress(null);
+				if (successCount === 0) {
+					throw new Error('Failed to save any links');
 				}
 
 				// MyMind-style vanish: animate out then close
@@ -279,15 +236,10 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 
 			// Race local AI classification against 3s timeout (non-blocking)
 			let clientClassification: unknown = undefined;
-			const localClassificationUrl =
-				payload.url || (payload.content ? 'local://note' : null);
-			const localClassificationContent =
-				payload.content || payload.title || payload.url || finalContent;
-
-			if (localAI.isReady && localClassificationUrl && localClassificationContent) {
+			if (localAI.isReady && payload.url) {
 				try {
 					const classification = await Promise.race([
-						localAI.classify(localClassificationUrl, localClassificationContent),
+						localAI.classify(payload.url, payload.url),
 						new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
 					]);
 					if (classification) {
@@ -330,6 +282,7 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 			setError(err instanceof Error ? err.message : 'Something went wrong');
 		} finally {
 			setIsSubmitting(false);
+			setBatchProgress(null);
 		}
 	// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [content, mode, imageFile, imagePreview, isSubmitting, isMultiMode, detectedLinks, localAI.isReady, saveCard, vanishAndClose]);
@@ -433,7 +386,7 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 								}}
 								placeholder="Save something... (paste multiple links to batch import)"
 								className="
-									w-full text-2xl font-display text-[var(--foreground)]
+									w-full text-2xl font-serif text-[var(--foreground)]
 									placeholder:text-[var(--foreground-muted)] placeholder:transition-opacity placeholder:duration-150
 									bg-transparent border-none resize-none leading-relaxed custom-scrollbar
 									focus:outline-none focus:ring-0
@@ -442,91 +395,34 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 									transition-all duration-150
 									rounded-lg p-2 -m-2
 								"
-								rows={batchPayloads ? 6 : (isMultiMode ? 6 : (mode === 'link' ? 2 : 5))}
+								rows={isMultiMode ? 6 : (mode === 'link' ? 2 : 5)}
 								disabled={isSubmitting}
 							/>
 
-							{/* Batch Mode Badge — shown before saving starts */}
-							{(isMultiMode || batchPayloads) && !batchLinks && (
+							{/* Batch Mode Badge */}
+							{isMultiMode && !batchProgress && (
 								<div className="flex items-center gap-2 mt-4 text-[var(--accent-primary)] bg-[var(--accent-primary)]/5 p-3 rounded-lg animate-badge-pulse">
 									<Upload className="w-4 h-4" />
-									<span className="text-sm font-medium">{batchPayloads ? batchPayloads.length : detectedLinks.length} items detected - will save all</span>
+									<span className="text-sm font-medium">{detectedLinks.length} links detected - will save all</span>
 									<Sparkles className="w-3 h-3 ml-auto animate-pulse" />
 								</div>
 							)}
 
-							{/* Per-link batch progress list */}
-							{batchLinks && (
-								<div className="mt-4 rounded-lg border border-[var(--border-default)] bg-[var(--surface-secondary)] p-3 space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar">
-									{(() => {
-										const entries = [...batchLinks.entries()];
-										const doneCount = entries.filter(([, s]) => s === 'done').length;
-										const failedCount = entries.filter(([, s]) => s === 'failed').length;
-										const savingCount = entries.filter(([, s]) => s === 'saving').length;
-										return (
-											<>
-												<div className="flex items-center justify-between mb-2">
-													<span className="text-xs font-medium text-[var(--foreground-muted)]">
-														{doneCount}/{entries.length} saved
-														{savingCount > 0 && ` \u00b7 ${savingCount} in flight`}
-														{failedCount > 0 && ` \u00b7 ${failedCount} failed`}
-													</span>
-													{savingCount > 0 && (
-														<Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-primary)]" />
-													)}
-												</div>
-												{entries.map(([url, status]) => {
-													let displayLabel: string;
-													if (url.startsWith('note-')) {
-														displayLabel = 'Note';
-													} else {
-														try { displayLabel = new URL(url).hostname.replace(/^www\./, ''); }
-														catch { displayLabel = url.slice(0, 40); }
-													}
-													
-													return (
-														<div key={url} className="flex items-center gap-2 text-sm leading-snug">
-															{status === 'pending' && (
-																<div className="w-4 h-4 rounded-full border border-[var(--border-default)]" />
-															)}
-															{status === 'saving' && (
-																<Loader2 className="w-4 h-4 animate-spin text-[var(--accent-primary)] shrink-0" />
-															)}
-															{status === 'done' && (
-																<Check className="w-4 h-4 text-emerald-500 shrink-0" />
-															)}
-															{status === 'failed' && (
-																<AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
-															)}
-															<span className={`truncate ${
-																status === 'done' ? 'text-[var(--foreground-muted)]' :
-																status === 'failed' ? 'text-red-500' :
-																status === 'saving' ? 'text-[var(--foreground)]' :
-																'text-[var(--foreground-muted)]'
-															}`}>
-																{displayLabel}
-															</span>
-														</div>
-													);
-												})}
-												{/* Retry button when batch is done with failures */}
-												{failedCount > 0 && savingCount === 0 && (
-													<button
-														onClick={handleRetryFailed}
-														disabled={isSubmitting}
-														className="
-															mt-2 flex items-center gap-1.5 text-sm font-medium
-															text-[var(--accent-primary)] hover:text-[var(--accent-primary-hover)]
-															transition-colors duration-150
-														"
-													>
-														<RotateCcw className="w-3.5 h-3.5" />
-														Retry {failedCount} failed
-													</button>
-												)}
-											</>
-										);
-									})()}
+							{/* Batch Progress */}
+							{batchProgress && (
+								<div className="mt-4 rounded-lg border border-[var(--border-default)] bg-[var(--surface-secondary)] p-3">
+									<div className="flex items-center justify-between mb-2">
+										<span className="text-sm font-medium text-[var(--foreground)]">
+											Saving {batchProgress.current} of {batchProgress.total}...
+										</span>
+										<Loader2 className="w-4 h-4 animate-spin text-[var(--accent-primary)]" />
+									</div>
+									<div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-hover)]">
+										<div
+											className="h-full bg-[var(--accent-primary)] transition-all duration-300"
+											style={{ width: `${(batchProgress.current / batchProgress.total) * 100}%` }}
+										/>
+									</div>
 								</div>
 							)}
 
@@ -563,9 +459,9 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 								ref={fileInputRef}
 								type="file"
 								className="hidden"
-								accept="image/*,.csv"
+								accept="image/*"
 								onChange={(e) => {
-									if (e.target.files?.[0]) handleFile(e.target.files[0]);
+									if (e.target.files?.[0]) handleImageFile(e.target.files[0]);
 								}}
 							/>
 
@@ -635,7 +531,7 @@ export function AddModal({ isOpen, onClose }: AddModalProps) {
 					{isDragOver && (
 						<div className="absolute inset-0 bg-[var(--accent-primary)]/10 backdrop-blur-sm flex flex-col items-center justify-center border-4 border-[var(--accent-primary)] border-dashed m-1 rounded-xl z-50">
 							<Upload className="w-16 h-16 text-[var(--accent-primary)] mb-4 animate-bounce" />
-							<h3 className="text-2xl font-display text-[var(--accent-primary)] font-bold">Drop visual</h3>
+							<h3 className="text-2xl font-serif text-[var(--accent-primary)] font-bold">Drop visual</h3>
 						</div>
 					)}
 				</div>

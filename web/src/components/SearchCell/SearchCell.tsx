@@ -28,8 +28,8 @@ import {
 import type { Card } from 'src/lib/types'
 
 export const QUERY = gql`
-  query SearchCardsQuery($query: String!, $type: String, $tag: String, $mode: String) {
-    searchCards(query: $query, type: $type, tag: $tag, mode: $mode) {
+  query SearchCardsQuery($query: String!, $type: String, $tag: String) {
+    searchCards(query: $query, type: $type, tag: $tag) {
       cards {
         id
         userId
@@ -95,10 +95,7 @@ export const Failure = ({ error }: CellFailureProps) => (
 
 export const Success = ({
   searchCards,
-  mode,
-}: CellSuccessProps<SearchCardsQuery, SearchCardsQueryVariables> & {
-  mode?: string
-}) => {
+}: CellSuccessProps<SearchCardsQuery, SearchCardsQueryVariables>) => {
   const { cards, total } = searchCards
   const [archiveCardMutation] = useMutation(ARCHIVE_CARD_MUTATION)
   const [selectedCard, setSelectedCard] = useState<Card | null>(null)

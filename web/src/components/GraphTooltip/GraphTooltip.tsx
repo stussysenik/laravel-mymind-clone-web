@@ -5,7 +5,7 @@
  * showing what a node is connected TO, not just its own properties.
  */
 
-import { memo } from 'react';
+import type { GraphNode } from 'src/lib/graph';
 
 interface GraphTooltipProps {
 	node: GraphNode | null;
@@ -98,5 +98,3 @@ export function GraphTooltip({ node, position, connectedNames = [] }: GraphToolt
 		</div>
 	);
 }
-
-export const GraphTooltip = memo(GraphTooltipInner);

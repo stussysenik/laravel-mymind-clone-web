@@ -63,9 +63,11 @@ const AppLayout = ({ children }: AppLayoutProps) => {
     >
       {/* Header */}
       <header
-        className="app-header sticky top-0 z-50 flex items-center justify-between"
+        className="sticky top-0 z-50 flex items-center justify-between px-4 sm:px-6"
         style={{
-          backgroundColor: 'var(--background)',
+          height: 'var(--header-height)',
+          backgroundColor: 'var(--header-backdrop)',
+          backdropFilter: 'blur(12px)',
           borderBottom: '1px solid var(--border-default)',
         }}
       >
@@ -79,7 +81,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
             }}
             onClick={() => navigate(routes.home())}
           >
-            byoa
+            mymind
           </h1>
         </div>
 
@@ -221,11 +223,12 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
       {/* Mobile bottom nav — 4 icons: Home, Spaces, Graph, Settings */}
       <nav
-        className="app-bottom-nav sm:hidden fixed bottom-0 left-0 right-0 z-50 flex items-stretch justify-around"
+        className="sm:hidden fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around py-2"
         style={{
-          backgroundColor: 'var(--background)',
+          backgroundColor: 'var(--header-backdrop)',
+          backdropFilter: 'blur(12px)',
           borderTop: '1px solid var(--border-default)',
-          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          minHeight: 'var(--touch-target-comfortable)',
         }}
       >
         <a
@@ -291,17 +294,18 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
       {/* FAB (floating add button) */}
       <button
-        className="app-fab fixed z-40 flex items-center justify-center rounded-full shadow-lg"
+        className="fixed z-40 flex items-center justify-center rounded-full shadow-lg"
         style={{
           width: '56px',
           height: '56px',
+          bottom: 'calc(var(--touch-target-comfortable) + 24px)',
           right: '16px',
           backgroundColor: 'var(--accent-primary)',
           color: 'white',
           boxShadow: 'var(--shadow-lg)',
           transition: 'transform var(--duration-fast) var(--ease-spring)',
         }}
-        onClick={() => { haptic('medium'); setShowAddModal(true) }}
+        onClick={() => setShowAddModal(true)}
         title="Add new card"
       >
         <svg

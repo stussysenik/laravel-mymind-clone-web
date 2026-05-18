@@ -216,10 +216,8 @@ export const Success = ({
             <span
               className="rounded-full px-2.5 py-1 text-xs"
               style={{
-                backgroundColor: 'var(--surface-elevated)',
-                border: '1px solid var(--border-subtle)',
-                boxShadow: 'var(--shadow-sm)',
-                color: 'var(--foreground-muted)',
+                backgroundColor: 'var(--surface-accent)',
+                color: 'var(--accent-primary)',
               }}
             >
               #{space.query}

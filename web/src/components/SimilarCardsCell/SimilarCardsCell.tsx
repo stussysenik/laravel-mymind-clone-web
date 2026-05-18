@@ -4,9 +4,6 @@ import type {
 } from 'types/graphql'
 import type { CellSuccessProps, CellFailureProps } from '@redwoodjs/web'
 
-import { getBrowserImageUrl } from 'src/lib/imageProxy'
-import { resolveCardTitleText } from 'src/lib/cardText'
-
 export const QUERY = gql`
   query SimilarCardsQuery($cardId: String!, $limit: Int) {
     similarCards(cardId: $cardId, limit: $limit) {
@@ -72,8 +69,8 @@ export const Success = ({
               {card.title || 'Untitled'}
             </p>
           </div>
-        )
-      })}
+        </div>
+      ))}
     </div>
   )
 }

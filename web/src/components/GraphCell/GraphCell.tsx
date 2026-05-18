@@ -1,5 +1,3 @@
-import { useMemo } from 'react'
-
 import type { GraphDataQuery, GraphDataQueryVariables } from 'types/graphql'
 import type { CellSuccessProps, CellFailureProps } from '@redwoodjs/web'
 
@@ -23,11 +21,6 @@ export const QUERY = gql`
         sharedTags
         weight
       }
-    }
-    userPreferences {
-      userId
-      graphRenderer
-      graphDimension
     }
   }
 `
@@ -70,27 +63,10 @@ export const Failure = ({ error }: CellFailureProps) => (
 
 export const Success = ({
   graphData,
-  userPreferences,
 }: CellSuccessProps<GraphDataQuery, GraphDataQueryVariables>) => {
   const { nodes, links } = graphData
-  const rendererBackend =
-    (userPreferences?.graphRenderer as RendererBackend | undefined) ?? 'canvas'
-  const graphDimension =
-    (userPreferences?.graphDimension as GraphDimension | undefined) ?? '2d'
 
-  // Scraped titles can arrive HTML-encoded (e.g. `&#064;timberland`).
-  // Decode once here so every downstream consumer — canvas labels, detail
-  // panel, list view, tooltip — reads human text.
-  const decodedNodes = useMemo(
-    () =>
-      nodes.map((n) => ({
-        ...n,
-        title: n.title ? decodeHtmlEntities(n.title) : n.title,
-      })),
-    [nodes]
-  )
-
-  if (decodedNodes.length === 0) return <Empty />
+  if (nodes.length === 0) return <Empty />
 
   return (
     <div

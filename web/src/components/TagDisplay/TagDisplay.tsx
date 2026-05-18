@@ -1,5 +1,5 @@
 /**
- * BYOA - Tag Display Component
+ * MyMind Clone - Tag Display Component
  *
  * Consistent tag/hashtag display with colored dots.
  * Used across all card types for visual consistency.
@@ -42,27 +42,19 @@ export function getTagColor(tag: string) {
 }
 
 interface TagDisplayProps {
-  tags: string[]
-  maxTags?: number
-  className?: string
-  interactive?: boolean
-  onTagClick?: (tag: string) => void
+  tags: string[];
+  maxTags?: number;
+  className?: string;
 }
 
 /**
  * Displays tags with colored dot indicators.
  * Consistent style: ● tag-name
  */
-export function TagDisplay({
-  tags,
-  maxTags = 5,
-  className = '',
-  interactive = true,
-  onTagClick,
-}: TagDisplayProps) {
-  if (!tags || tags.length === 0) return null
+export function TagDisplay({ tags, maxTags = 5, className = '' }: TagDisplayProps) {
+  if (!tags || tags.length === 0) return null;
 
-  const displayTags = tags.slice(0, maxTags)
+  const displayTags = tags.slice(0, maxTags);
 
   return (
     <div data-testid="tag-display" className={`flex flex-wrap gap-x-3 gap-y-1.5 ${className}`}>
@@ -84,7 +76,7 @@ export function TagDisplay({
         )
       })}
     </div>
-  )
+  );
 }
 
 /**
@@ -120,7 +112,7 @@ export function TagShimmerPlaceholder({ className = '' }: { className?: string }
         </span>
       ))}
     </div>
-  )
+  );
 }
 
-export default TagDisplay
+export default TagDisplay;

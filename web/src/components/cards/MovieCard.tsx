@@ -1,5 +1,5 @@
 /**
- * BYOA - Movie/Film Card Component
+ * MyMind Clone - Movie/Film Card Component
  *
  * Renders IMDB and Letterboxd movie/film entries.
  *
@@ -8,10 +8,6 @@
 
 import { useState } from 'react';
 import { Star, Film, Globe } from 'lucide-react';
-import {
-	normalizeCardTitleText,
-	resolveCardDescriptionText,
-} from 'src/lib/cardText';
 import type { Card } from 'src/lib/types';
 import { detectPlatform } from 'src/lib/platforms';
 import { TagDisplay, TagShimmerPlaceholder } from '../TagDisplay';
@@ -60,11 +56,6 @@ export function MovieCard({ card, index, onDelete, onArchive, onRestore, onClick
 	const borderColor = isLetterboxd ? '#00E054' : '#F5C518';
 	const accentColor = isLetterboxd ? '#00E054' : '#F5C518';
 	const isPriority = (index ?? Infinity) < PRIORITY_CARD_COUNT;
-	const description = resolveCardDescriptionText({
-		title: card.title,
-		content: card.content,
-		metadata: card.metadata,
-	});
 
 	return (
 		<article
@@ -95,7 +86,7 @@ export function MovieCard({ card, index, onDelete, onArchive, onRestore, onClick
 				{card.imageUrl && !imageError ? (
 					<img
 						src={card.imageUrl}
-						alt={normalizeCardTitleText(card.title, 'Movie poster')}
+						alt={card.title || 'Movie poster'}
 						className="object-cover w-full h-full"
 						loading={isPriority ? "eager" : "lazy"}
 						onError={() => setImageError(true)}
@@ -146,7 +137,7 @@ export function MovieCard({ card, index, onDelete, onArchive, onRestore, onClick
 			<div className="p-3">
 				{/* Title */}
 				<h3 className="mb-1 text-sm font-semibold text-[var(--foreground)] line-clamp-2">
-					{normalizeCardTitleText(card.title)}
+					{card.title}
 				</h3>
 
 				{/* Year & Director */}
@@ -170,9 +161,9 @@ export function MovieCard({ card, index, onDelete, onArchive, onRestore, onClick
 				)}
 
 				{/* Summary */}
-				{description && (
+				{card.metadata.summary && (
 					<p className="mt-2 text-xs text-[var(--foreground-muted)] line-clamp-2">
-						{description}
+						{card.metadata.summary}
 					</p>
 				)}
 

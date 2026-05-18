@@ -1,5 +1,5 @@
 /**
- * BYOA - Graph Client Component
+ * MyMind Clone - Graph Client Component
  *
  * Force-directed knowledge graph with:
  * - Type initials inside each node (A/V/N/S...) so you instantly know the category
@@ -284,7 +284,7 @@ export function GraphClient({ nodes, links }: GraphClientProps) {
 	}, [focusedNodeId, focusedNeighbors, neighborIndex]);
 
 	const maxWeight = useMemo(
-		() => graphData.links.reduce((m, l) => Math.max(m, l.weight), 1),
+		() => Math.max(1, ...graphData.links.map((l) => l.weight)),
 		[graphData.links]
 	);
 
@@ -328,13 +328,7 @@ export function GraphClient({ nodes, links }: GraphClientProps) {
 			if (hoveredNode) setTooltipPos({ x: e.clientX, y: e.clientY });
 		}
 		window.addEventListener('mousemove', handleMouseMove);
-		return () => {
-			window.removeEventListener('mousemove', handleMouseMove);
-			if (tooltipRafRef.current !== null) {
-				cancelAnimationFrame(tooltipRafRef.current);
-				tooltipRafRef.current = null;
-			}
-		};
+		return () => window.removeEventListener('mousemove', handleMouseMove);
 	}, [hoveredNode]);
 
 	const handleNodeClick = useCallback(
@@ -558,17 +552,6 @@ export function GraphClient({ nodes, links }: GraphClientProps) {
 		setMinWeight(1);
 		setFocusedNodeId(null);
 	}, []);
-
-	// Adapter: alternative renderers receive (id: string), canvas path receives FGNode
-	const handleNodeClickById = useCallback((id: string) => {
-		const node = graphData.nodes.find((n) => n.id === id);
-		if (node) handleNodeClick(node);
-	}, [graphData.nodes, handleNodeClick]);
-
-	// Adapter: alternative renderers call onNodeHover(node | null), canvas path has extra _prev arg
-	const handleNodeHoverById = useCallback((node: GraphNode | null) => {
-		handleNodeHover(node, null);
-	}, [handleNodeHover]);
 
 	// -------------------------------------------------------------------------
 	// RENDER

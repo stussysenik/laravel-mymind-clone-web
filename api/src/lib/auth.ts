@@ -11,7 +11,6 @@ import { AuthenticationError, ForbiddenError } from '@redwoodjs/graphql-server'
 import { getSupabaseAdmin } from './supabase'
 
 export interface CurrentUser {
-  [key: string]: unknown
   id: string
   email: string
 }

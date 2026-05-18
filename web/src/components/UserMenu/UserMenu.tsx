@@ -1,5 +1,5 @@
 /**
- * BYOA - User Menu Component
+ * MyMind Clone - User Menu Component
  *
  * Displays user email and sign out button.
  * Enhanced with:
@@ -15,7 +15,7 @@
 import { useState, useEffect } from 'react';
 import { navigate, useLocation } from '@redwoodjs/router';
 import { LogOut, LogIn, Settings, Archive, Trash2, Sun, Moon, Monitor } from 'lucide-react';
-import { supabase } from 'src/lib/supabaseClient';
+import { createClient } from 'src/lib/supabase-browser';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { clearAuthTokenOnLogout } from 'src/lib/capacitor/keychain';
 import { useAtomicWeight, useBreakpoint } from 'src/hooks/useMediaQuery';
@@ -30,6 +30,7 @@ export function UserMenu({ onOpenSettings }: UserMenuProps) {
 	const [loading, setLoading] = useState(true);
 	const [showMenu, setShowMenu] = useState(false);
 	const { pathname } = useLocation();
+	const supabase = createClient();
 	const { showExtended } = useAtomicWeight();
 	const { isMd } = useBreakpoint();
 	const { theme, setTheme } = useTheme();
@@ -48,6 +49,7 @@ export function UserMenu({ onOpenSettings }: UserMenuProps) {
 		};
 		getUser();
 
+		// Listen for auth changes
 		const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
 			setUser(session?.user ?? null);
 		});
