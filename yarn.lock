@@ -25596,6 +25596,7 @@ __metadata:
     chromatic: "npm:^16.0.0"
     cypress: "npm:^13"
     daisyui: "npm:^5.5.19"
+    listr2: "npm:7.0.2"
     oxfmt: "npm:^0.47.0"
     oxlint: "npm:^1.62.0"
     prettier-plugin-tailwindcss: "npm:^0.5.12"
