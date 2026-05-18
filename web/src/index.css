@@ -6,6 +6,7 @@
 @import './lib/themes/skins/material.css';
 @import './lib/themes/skins/brutalist.css';
 @import './lib/themes/skins/glassmorphic.css';
+@import './lib/animation-rhythms.css';
 
 /**
  * START --- SETUP TAILWINDCSS EDIT
@@ -413,6 +414,8 @@ h1, h2, h3 {
   background-color: var(--surface-card);
   border: 1px solid var(--border-subtle);
   box-shadow: none;
+  will-change: transform, box-shadow;
+  contain: layout style paint;
   transition: box-shadow var(--duration-normal) ease,
               transform var(--duration-normal) var(--ease-snappy),
               border-color var(--duration-normal) ease;
@@ -421,7 +424,7 @@ h1, h2, h3 {
 .card-base:hover {
   border-color: var(--border-default);
   box-shadow: var(--shadow-md);
-  transform: scale(1.01);
+  transform: translateZ(0) scale(1.01);
 }
 
 /* =============================================================================
@@ -451,28 +454,30 @@ h1, h2, h3 {
 
 /* Tactile button - Standard CTA feel */
 .tactile-btn {
+  will-change: transform, box-shadow;
   transition: transform 150ms var(--ease-spring),
     box-shadow 150ms ease;
 }
 
 .tactile-btn:hover {
-  transform: translateY(-1px);
+  transform: translateZ(0) translateY(-1px);
   box-shadow: var(--shadow-md);
 }
 
 .tactile-btn:active {
-  transform: scale(0.97) translateY(0);
+  transform: translateZ(0) scale(0.97) translateY(0);
   transition-duration: 80ms;
 }
 
 /* Subtle lift on hover */
 .hover-lift {
+  will-change: transform, box-shadow;
   transition: transform 200ms var(--ease-out-expo),
     box-shadow 200ms ease;
 }
 
 .hover-lift:hover {
-  transform: translateY(-2px);
+  transform: translateZ(0) translateY(-2px);
   box-shadow: var(--shadow-md);
 }
 
@@ -577,23 +582,25 @@ h1, h2, h3 {
 
 /* Physics press - Tactile button feedback */
 .physics-press {
+  will-change: transform, box-shadow, background-color;
   transition: transform var(--duration-fast) var(--ease-snappy),
     box-shadow var(--duration-fast) ease,
     background-color var(--duration-fast) ease;
 }
 
 .physics-press:active {
-  transform: scale(0.98);
+  transform: translateZ(0) scale(0.98);
   transition-duration: var(--duration-instant);
 }
 
 /* Elastic tap - Mobile tap with overshoot */
 .elastic-tap {
+  will-change: transform;
   transition: transform var(--duration-fast) var(--ease-elastic);
 }
 
 .elastic-tap:active {
-  transform: scale(0.95);
+  transform: translateZ(0) scale(0.95);
   transition-duration: var(--duration-instant);
 }
 
@@ -601,21 +608,23 @@ h1, h2, h3 {
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateZ(0) translateY(12px);
   }
 
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateZ(0) translateY(0);
   }
 }
 
 .animate-fade-up {
+  will-change: transform, opacity;
   animation: fade-up var(--duration-normal) var(--ease-snappy) forwards;
 }
 
 /* Staggered fade-up — reads --stagger-index from card wrapper inline style */
 .animate-fade-up-stagger {
+  will-change: transform, opacity;
   opacity: 0;
   animation: fade-up var(--duration-normal) var(--ease-snappy) forwards;
   animation-delay: calc(var(--stagger-index, 0) * 20ms);
@@ -623,17 +632,19 @@ h1, h2, h3 {
 
 /* Toast slide up entrance */
 .animate-slide-up {
+  will-change: transform, opacity;
   animation: fade-up 200ms var(--ease-snappy) forwards;
 }
 
 /* Card arrive — newly saved card enters grid */
 @keyframes card-arrive {
-  0% { opacity: 0; transform: scale(0.92) translateY(8px); }
-  60% { opacity: 1; transform: scale(1.02) translateY(-2px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
+  0% { opacity: 0; transform: translateZ(0) scale(0.92) translateY(8px); }
+  60% { opacity: 1; transform: translateZ(0) scale(1.02) translateY(-2px); }
+  100% { opacity: 1; transform: translateZ(0) scale(1) translateY(0); }
 }
 
 .animate-card-arrive {
+  will-change: transform, opacity;
   animation: card-arrive 400ms var(--ease-spring) forwards;
 }
 
@@ -669,21 +680,23 @@ h1, h2, h3 {
 @keyframes scale-in {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: translateZ(0) scale(0.95);
   }
 
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: translateZ(0) scale(1);
   }
 }
 
 .animate-scale-in {
+  will-change: transform, opacity;
   animation: scale-in var(--duration-fast) var(--ease-snappy) forwards;
 }
 
 /* Stagger children - Cascading list animations */
 .stagger-children > * {
+  will-change: transform, opacity;
   opacity: 0;
   animation: fade-up var(--duration-normal) var(--ease-snappy) forwards;
 }
@@ -701,16 +714,17 @@ h1, h2, h3 {
 @keyframes physics-pulse {
   0%, 100% {
     opacity: 0.4;
-    transform: scale(1);
+    transform: translateZ(0) scale(1);
   }
 
   50% {
     opacity: 0.7;
-    transform: scale(1.02);
+    transform: translateZ(0) scale(1.02);
   }
 }
 
 .physics-pulse {
+  will-change: transform, opacity;
   animation: physics-pulse 2s var(--ease-gentle-spring) infinite;
 }
 
@@ -897,15 +911,16 @@ h1, h2, h3 {
 @keyframes slide-in-right {
   from {
     opacity: 0;
-    transform: translateX(60px) scale(0.95);
+    transform: translateZ(0) translateX(60px) scale(0.95);
   }
   to {
     opacity: 1;
-    transform: translateX(0) scale(1);
+    transform: translateZ(0) translateX(0) scale(1);
   }
 }
 
 .animate-slide-in-right {
+  will-change: transform, opacity;
   animation: slide-in-right 300ms var(--ease-snappy) forwards;
 }
 
@@ -913,15 +928,16 @@ h1, h2, h3 {
 @keyframes slide-in-left {
   from {
     opacity: 0;
-    transform: translateX(-60px) scale(0.95);
+    transform: translateZ(0) translateX(-60px) scale(0.95);
   }
   to {
     opacity: 1;
-    transform: translateX(0) scale(1);
+    transform: translateZ(0) translateX(0) scale(1);
   }
 }
 
 .animate-slide-in-left {
+  will-change: transform, opacity;
   animation: slide-in-left 300ms var(--ease-snappy) forwards;
 }
 
@@ -965,29 +981,27 @@ h1, h2, h3 {
 @keyframes modal-enter {
   from {
     opacity: 0;
-    transform: scale(0.98) translateY(-8px);
+    transform: translateZ(0) scale(0.98) translateY(-8px);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: translateZ(0) scale(1) translateY(0);
   }
 }
 
 .animate-modal-enter {
+  will-change: transform, opacity;
   animation: modal-enter 200ms var(--ease-snappy) forwards;
 }
 
 /* Backdrop fade in */
 @keyframes backdrop-enter {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .animate-backdrop-enter {
+  will-change: opacity;
   animation: backdrop-enter 150ms ease-out forwards;
 }
 
@@ -995,21 +1009,17 @@ h1, h2, h3 {
 @keyframes modal-vanish {
   to {
     opacity: 0;
-    transform: scale(0.95) translateY(-4px);
+    transform: translateZ(0) scale(0.95) translateY(-4px);
   }
 }
 
 .animate-modal-vanish {
+  will-change: transform, opacity;
   animation: modal-vanish 150ms var(--ease-snappy) forwards;
 }
 
-@keyframes backdrop-vanish {
-  to {
-    opacity: 0;
-  }
-}
-
 .animate-backdrop-vanish {
+  will-change: opacity;
   animation: backdrop-vanish 120ms ease-out forwards;
 }
 

@@ -1,0 +1,339 @@
+/* =============================================================================
+   GPU-Bound Animation Rhythms — Dual-Rhythm System
+   =============================================================================
+   Every animation has two rhythms:
+     Rhythm-A (Main Wait)      — the primary thing we're waiting on (network, render)
+     Rhythm-B (Stepping RT)    — the real-time processing heartbeat (micro-interactions)
+
+   All animated properties use compositor-only changes (transform, opacity)
+   to stay on the GPU. No layout-triggering properties (width, height, margin).
+   ============================================================================= */
+
+/* ---------------------------------------------------------------------------
+   GPU Layer Promotion
+   --------------------------------------------------------------------------- */
+
+/* Force GPU compositor layer — no layout/repaint cost */
+.gpu-layer {
+  will-change: transform, opacity;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* GPU-accelerated transform animations only */
+.gpu-transform {
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+/* GPU-accelerated opacity transitions only */
+.gpu-opacity {
+  will-change: opacity;
+  backface-visibility: hidden;
+}
+
+/* Minimal GPU hint — only when needed for single-property animations */
+.gpu-optimize {
+  will-change: transform;
+}
+
+/* ---------------------------------------------------------------------------
+   Layout Containment — prevent ancestor repaints
+   --------------------------------------------------------------------------- */
+
+/* Full containment — layout + paint + size isolated */
+.contain-paint {
+  contain: layout style paint;
+}
+
+/* Content containment — subtree won't affect siblings */
+.contain-layout {
+  contain: layout style;
+}
+
+/* Size containment — known dimensions won't change */
+.contain-size {
+  contain: size;
+  content-visibility: auto;
+}
+
+/* Content-visibility: auto — offscreen rendering deferred */
+.content-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 200px;
+}
+
+/* ---------------------------------------------------------------------------
+   Rhythm-A: Main Wait (Ghost / Skeleton Loading)
+   ---------------------------------------------------------------------------
+   The "waiting" rhythm — plays while network/process resolves.
+   Ghost = placeholders that match layout dimensions exactly.
+   --------------------------------------------------------------------------- */
+
+/* Ghost skeleton — matches real content size, zero layout shift */
+.ghost-skeleton {
+  will-change: opacity;
+  contain: layout style paint;
+  animation: ghost-breathe 1.8s var(--ease-gentle-spring) infinite;
+}
+
+@keyframes ghost-breathe {
+  0%, 100% {
+    opacity: 0.35;
+    transform: translateZ(0) scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: translateZ(0) scale(1.005);
+  }
+}
+
+/* Fast ghost for micro-placeholders (tag pills, avatars) */
+.ghost-micro {
+  will-change: opacity;
+  animation: ghost-breathe 1.2s var(--ease-gentle-spring) infinite;
+}
+
+/* Ghost shimmer sweep on top of skeleton */
+.ghost-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.ghost-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--shimmer-highlight) 40%,
+    transparent 60%
+  );
+  transform: translateX(-100%);
+  animation: ghost-sweep 2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes ghost-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+/* Ghost dissolve — fade out skeleton, fade in real content */
+.ghost-dissolve {
+  animation: ghost-dissolve 300ms var(--ease-snappy) forwards;
+}
+
+@keyframes ghost-dissolve {
+  from { opacity: 1; transform: translateZ(0) scale(1); }
+  to { opacity: 0; transform: translateZ(0) scale(0.98); }
+}
+
+/* Content reveal — fade in real content after ghost dissolves */
+.content-reveal {
+  will-change: transform, opacity;
+  animation: content-reveal 350ms var(--ease-snappy) forwards;
+}
+
+@keyframes content-reveal {
+  from { opacity: 0; transform: translateZ(0) translateY(6px); }
+  to { opacity: 1; transform: translateZ(0) translateY(0); }
+}
+
+/* ---------------------------------------------------------------------------
+   Rhythm-B: Stepping Real-Time Processing (Micro-interactions)
+   ---------------------------------------------------------------------------
+   The "stepping" rhythm — plays during real-time processing events.
+   These are the micro-interactions that give the app its snappy feel.
+   GPU-bound (transform + opacity only).
+   --------------------------------------------------------------------------- */
+
+/* Instant tap response — 50ms snappy, no bounce */
+.tap-instant {
+  transition: transform 50ms var(--ease-snappy);
+  will-change: transform;
+}
+
+.tap-instant:active {
+  transform: translateZ(0) scale(0.96);
+}
+
+/* Micro-bounce tap — 120ms with subtle overshoot */
+.tap-bounce {
+  transition: transform 120ms var(--ease-spring);
+  will-change: transform;
+}
+
+.tap-bounce:active {
+  transform: translateZ(0) scale(0.94);
+}
+
+/* Card hover lift — GPU-only transform */
+.hover-lift-gpu {
+  transition: transform 180ms var(--ease-out-expo),
+              box-shadow 180ms ease;
+  will-change: transform;
+}
+
+.hover-lift-gpu:hover {
+  transform: translateZ(0) translateY(-2px);
+}
+
+/* ---------------------------------------------------------------------------
+   Stepping Pulse — real-time processing heartbeat
+   ---------------------------------------------------------------------------
+   A subtle pulse that plays when real-time processing is happening
+   (enrichment, classification, etc.) — distinct from the main-load ghost.
+   --------------------------------------------------------------------------- */
+
+.stepping-pulse {
+  will-change: opacity;
+  animation: stepping-pulse 800ms var(--ease-out-expo) infinite;
+}
+
+@keyframes stepping-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: translateZ(0);
+  }
+  50% {
+    opacity: 0.7;
+    transform: translateZ(0);
+  }
+}
+
+/* Stepping dot — the "processing" dot that blinks in real time */
+.stepping-dot {
+  will-change: opacity;
+  animation: stepping-dot 1s steps(2) infinite;
+}
+
+@keyframes stepping-dot {
+  0% { opacity: 1; }
+  100% { opacity: 0.3; }
+}
+
+/* Stepping ring — a subtle expanding ring during processing */
+.stepping-ring {
+  will-change: transform, opacity;
+  animation: stepping-ring 1.5s var(--ease-out-expo) infinite;
+}
+
+@keyframes stepping-ring {
+  0% {
+    transform: translateZ(0) scale(0.8);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateZ(0) scale(1.4);
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Cold Start Optimizations
+   --------------------------------------------------------------------------- */
+
+/* First contentful paint priority — promote to compositor immediately */
+.cold-start-priority {
+  content-visibility: visible;
+  contain-intrinsic-size: none;
+  will-change: transform;
+}
+
+/* Deferred paint — mark below-fold content for later rendering */
+.deferred-paint {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
+}
+
+/* ---------------------------------------------------------------------------
+   Scroll-Linked Optimizations
+   --------------------------------------------------------------------------- */
+
+/* Promote scrolling container to its own layer */
+.scroll-layer {
+  will-change: scroll-position;
+  transform: translateZ(0);
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Smooth scroll with GPU layer */
+.smooth-scroll-gpu {
+  scroll-behavior: smooth;
+  will-change: scroll-position;
+  transform: translateZ(0);
+}
+
+/* ---------------------------------------------------------------------------
+   Image Loading Optimizations
+   --------------------------------------------------------------------------- */
+
+/* Placeholder-aspect — reserve space before image loads, zero CLS */
+.img-placeholder {
+  aspect-ratio: var(--img-aspect, 16/9);
+  background: var(--shimmer-base);
+  contain: layout style paint;
+  will-change: opacity;
+}
+
+.img-placeholder > img {
+  opacity: 0;
+  transition: opacity 300ms var(--ease-snappy);
+}
+
+.img-placeholder > img[src]:not([src=""]) {
+  opacity: 1;
+}
+
+/* Blur-up — low-res → full-res transition */
+.img-blur-up {
+  will-change: transform, filter;
+  filter: blur(12px) scale(1.1);
+  transform: translateZ(0);
+  transition: filter 400ms var(--ease-out-expo);
+}
+
+.img-blur-up.loaded {
+  filter: blur(0) scale(1);
+}
+
+/* ---------------------------------------------------------------------------
+   Prefetch Hints
+   --------------------------------------------------------------------------- */
+
+/* Signal that this element's subtree may need GPU soon */
+.prefetch-hint {
+  will-change: transform, opacity;
+}
+
+/* Signal that this region will animate on scroll */
+.scroll-animate-region {
+  will-change: transform;
+  contain: layout style;
+}
+
+/* ---------------------------------------------------------------------------
+   Motion Safety (prefers-reduced-motion)
+   --------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .gpu-layer,
+  .gpu-transform,
+  .gpu-opacity,
+  .gpu-optimize,
+  .tap-instant,
+  .tap-bounce,
+  .hover-lift-gpu,
+  .stepping-pulse,
+  .stepping-ring,
+  .ghost-skeleton,
+  .ghost-shimmer,
+  .content-reveal {
+    will-change: auto;
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

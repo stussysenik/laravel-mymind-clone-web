@@ -6,8 +6,12 @@ import { RedwoodApolloProvider } from '@redwoodjs/web/apollo'
 
 import FatalErrorPage from 'src/pages/FatalErrorPage'
 import { AuthProvider, useAuth } from 'src/auth'
+import { prefetchCommonRenderers } from 'src/lib/lazy'
 
 import './index.css'
+
+// Trigger cold-start prefetch on first idle callback
+prefetchCommonRenderers()
 
 // Sentry — no-ops when DSN is absent
 if (process.env.REDWOOD_ENV_SENTRY_DSN) {

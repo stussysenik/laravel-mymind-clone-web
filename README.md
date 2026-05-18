@@ -70,12 +70,24 @@ byoa/
 │   │   │   ├── theme/          # Theme provider + 9 skin definitions
 │   │   │   ├── themes/         # Theme pack definitions + DaisyUI bridge
 │   │   │   ├── local-ai/       # Hugging Face client-side inference
+│   │   │   ├── stores/         # Zustand UI store (selectedCard, hiddenCards, optimistic mutations)
 │   │   │   ├── haptics.ts      # Web Haptics API wrapper
 │   │   │   ├── graph-worker.ts # Web Worker for D3 force simulation
 │   │   │   ├── imageProxy.ts   # Image resolution + fallback chain
-│   │   │   └── typography.ts   # Font pairing system
-│   │   └── hooks/              # useShakeDetection, usePersistedViewMode, useSwipe
+│   │   │   ├── typography.ts   # Font pairing system
+│   │   │   ├── lazy.tsx        # Lazy loading infrastructure (prefetch, IntersectionObserver, ghost skeletons)
+│   │   │   ├── eventStream.ts  # RxJS reactive event bus (typed subjects, debounced streams, app-wide pub/sub)
+│   │   │   ├── animation-rhythms.css  # GPU-bound dual-rhythm animation system (will-change, contain, ghost/core layers)
+│   │   │   └── realtimeCards.ts # Supabase realtime card update hook
+│   │   └── hooks/              # useShakeDetection, usePersistedViewMode, useSwipe, useFeedMachine (XState v5)
 │   └── public/                 # Static assets + self-hosted fonts
+│
+├── packages/decision-tree/     # Shared workspace (XState v5 + Effect-TS)
+│   └── src/
+│       ├── feedMachine.ts      # XState v5 state machine (cards, pagination, realtime)
+│       ├── effects.ts          # Effect-TS typed async boundaries (retry, timeout, DI)
+│       ├── grouping.ts         # Card partitioning logic
+│       └── types.ts            # Discriminated unions (_tag pattern)
 │
 └── mymind_enrichment/          # Elixir/Phoenix enrichment service (OTP-supervised)
 ```
@@ -99,6 +111,12 @@ Fallback path:
 ### Key Patterns
 
 - **RedwoodJS Cells** — Loading, Empty, Error, and Success states co-located with GraphQL queries
+- **XState v5 + Effect-TS** — Feed machine orchestration via `@byoa/decision-tree` shared workspace package. State machines model card fetching, pagination, mutations, and real-time updates with typed discriminated unions. Effect-TS provides typed async boundaries with retry policies and DI.
+- **Zustand UI Store** — Lightweight reactive state for UI concerns (selectedCard, hiddenCardIds, optimistic cards, live enrichment). Individual selectors prevent full-store re-renders.
+- **RxJS Event Bus** — Typed reactive streams (`eventStream.ts`) replace DOM CustomEvent dispatch. Pre-composed streams with `debounceTime`, `distinctUntilChanged`, and `shareReplay`. `anyCardMutation$` merges saved/updated/changed card events into a single stream.
+- **GPU-Bound Animation System** — Dual-rhythm architecture: Rhythm-A (Main Wait — ghost breathing/shimmer during data loads) + Rhythm-B (Stepping RT — micro-interaction pulses during real-time processing). All animations use compositor-only properties (`transform` + `opacity`) with `will-change` hints and `contain` isolation for 60fps on mobile.
+- **Cold Start Optimization** — `requestIdleCallback` preloads frequently-used card renderers (Twitter, YouTube, Amazon, Goodreads) on first idle. `IntersectionObserver` prefetches renderers 200px before cards enter viewport. Priority cards above-fold render synchronously.
+- **Ghost Loading** — Zero-CLS skeleton placeholders match exact card dimensions. Ghost dissolve → content reveal transitions prevent layout shift during data arrival.
 - **Optimistic mutations** — `makeOptimisticCardAction` helper for instant UI feedback
 - **Platform-specific renderers** — Lazy-loaded card components for each content type
 - **Search broker** — Intelligent routing between full-text and semantic search based on query analysis
@@ -106,7 +124,7 @@ Fallback path:
 - **Sidecar-first enrichment** — unstable scrape/classify/title work should run in Phoenix first. The sidecar persists an `enrichmentTrace` in card metadata and exposes replay/diagnostics endpoints so failed or odd decisions can be inspected after the fact.
 - **Provenance-first enrichment** — cards now carry machine-readable enrichment provenance: dispatch route, per-stage trace events, classification model attempts, tag recovery diagnostics, lifecycle attempts, contract snapshots, and attention events. Fallback and recovery are visible states, not silent behavior.
 - **Operational feedback loop** — degraded runs can emit attention notifications and bounded auto-retries so timeout/fallback cards become diagnosable incidents instead of silent regressions.
-- **State direction** — The frontend should converge on predictable atom/store state instead of incidental local drift. `nanostores` is the preferred direction for shared client state, with `zustand`/`jotai` acceptable only when a narrower fit is justified.
+- **State direction** — UI-level state lives in a Zustand store (`uiStore.ts`) with atomic selectors for zero re-render spill. XState v5 handles data/network orchestration. DOM events bridge to type-safe RxJS streams for cross-component communication.
 
 ### Knowledge Integrity
 
@@ -119,11 +137,11 @@ BYOA is a knowledge project first. Visible card text has to stay deterministic a
 
 ### Tooling Direction
 
-The current app already runs on Vite. Long-term project defaults should continue moving toward:
+The current app already runs on Vite. Production defaults:
 
 - **Bun** for package/runtime workflows where Redwood compatibility allows it.
 - **OXC** for fast lint/parse infrastructure as the repo tooling modernizes.
-- **Store-first React state** (`nanostores` preferred) for cross-surface card state that needs to stay predictable and testable.
+- **Zustand + RxJS** — Zustand for UI state (immediate), RxJS for reactive event streams (cross-component pub/sub with debounce/dedup). XState v5 handles complex data/network state machines via `@byoa/decision-tree`.
 
 ---
 

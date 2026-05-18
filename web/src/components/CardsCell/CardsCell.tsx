@@ -2,7 +2,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useState,
   type KeyboardEvent,
 } from 'react'
 
@@ -21,10 +20,16 @@ import {
   toFeedCard,
   type FeedCardRecord,
 } from 'src/components/FeedCellShared/FeedCellShared'
+import { anyCardMutation$, emit } from 'src/lib/eventStream'
 import {
   mergeFeedCardRecord,
   useRealtimeCardUpdates,
 } from 'src/lib/realtimeCards'
+import {
+  selectVisibleCards,
+  useUIStore,
+  type FeedCardRecord as StoreFeedCardRecord,
+} from 'src/lib/stores/uiStore'
 import type { Card } from 'src/lib/types'
 
 export const QUERY = gql`
@@ -63,12 +68,9 @@ const ARCHIVE_CARD_MUTATION = gql`
 `
 
 /**
- * Loading skeleton — masonry layout with shimmer placeholders of varying heights.
- * Uses the same CSS columns approach as the real grid so the skeleton
- * feels spatially consistent while data loads.
+ * Loading skeleton — masonry layout with dual-rhythm ghost shimmer.
  */
 export const Loading = () => {
-  // Fixed heights so they don't re-randomize on each render
   const heights = [180, 260, 160, 300, 200, 240, 280, 190]
   return (
     <div className="px-4 py-6" style={{ maxWidth: 1200, margin: '0 auto' }}>
@@ -76,11 +78,12 @@ export const Loading = () => {
         {heights.map((h) => (
           <div key={h} className="masonry-item">
             <div
-              className="animate-pulse"
+              className="ghost-skeleton ghost-shimmer"
               style={{
                 height: h,
                 borderRadius: 12,
                 backgroundColor: 'var(--shimmer-base)',
+                contain: 'layout style paint',
               }}
             />
           </div>
@@ -90,9 +93,6 @@ export const Loading = () => {
   )
 }
 
-/**
- * Empty state — centered serif italic prompt, MyMind aesthetic.
- */
 export const Empty = () => (
   <div
     className="flex flex-col items-center justify-center px-4 py-32"
@@ -116,6 +116,23 @@ export const Failure = ({ error }: CellFailureProps) => (
   </div>
 )
 
+// =============================================================================
+// Zustand selectors — subscribe to individual slices for optimal re-renders
+// =============================================================================
+
+const selSelectedCard = (s: ReturnType<typeof useUIStore.getState>) => s.selectedCard
+const selSelectedCardId = (s: ReturnType<typeof useUIStore.getState>) => s.selectedCardId
+const selHiddenCardIds = (s: ReturnType<typeof useUIStore.getState>) => s.hiddenCardIds
+const selOptimisticCards = (s: ReturnType<typeof useUIStore.getState>) => s.optimisticCards
+const selLiveCards = (s: ReturnType<typeof useUIStore.getState>) => s.liveCards
+
+const selSelectCard = (s: ReturnType<typeof useUIStore.getState>) => s.selectCard
+const selHideCards = (s: ReturnType<typeof useUIStore.getState>) => s.hideCards
+const selUnhideCard = (s: ReturnType<typeof useUIStore.getState>) => s.unhideCard
+const selAddOptimisticCard = (s: ReturnType<typeof useUIStore.getState>) => s.addOptimisticCard
+const selClearOptimisticCards = (s: ReturnType<typeof useUIStore.getState>) => s.clearOptimisticCards
+const selUpsertLiveCard = (s: ReturnType<typeof useUIStore.getState>) => s.upsertLiveCard
+
 export const Success = ({
   cards: data,
   onNextPage,
@@ -126,83 +143,108 @@ export const Success = ({
 }) => {
   const { cards, total, page, pageSize, hasMore } = data
   const [archiveCardMutation] = useMutation(ARCHIVE_CARD_MUTATION)
-  const [selectedCard, setSelectedCard] = useState<Card | null>(null)
-  const [hiddenCardIds, setHiddenCardIds] = useState<Set<string>>(new Set())
-  const [optimisticCards, setOptimisticCards] = useState<FeedCardRecord[]>([])
-  const [liveCards, setLiveCards] = useState<Record<string, FeedCardRecord>>({})
-  const mergedCards = useMemo(
-    () => [
-      ...optimisticCards
-        .filter(
-          (optimisticCard) =>
-            !cards.some((serverCard) => serverCard.id === optimisticCard.id)
-        )
-        .map((card) => liveCards[card.id] ? mergeFeedCardRecord(card, liveCards[card.id]) : card),
-      ...cards.map((card) => {
-        const feedCard = card as FeedCardRecord
-        return liveCards[card.id]
-          ? mergeFeedCardRecord(feedCard, liveCards[card.id])
-          : feedCard
-      }),
-    ],
-    [cards, liveCards, optimisticCards]
-  )
-  const visibleTotal = Math.max(
-    0,
-    total + optimisticCards.length - hiddenCardIds.size
-  )
-  const totalPages = Math.max(1, Math.ceil(visibleTotal / pageSize))
-  const visibleCards = mergedCards.filter(
-    (card) => !hiddenCardIds.has(card.id) && !card.archivedAt && !card.deletedAt
+
+  // Zustand UI state — individual selectors prevent full-store re-renders
+  const selectedCard = useUIStore(selSelectedCard)
+  const hiddenCardIds = useUIStore(selHiddenCardIds)
+  const optimisticCards = useUIStore(selOptimisticCards)
+  const liveCards = useUIStore(selLiveCards)
+  const selectCard = useUIStore(selSelectCard)
+  const hideCards = useUIStore(selHideCards)
+  const unhideCard = useUIStore(selUnhideCard)
+  const addOptimisticCard = useUIStore(selAddOptimisticCard)
+  const clearOptimisticCards = useUIStore(selClearOptimisticCards)
+  const upsertLiveCard = useUIStore(selUpsertLiveCard)
+
+  // Derived visible cards via Zustand utility
+  const visibleCards = useMemo(
+    () =>
+      selectVisibleCards(
+        cards as unknown as StoreFeedCardRecord[],
+        hiddenCardIds,
+        optimisticCards as StoreFeedCardRecord[],
+        liveCards,
+      ),
+    [cards, hiddenCardIds, optimisticCards, liveCards],
   )
 
+  const visibleTotal = Math.max(
+    0,
+    total + optimisticCards.length - hiddenCardIds.size,
+  )
+  const totalPages = Math.max(1, Math.ceil(visibleTotal / pageSize))
+
+  // Close modal if selected card disappears from visible set
   useEffect(() => {
     if (
       selectedCard &&
       !visibleCards.some((card) => card.id === selectedCard.id)
     ) {
-      setSelectedCard(null)
+      selectCard(null)
     }
-  }, [selectedCard, visibleCards])
+  }, [selectedCard, visibleCards, selectCard])
 
+  // Remove optimistic cards that have arrived from the server
   useEffect(() => {
-    setOptimisticCards((current) =>
-      current.filter(
-        (optimisticCard) =>
-          !cards.some((serverCard) => serverCard.id === optimisticCard.id)
-      )
-    )
+    for (const card of cards) {
+      useUIStore.getState().removeOptimisticCard(card.id)
+    }
   }, [cards])
 
-  const handleRealtimeCardUpdate = useCallback((updatedCard: FeedCardRecord) => {
-    setLiveCards((current) => ({
-      ...current,
-      [updatedCard.id]: updatedCard,
-    }))
-
-    setOptimisticCards((current) =>
-      current.map((card) =>
-        card.id === updatedCard.id
-          ? mergeFeedCardRecord(card, updatedCard)
-          : card
-      )
-    )
-
-    setSelectedCard((current) =>
-      current?.id === updatedCard.id ? toFeedCard(updatedCard) : current
-    )
-  }, [])
+  // === Real-time enrichment via Zustand store (driven by Supabase polling) ===
+  const handleRealtimeCardUpdate = useCallback(
+    (updatedCard: FeedCardRecord) => {
+      upsertLiveCard(updatedCard as StoreFeedCardRecord)
+    },
+    [upsertLiveCard],
+  )
 
   useRealtimeCardUpdates(handleRealtimeCardUpdate)
 
+  // === RxJS Event Stream: subscribe to app-wide card events ===
+  useEffect(() => {
+    const sub = anyCardMutation$.subscribe((event) => {
+      switch (event.type) {
+        case 'saved': {
+          const detail = event.payload
+          if (!detail.id) return
+          const optimisticCard: StoreFeedCardRecord = {
+            id: detail.id,
+            userId: detail.userId ?? null,
+            type: detail.type,
+            title: detail.title ?? null,
+            content: detail.content ?? null,
+            url: detail.url ?? null,
+            imageUrl: detail.imageUrl ?? null,
+            metadata: (detail.metadata ?? {}) as Record<string, unknown>,
+            tags: detail.tags ?? [],
+            createdAt: detail.createdAt ?? new Date().toISOString(),
+            updatedAt: detail.updatedAt ?? null,
+            archivedAt: detail.archivedAt ?? null,
+            deletedAt: detail.deletedAt ?? null,
+          }
+          addOptimisticCard(optimisticCard)
+          break
+        }
+        case 'changed': {
+          clearOptimisticCards()
+          break
+        }
+        default:
+          break
+      }
+    })
+
+    return () => sub.unsubscribe()
+  }, [addOptimisticCard, clearOptimisticCards])
+
+  // === DOM Event bridge — backward compat for components that dispatch via window ===
   useEffect(() => {
     const handleCardSaved = (event: Event) => {
       const detail = (event as CustomEvent<Partial<FeedCardRecord>>).detail
-      if (!detail?.id) {
-        return
-      }
+      if (!detail?.id) return
 
-      const optimisticCard: FeedCardRecord = {
+      const card: StoreFeedCardRecord = {
         id: detail.id,
         userId: detail.userId ?? null,
         type: detail.type ?? 'website',
@@ -210,7 +252,7 @@ export const Success = ({
         content: detail.content ?? null,
         url: detail.url ?? null,
         imageUrl: detail.imageUrl ?? null,
-        metadata: detail.metadata ?? {},
+        metadata: (detail.metadata ?? {}) as Record<string, unknown>,
         tags: detail.tags ?? [],
         createdAt: detail.createdAt ?? new Date().toISOString(),
         updatedAt: detail.updatedAt ?? detail.createdAt ?? new Date().toISOString(),
@@ -218,14 +260,14 @@ export const Success = ({
         deletedAt: detail.deletedAt ?? null,
       }
 
-      setOptimisticCards((current) => {
-        const next = current.filter((card) => card.id !== optimisticCard.id)
-        return [optimisticCard, ...next]
-      })
+      addOptimisticCard(card)
+      // Also emit to RxJS bus so other subscribers get the event
+      emit('card:saved', detail as Parameters<typeof emit<'card:saved'>>[1])
     }
 
     const handleCardsChanged = () => {
-      setOptimisticCards([])
+      clearOptimisticCards()
+      emit('cards:changed', { refresh: true })
     }
 
     window.addEventListener('card-saved', handleCardSaved)
@@ -235,45 +277,45 @@ export const Success = ({
       window.removeEventListener('card-saved', handleCardSaved)
       window.removeEventListener('cards-changed', handleCardsChanged)
     }
-  }, [])
+  }, [addOptimisticCard, clearOptimisticCards])
 
-  const handleArchive = (id: string) => {
-    const previousSelectedCard = selectedCard
-    setHiddenCardIds((current) => new Set(current).add(id))
+  // === Archive handler with optimistic removal via Zustand ===
+  const handleArchive = useCallback(
+    (id: string) => {
+      const prevId = useUIStore.getState().selectedCardId
+      hideCards([id])
 
-    if (previousSelectedCard?.id === id) {
-      setSelectedCard(null)
-    }
-
-    void archiveCardMutation({ variables: { id } }).catch((error) => {
-      console.error('[CardsCell] Archive failed:', error)
-      setHiddenCardIds((current) => {
-        const next = new Set(current)
-        next.delete(id)
-        return next
-      })
-      if (previousSelectedCard?.id === id) {
-        setSelectedCard(previousSelectedCard)
+      if (prevId === id) {
+        selectCard(null)
       }
-    })
-  }
+
+      void archiveCardMutation({ variables: { id } }).catch((error) => {
+        console.error('[CardsCell] Archive failed:', error)
+        unhideCard(id)
+        if (prevId === id) {
+          // Re-select the card if we have it in our cards list
+          const card = cards.find((c) => c.id === id)
+          if (card) selectCard(toFeedCard(card as unknown as FeedCardRecord))
+        }
+      })
+    },
+    [archiveCardMutation, cards, hideCards, selectCard, unhideCard],
+  )
 
   return (
     <div className="px-4 py-6" style={{ maxWidth: 1200, margin: '0 auto' }}>
-      {/* Card count */}
       <div className="mb-4 flex items-center justify-between">
         <p className="text-xs" style={{ color: 'var(--foreground-muted)' }}>
           {visibleTotal} cards
         </p>
       </div>
 
-      {/* Masonry grid — 2 cols mobile, 3 cols desktop (CSS columns) */}
       {visibleCards.length === 0 ? (
         <Empty />
       ) : (
         <div className="masonry-grid">
           {visibleCards.map((card) => {
-            const feedCard = card as FeedCardRecord
+            const feedCard = card as unknown as FeedCardRecord
 
             return (
               <div key={card.id} className="masonry-item">
@@ -281,11 +323,11 @@ export const Success = ({
                   className="card-base cursor-pointer"
                   role="button"
                   tabIndex={0}
-                  onClick={() => setSelectedCard(toFeedCard(feedCard))}
+                  onClick={() => selectCard(toFeedCard(feedCard))}
                   onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault()
-                      setSelectedCard(toFeedCard(feedCard))
+                      selectCard(toFeedCard(feedCard))
                     }
                   }}
                 >
@@ -298,7 +340,6 @@ export const Success = ({
         </div>
       )}
 
-      {/* Pagination controls */}
       {totalPages > 1 && (
         <div className="mt-8 flex flex-col items-center gap-3 pb-4">
           <p className="text-xs" style={{ color: 'var(--foreground-muted)' }}>
@@ -309,7 +350,7 @@ export const Success = ({
             {page > 1 && onPrevPage && (
               <button
                 onClick={onPrevPage}
-                className="rounded-lg px-4 py-2 text-sm font-medium transition-colors"
+                className="tactile-btn rounded-lg px-4 py-2 text-sm font-medium transition-colors"
                 style={{
                   backgroundColor: 'var(--surface-card)',
                   color: 'var(--foreground)',
@@ -322,7 +363,7 @@ export const Success = ({
             {hasMore && onNextPage && (
               <button
                 onClick={onNextPage}
-                className="rounded-lg px-4 py-2 text-sm font-medium transition-colors"
+                className="tactile-btn rounded-lg px-4 py-2 text-sm font-medium transition-colors"
                 style={{
                   backgroundColor: 'var(--foreground)',
                   color: 'var(--background)',
@@ -335,11 +376,10 @@ export const Success = ({
         </div>
       )}
 
-      {/* Detail modal — opens when a card is clicked */}
       <CardDetailModal
         card={selectedCard}
         isOpen={selectedCard !== null}
-        onClose={() => setSelectedCard(null)}
+        onClose={() => selectCard(null)}
         onArchive={handleArchive}
       />
     </div>

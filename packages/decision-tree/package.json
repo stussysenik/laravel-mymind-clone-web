@@ -1,0 +1,15 @@
+{
+  "name": "@byoa/decision-tree",
+  "version": "0.0.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "dependencies": {
+    "@xstate/react": "^5.0.0",
+    "effect": "^3.0.0",
+    "xstate": "^5.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}
