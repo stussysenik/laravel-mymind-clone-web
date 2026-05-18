@@ -12,6 +12,7 @@ WORKDIR /app
 COPY package.json yarn.lock .yarnrc.yml ./
 COPY api/package.json api/
 COPY web/package.json web/
+COPY packages/decision-tree/package.json packages/decision-tree/
 COPY .yarn .yarn
 
 # Install dependencies
@@ -23,6 +24,7 @@ COPY graphql.config.js .
 COPY .env.production .
 COPY api api
 COPY web web
+COPY packages packages
 
 # Generate Prisma client + GraphQL types
 RUN yarn rw prisma generate
