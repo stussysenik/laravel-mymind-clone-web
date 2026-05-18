@@ -266,12 +266,9 @@ export const themeScript = `
     if (pack && pack !== '${DEFAULT_PACK}') {
       document.documentElement.setAttribute('data-theme', pack);
     } else {
-      var theme = localStorage.getItem('${STORAGE_KEY}');
-      var resolved = theme === 'dark' ? 'dark' :
-                     theme === 'light' ? 'light' :
-                     window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', resolved);
-      document.documentElement.style.colorScheme = resolved;
+      var theme = localStorage.getItem('${STORAGE_KEY}') || 'light';
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.style.colorScheme = theme;
     }
   } catch (e) {}
 })();

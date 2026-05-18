@@ -7,6 +7,7 @@ import { RedwoodApolloProvider } from '@redwoodjs/web/apollo'
 import FatalErrorPage from 'src/pages/FatalErrorPage'
 import { AuthProvider, useAuth } from 'src/auth'
 import { prefetchCommonRenderers } from 'src/lib/lazy'
+import { ThemeProvider } from 'src/lib/theme'
 
 import './index.css'
 
@@ -41,8 +42,10 @@ const App = ({ children }: AppProps) => (
       <RedwoodProvider titleTemplate="%PageTitle | %AppTitle">
         <AuthProvider>
           <RedwoodApolloProvider useAuth={useAuth}>
-            <ColdStartPrefetch />
-            {children}
+            <ThemeProvider>
+              <ColdStartPrefetch />
+              {children}
+            </ThemeProvider>
           </RedwoodApolloProvider>
         </AuthProvider>
       </RedwoodProvider>
