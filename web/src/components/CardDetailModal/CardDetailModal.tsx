@@ -250,7 +250,8 @@ export function CardDetailModal({
       }
       return metaImages
     }
-  ).map((source) => source.src)
+    return []
+  })().map((source) => typeof source === 'string' ? source : (source as { src: string }).src)
   const authorAvatarUrl = getBrowserImageUrl(
     typeof card?.metadata?.authorAvatar === 'string'
       ? card.metadata.authorAvatar

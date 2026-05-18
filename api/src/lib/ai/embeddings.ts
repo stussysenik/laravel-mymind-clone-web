@@ -302,46 +302,6 @@ export function getEmbeddingCompatibility(): EmbeddingCompatibility {
   }
 }
 
-export function getEmbeddingAvailability(): EmbeddingAvailability {
-  const current = getEmbeddingProvider();
-  if (current) {
-    return {
-      configured: true,
-      provider: current.name,
-      model: current.model,
-      dimension: current.name === 'gemini' ? GEMINI_EMBEDDING_DIMENSION : 1536,
-      reason: null,
-    };
-  }
-
-  if (EMBEDDING_PROVIDER === 'gemini' && !GOOGLE_API_KEY && !OPENAI_API_KEY) {
-    return {
-      configured: false,
-      provider: null,
-      model: null,
-      dimension: null,
-      reason: 'GOOGLE_API_KEY is not configured',
-    };
-  }
-
-  if (EMBEDDING_PROVIDER === 'openai' && !OPENAI_API_KEY && !GOOGLE_API_KEY) {
-    return {
-      configured: false,
-      provider: null,
-      model: null,
-      dimension: null,
-      reason: 'OPENAI_API_KEY is not configured',
-    };
-  }
-
-  return {
-    configured: false,
-    provider: null,
-    model: null,
-    dimension: null,
-    reason: 'No embedding provider configured',
-  };
-}
 
 export async function embedDocument(text: string): Promise<number[]> {
   const current = getEmbeddingProvider()

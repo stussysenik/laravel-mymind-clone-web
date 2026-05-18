@@ -22,10 +22,6 @@ import {
   type RetrievalSignals,
 } from './retrievalContract'
 
-const normalizeSearchToken = (value: string) => value.trim().replace(/^#+/, '')
-const normalizeTagToken = (value: string) =>
-  normalizeTag(normalizeSearchToken(value))
-
 type SearchCardsArgs = {
   query?: string | null
   type?: string | null

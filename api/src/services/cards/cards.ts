@@ -94,51 +94,6 @@ export const randomCards: QueryResolvers['randomCards'] = async ({
 
 export const saveCard: MutationResolvers['saveCard'] = async ({ input }) => {
   const userId = context.currentUser!.id
-  const clientMetadata =
-    input.clientClassification &&
-    typeof input.clientClassification === 'object' &&
-    !Array.isArray(input.clientClassification)
-      ? (input.clientClassification as Record<string, unknown>)
-      : {}
-  const contentLength = (input.content?.length || 0) + (input.title?.length || 0)
-  const timing = createEnrichmentTiming(
-    input.url ? detectPlatform(input.url) : input.type || 'generic',
-    contentLength,
-    !!input.imageUrl
-  )
-
-  const card = await db.card.create({
-    data: {
-      userId,
-      type: initialLocalState.type || input.type || 'website',
-      title: initialLocalState.title || null,
-      content: input.content || null,
-      url: input.url || null,
-      imageUrl: input.imageUrl || null,
-      tags: input.tags || [],
-      metadata: {
-        ...clientMetadata,
-        processing: true,
-        enrichmentStage: 'queued',
-        enrichmentTiming: {
-          startedAt: timing.startedAt,
-          estimatedTotalMs: timing.estimatedTotalMs,
-          platform: timing.platform,
-        },
-      },
-    },
-  })
-
-  // Save is the single entry point for new-card enrichment.
-  enrichCardPipeline(card.id).catch((err) => {
-    logger.error({ cardId: card.id, err }, 'Background enrichment failed')
-  })
-
-  return card
-}
-
-export const saveCard: MutationResolvers['saveCard'] = async ({ input }) => {
-  const userId = context.currentUser!.id
   const card = await createCardForUser(userId, input)
   clearGraphCache(userId)
   return card
