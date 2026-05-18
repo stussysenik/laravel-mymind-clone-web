@@ -93,17 +93,48 @@ export const Loading = () => {
   )
 }
 
-export const Empty = () => (
+export const Empty = ({ mode }: { mode?: string }) => (
   <div
     className="flex flex-col items-center justify-center px-4 py-32"
     style={{ minHeight: '60vh' }}
   >
-    <p
-      className="font-serif text-2xl italic"
-      style={{ color: 'var(--foreground-muted)' }}
-    >
-      Your mind, organized
-    </p>
+    {mode === 'ARCHIVE' ? (
+      <>
+        <p
+          className="font-serif text-2xl italic"
+          style={{ color: 'var(--foreground-muted)' }}
+        >
+          No archived cards
+        </p>
+        <p className="mt-2 text-sm" style={{ color: 'var(--foreground-muted)' }}>
+          Cards you archive will appear here.
+        </p>
+      </>
+    ) : mode === 'TRASH' ? (
+      <>
+        <p
+          className="font-serif text-2xl italic"
+          style={{ color: 'var(--foreground-muted)' }}
+        >
+          Trash is empty
+        </p>
+        <p className="mt-2 text-sm" style={{ color: 'var(--foreground-muted)' }}>
+          Deleted cards will appear here for 30 days before permanent removal.
+        </p>
+      </>
+    ) : (
+      <>
+        <p
+          className="font-serif text-2xl italic"
+          style={{ color: 'var(--foreground-muted)' }}
+        >
+          Your mind, organized
+        </p>
+        <p className="mt-2 text-sm" style={{ color: 'var(--foreground-muted)' }}>
+          Save anything — articles, images, notes, tweets.
+        </p>
+      </>
+    )}
   </div>
 )
 
@@ -135,11 +166,13 @@ const selUpsertLiveCard = (s: ReturnType<typeof useUIStore.getState>) => s.upser
 
 export const Success = ({
   cards: data,
+  mode = 'DEFAULT',
   onNextPage,
   onPrevPage,
 }: CellSuccessProps<CardsQuery, CardsQueryVariables> & {
   onNextPage?: () => void
   onPrevPage?: () => void
+  mode?: string
 }) => {
   const { cards, total, page, pageSize, hasMore } = data
   const [archiveCardMutation] = useMutation(ARCHIVE_CARD_MUTATION)
@@ -157,6 +190,7 @@ export const Success = ({
   const upsertLiveCard = useUIStore(selUpsertLiveCard)
 
   // Derived visible cards via Zustand utility
+  const _mode = mode as 'DEFAULT' | 'ARCHIVE' | 'TRASH'
   const visibleCards = useMemo(
     () =>
       selectVisibleCards(
@@ -164,8 +198,9 @@ export const Success = ({
         hiddenCardIds,
         optimisticCards as StoreFeedCardRecord[],
         liveCards,
+        _mode,
       ),
-    [cards, hiddenCardIds, optimisticCards, liveCards],
+    [cards, hiddenCardIds, optimisticCards, liveCards, _mode],
   )
 
   const visibleTotal = Math.max(
@@ -308,10 +343,39 @@ export const Success = ({
         <p className="text-xs" style={{ color: 'var(--foreground-muted)' }}>
           {visibleTotal} cards
         </p>
+        {mode === 'DEFAULT' && (
+          <a
+            href="/archive"
+            className="text-xs text-[var(--foreground-muted)] hover:text-amber-600 transition-colors flex items-center gap-1"
+          >
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            Archived
+          </a>
+        )}
+        {mode === 'ARCHIVE' && (
+          <a
+            href="/"
+            className="text-xs text-[var(--foreground-muted)] hover:text-[var(--accent-primary)] transition-colors"
+          >
+            Back to Everything
+          </a>
+        )}
+        {mode === 'TRASH' && (
+          <a
+            href="/"
+            className="text-xs text-[var(--foreground-muted)] hover:text-[var(--accent-primary)] transition-colors"
+          >
+            Back to Everything
+          </a>
+        )}
       </div>
 
       {visibleCards.length === 0 ? (
-        <Empty />
+        <Empty mode={mode} />
       ) : (
         <div className="masonry-grid">
           {visibleCards.map((card) => {

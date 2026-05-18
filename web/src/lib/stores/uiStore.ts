@@ -187,6 +187,7 @@ export function selectVisibleCards(
   hiddenIds: ReadonlySet<string>,
   optimisticCards: FeedCardRecord[],
   liveCards: Readonly<Record<string, FeedCardRecord>>,
+  mode: 'DEFAULT' | 'ARCHIVE' | 'TRASH' = 'DEFAULT',
 ): FeedCardRecord[] {
   const merged = [
     ...optimisticCards
@@ -205,8 +206,8 @@ export function selectVisibleCards(
   return merged.filter(
     (card) =>
       !hiddenIds.has(card.id) &&
-      !card.archivedAt &&
-      !card.deletedAt,
+      (mode === 'ARCHIVE' || !card.archivedAt) &&
+      (mode === 'TRASH' || !card.deletedAt),
   )
 }
 
