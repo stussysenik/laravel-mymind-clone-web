@@ -229,22 +229,49 @@ Two core models in PostgreSQL with pgvector extension:
 
 ## Deployment
 
-BYOA is self-hosted on [Hetzner](https://hetzner.cloud) (cpx22, 4GB RAM, Nuremberg) via [Coolify](https://coolify.io). The architecture is designed for safe coexistence with other projects on the same VPS.
+BYOA is self-hosted on [Hetzner](https://hetzner.cloud) (cpx22, 4GB RAM, Nuremberg). The Docker container runs on the Coolify-managed Docker network with Traefik labels for TLS and routing.
 
 | Service | URL |
 |---|---|
 | **Production** | [byoa.stussysenik.com](https://byoa.stussysenik.com) |
-| **Coolify Dashboard** | [http://178.105.136.131:8000](http://178.105.136.131:8000) |
 | **PostgreSQL** | Self-hosted via Supabase/Postgres with pgvector |
+
+### Source of Truth
+The Prisma schema references `env("DATABASE_URL")`. This variable must be set in the server's `.env` file (for local dev) or in the Docker environment (for production). The production `.env` is at `/app/byoa/.env` on the Hetzner server and is mounted via `--env-file` at container start.
+
+### Deploy Workflow
+```bash
+# On the Hetzner server (SSH as root):
+cd /app/byoa
+git pull origin main
+docker build -t byoa-app:latest .
+docker stop byoa-app && docker rm byoa-app
+docker run -d \
+  --name byoa-app \
+  --env-file /app/byoa/.env \
+  -p 8910:8910 -p 8911:8911 \
+  --restart unless-stopped \
+  --network coolify \
+  --label 'traefik.enable=true' \
+  --label 'traefik.http.routers.byoa.rule=Host(`byoa.stussysenik.com`)' \
+  --label 'traefik.http.routers.byoa.entrypoints=https' \
+  --label 'traefik.http.routers.byoa.tls.certresolver=letsencrypt' \
+  --label 'traefik.http.services.byoa.loadbalancer.server.port=8910' \
+  byoa-app:latest
+```
 
 ### Safe Automated Migrations
 The deployment pipeline uses `yarn rw prisma migrate deploy` within the `docker-entrypoint.sh`. This ensures:
 - **Zero-downtime Schema Updates:** New migrations are applied automatically on every deploy.
 - **Data Integrity:** Unlike `migrate dev`, it **never** resets or drops existing tables, making it safe for production databases shared across multiple services.
-- **Coexistence:** Projects on the same Hetzner node can scale and update their schemas independently without risk of cross-project data loss.
 
-### Deployment Workflow
-Coolify handles the build and deployment automatically on push to `main`. The `Dockerfile` and `docker-entrypoint.sh` orchestrate the migration and service startup.
+### Adding SSH Access
+To gain SSH access to the Hetzner server if locked out:
+1. Add your SSH key to Hetzner Cloud: `hcloud ssh-key create --name deploy --public-key-from-file ~/.ssh/id_ed25519.pub`
+2. Enable rescue mode: `hcloud server enable-rescue --ssh-keys deploy <server-id>`
+3. Reboot: `hcloud server reboot <server-id>`
+4. SSH in as root, mount the disk (`mount /dev/sda1 /mnt`), add your pubkey to `/mnt/root/.ssh/authorized_keys`
+5. Disable rescue and reboot back to normal
 
 
 ---
