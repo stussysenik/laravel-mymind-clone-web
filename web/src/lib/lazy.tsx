@@ -12,7 +12,7 @@
 // =============================================================================
 
 import React, { Suspense, useEffect, useRef, type ComponentType, type FC } from 'react'
-import type { CardType } from '@byoa/decision-tree'
+import type { CardType } from 'src/lib/types'
 
 // =============================================================================
 // Preload Registry — prevent duplicate prefetches

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 
 import * as Sentry from '@sentry/react'
 import { FatalErrorBoundary, RedwoodProvider } from '@redwoodjs/web'
@@ -9,9 +9,6 @@ import { AuthProvider, useAuth } from 'src/auth'
 import { prefetchCommonRenderers } from 'src/lib/lazy'
 
 import './index.css'
-
-// Trigger cold-start prefetch on first idle callback
-prefetchCommonRenderers()
 
 // Sentry — no-ops when DSN is absent
 if (process.env.REDWOOD_ENV_SENTRY_DSN) {
@@ -27,6 +24,13 @@ if (process.env.REDWOOD_ENV_SENTRY_DSN) {
   })
 }
 
+function ColdStartPrefetch() {
+  useEffect(() => {
+    prefetchCommonRenderers()
+  }, [])
+  return null
+}
+
 interface AppProps {
   children?: ReactNode
 }
@@ -37,6 +41,7 @@ const App = ({ children }: AppProps) => (
       <RedwoodProvider titleTemplate="%PageTitle | %AppTitle">
         <AuthProvider>
           <RedwoodApolloProvider useAuth={useAuth}>
+            <ColdStartPrefetch />
             {children}
           </RedwoodApolloProvider>
         </AuthProvider>
