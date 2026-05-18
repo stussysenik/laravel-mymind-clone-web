@@ -7,7 +7,7 @@
     ]
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "yarn rw dev",
     "dev:redwood": "yarn rw dev",
     "build": "turbo run build",
     "build:redwood": "yarn rw build",
