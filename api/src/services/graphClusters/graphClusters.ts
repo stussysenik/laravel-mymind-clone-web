@@ -37,8 +37,10 @@ async function validateNodeIds(nodeIds: string[], userId: string): Promise<strin
   return nodeIds
 }
 
-export const graphClusters: QueryResolvers['graphClusters'] = async ({ spaceId }) => {
-  const userId = context.currentUser!.id
+export const graphClusters: QueryResolvers['graphClusters'] = async (args, obj) => {
+  const { spaceId } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   const where: any = { userId }
   if (spaceId !== undefined) {
@@ -51,16 +53,20 @@ export const graphClusters: QueryResolvers['graphClusters'] = async ({ spaceId }
   })
 }
 
-export const graphCluster: QueryResolvers['graphCluster'] = async ({ id }) => {
-  const userId = context.currentUser!.id
+export const graphCluster: QueryResolvers['graphCluster'] = async (args, obj) => {
+  const { id } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   return db.graphCluster.findFirst({
     where: { id, userId },
   })
 }
 
-export const createGraphCluster: MutationResolvers['createGraphCluster'] = async ({ input }) => {
-  const userId = context.currentUser!.id
+export const createGraphCluster: MutationResolvers['createGraphCluster'] = async (args, obj) => {
+  const { input } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   // Validate name
   if (!input.name || input.name.trim().length === 0) {
@@ -89,8 +95,10 @@ export const createGraphCluster: MutationResolvers['createGraphCluster'] = async
   })
 }
 
-export const updateGraphCluster: MutationResolvers['updateGraphCluster'] = async ({ id, input }) => {
-  const userId = context.currentUser!.id
+export const updateGraphCluster: MutationResolvers['updateGraphCluster'] = async (args, obj) => {
+  const { id, input } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   // Verify ownership
   const existing = await db.graphCluster.findFirst({ where: { id, userId } })
@@ -129,8 +137,10 @@ export const updateGraphCluster: MutationResolvers['updateGraphCluster'] = async
   })
 }
 
-export const deleteGraphCluster: MutationResolvers['deleteGraphCluster'] = async ({ id }) => {
-  const userId = context.currentUser!.id
+export const deleteGraphCluster: MutationResolvers['deleteGraphCluster'] = async (args, obj) => {
+  const { id } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   // Verify ownership
   const existing = await db.graphCluster.findFirst({ where: { id, userId } })

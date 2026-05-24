@@ -13,9 +13,11 @@ export const exportJob = ({ jobId }) => {
   return jobs[jobId] || null
 }
 
-export const startExport = async ({ options }) => {
+export const startExport = async (args, obj) => {
+  const { options } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
   const jobId = randomUUID()
-  const userId = context.currentUser.id
+  const userId = ctx.currentUser.id
 
   jobs[jobId] = {
     jobId,

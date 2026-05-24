@@ -8,15 +8,6 @@
 @import './lib/themes/skins/glassmorphic.css';
 @import './lib/animation-rhythms.css';
 
-/**
- * START --- SETUP TAILWINDCSS EDIT
- */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-/**
- * END --- SETUP TAILWINDCSS EDIT
- */
 
 /**
  * MyMind Clone - Global Styles (RedwoodJS)

@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from 'src/auth'
 import { prefetchCommonRenderers } from 'src/lib/lazy'
 import { ThemeProvider } from 'src/lib/theme'
 
+import 'virtual:uno.css'
 import './index.css'
 
 // Sentry — no-ops when DSN is absent

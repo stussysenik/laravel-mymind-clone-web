@@ -117,8 +117,9 @@ export async function listApiTokens({ userId }: ListApiTokensArgs): Promise<ApiT
 // contract: the Settings page must never render a non-null-field error,
 // even if the request arrives before `context.currentUser` is populated
 // or if the Prisma query throws.
-export const apiTokens = async (): Promise<ApiToken[]> => {
-  const currentUser = context.currentUser
+export const apiTokens = async (args: any, obj: any): Promise<ApiToken[]> => {
+  const ctx = (obj as any)?.context ?? context
+  const currentUser = ctx.currentUser
   if (!currentUser) {
     logger.error(
       { event: 'apiTokens.no_current_user' },

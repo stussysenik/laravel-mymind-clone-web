@@ -277,12 +277,10 @@ export function buildScrapedCardUpdate(
 // graphData RESOLVER (unchanged)
 // =============================================================================
 
-export const graphData: QueryResolvers['graphData'] = async ({
-  spaceId,
-  tag,
-  minWeight = 1,
-}) => {
-  const userId = context.currentUser!.id
+export const graphData: QueryResolvers['graphData'] = async (args, obj) => {
+  const { spaceId, tag, minWeight = 1 } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
   const graphCardLimit = (() => {
     const raw = process.env.GRAPH_CARD_LIMIT
     if (raw === '0') {
@@ -384,10 +382,10 @@ export const graphData: QueryResolvers['graphData'] = async ({
 // enrichCard MUTATION
 // =============================================================================
 
-export const enrichCard: MutationResolvers['enrichCard'] = async ({
-  cardId,
-}) => {
-  const userId = context.currentUser!.id
+export const enrichCard: MutationResolvers['enrichCard'] = async (args, obj) => {
+  const { cardId } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
   const card = await db.card.findFirst({ where: { id: cardId, userId } })
   if (!card) throw new Error('Card not found')
 
@@ -919,8 +917,10 @@ export const captureScreenshot: MutationResolvers['captureScreenshot'] =
 // =============================================================================
 
 export const backfillEmbeddings: MutationResolvers['backfillEmbeddings'] =
-  async ({ limit = 100 }) => {
-    const userId = context.currentUser!.id
+  async (args, obj) => {
+    const { limit = 100 } = args ?? {} as any
+    const ctx = (obj as any)?.context ?? context
+    const userId = ctx.currentUser!.id
     const embeddingAvailability = getEmbeddingAvailability()
 
     if (!embeddingAvailability.configured) {

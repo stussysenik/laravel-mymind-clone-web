@@ -25,6 +25,7 @@ import {
   mergeFeedCardRecord,
   useRealtimeCardUpdates,
 } from 'src/lib/realtimeCards'
+import { Button } from '@byoa/ui'
 import {
   selectVisibleCards,
   useUIStore,
@@ -412,29 +413,22 @@ export const Success = ({
           </p>
           <div className="flex items-center gap-2">
             {page > 1 && onPrevPage && (
-              <button
+              <Button
                 onClick={onPrevPage}
-                className="tactile-btn rounded-lg px-4 py-2 text-sm font-medium transition-colors"
-                style={{
-                  backgroundColor: 'var(--surface-card)',
-                  color: 'var(--foreground)',
-                  border: '1px solid var(--border-default)',
-                }}
+                intent="outline"
+                size="small"
               >
                 Previous
-              </button>
+              </Button>
             )}
             {hasMore && onNextPage && (
-              <button
+              <Button
                 onClick={onNextPage}
-                className="tactile-btn rounded-lg px-4 py-2 text-sm font-medium transition-colors"
-                style={{
-                  backgroundColor: 'var(--foreground)',
-                  color: 'var(--background)',
-                }}
+                intent="primary"
+                size="small"
               >
                 Next page
-              </button>
+              </Button>
             )}
           </div>
         </div>

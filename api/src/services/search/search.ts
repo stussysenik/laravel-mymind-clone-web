@@ -6,13 +6,10 @@ const normalizeSearchToken = (value: string) => value.trim().replace(/^#+/, '')
 const normalizeTagToken = (value: string) =>
   normalizeSearchToken(value).toLowerCase()
 
-export const searchCards: QueryResolvers['searchCards'] = async ({
-  query,
-  type,
-  tag,
-  limit = 50,
-}) => {
-  const userId = context.currentUser!.id
+export const searchCards: QueryResolvers['searchCards'] = async (args, obj) => {
+  const { query, type, tag, limit = 50 } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   // Build WHERE clause for filters
   const where: any = {
@@ -119,11 +116,10 @@ export const searchCards: QueryResolvers['searchCards'] = async ({
  * The raw SQL query handles the full scoring in Postgres so we only
  * transfer the final top-N rows over the wire.
  */
-export const similarCards: QueryResolvers['similarCards'] = async ({
-  cardId,
-  limit = 6,
-}) => {
-  const userId = context.currentUser!.id
+export const similarCards: QueryResolvers['similarCards'] = async (args, obj) => {
+  const { cardId, limit = 6 } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   // Verify ownership and fetch the source card's tags
   const sourceCard = await db.card.findFirst({

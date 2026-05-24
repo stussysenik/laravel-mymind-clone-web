@@ -7,7 +7,7 @@
 
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.SUPABASE_URL || process.env.REDWOOD_ENV_SUPABASE_URL
+const supabaseUrl = process.env.REDWOOD_ENV_SUPABASE_URL || process.env.SUPABASE_URL
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
 let _supabaseAdmin: SupabaseClient | null = null
@@ -16,6 +16,12 @@ export function getSupabaseAdmin(): SupabaseClient {
   if (_supabaseAdmin) return _supabaseAdmin
 
   if (!supabaseUrl || !supabaseServiceKey) {
+    console.error('[Supabase] Missing env vars:', { 
+      hasUrl: !!supabaseUrl, 
+      hasKey: !!supabaseServiceKey,
+      envUrl: process.env.REDWOOD_ENV_SUPABASE_URL,
+      directUrl: process.env.SUPABASE_URL
+    })
     throw new Error(
       'Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY environment variables'
     )

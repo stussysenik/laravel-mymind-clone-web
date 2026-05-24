@@ -67,7 +67,11 @@ export function useRealtimeCardUpdates(
           onCardUpdate(rowToFeedCardRecord(payload.new as CardRow))
         }
       )
-      .subscribe()
+      .subscribe((status) => {
+        if (status === 'CHANNEL_ERROR') {
+          console.error('[RealtimeCards] Supabase channel error for user:', currentUser.id)
+        }
+      })
 
     const pollRecentCards = async () => {
       const { data, error } = await supabase
@@ -78,6 +82,7 @@ export function useRealtimeCardUpdates(
         .limit(20)
 
       if (error || !data) {
+        if (error) console.error('[RealtimeCards] Poll error:', error.message)
         return
       }
 

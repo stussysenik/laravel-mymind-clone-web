@@ -2,8 +2,9 @@ import type { QueryResolvers, MutationResolvers } from 'types/graphql'
 
 import { db } from 'src/lib/db'
 
-export const spaces: QueryResolvers['spaces'] = async () => {
-  const userId = context.currentUser!.id
+export const spaces: QueryResolvers['spaces'] = async (args, obj) => {
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   const spacesList = await db.space.findMany({
     where: { userId },
@@ -31,8 +32,10 @@ export const spaces: QueryResolvers['spaces'] = async () => {
   return results
 }
 
-export const space: QueryResolvers['space'] = async ({ id }) => {
-  const userId = context.currentUser!.id
+export const space: QueryResolvers['space'] = async (args, obj) => {
+  const { id } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   const s = await db.space.findFirst({
     where: { id, userId },
@@ -58,8 +61,9 @@ export const space: QueryResolvers['space'] = async ({ id }) => {
   return { ...s, cardCount: cards.length, cards }
 }
 
-export const spaceSuggestions: QueryResolvers['spaceSuggestions'] = async () => {
-  const userId = context.currentUser!.id
+export const spaceSuggestions: QueryResolvers['spaceSuggestions'] = async (args, obj) => {
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   const cards = await db.card.findMany({
     where: { userId, deletedAt: null, archivedAt: null },
@@ -86,10 +90,10 @@ export const spaceSuggestions: QueryResolvers['spaceSuggestions'] = async () => 
   return suggestions
 }
 
-export const createSpace: MutationResolvers['createSpace'] = async ({
-  input,
-}) => {
-  const userId = context.currentUser!.id
+export const createSpace: MutationResolvers['createSpace'] = async (args, obj) => {
+  const { input } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   const space = await db.space.create({
     data: {
@@ -103,11 +107,10 @@ export const createSpace: MutationResolvers['createSpace'] = async ({
   return { ...space, cardCount: 0, cards: [] }
 }
 
-export const updateSpace: MutationResolvers['updateSpace'] = async ({
-  id,
-  input,
-}) => {
-  const userId = context.currentUser!.id
+export const updateSpace: MutationResolvers['updateSpace'] = async (args, obj) => {
+  const { id, input } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
   const existing = await db.space.findFirst({
     where: { id, userId },
   })
@@ -125,10 +128,10 @@ export const updateSpace: MutationResolvers['updateSpace'] = async ({
   return { ...space, cardCount: 0, cards: [] }
 }
 
-export const deleteSpace: MutationResolvers['deleteSpace'] = async ({
-  id,
-}) => {
-  const userId = context.currentUser!.id
+export const deleteSpace: MutationResolvers['deleteSpace'] = async (args, obj) => {
+  const { id } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
   const existing = await db.space.findFirst({
     where: { id, userId },
   })

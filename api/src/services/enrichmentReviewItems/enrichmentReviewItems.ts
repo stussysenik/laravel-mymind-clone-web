@@ -26,8 +26,10 @@ function encodeCursor(createdAt: Date): string {
 }
 
 export const pendingEnrichmentReviewItems: QueryResolvers['pendingEnrichmentReviewItems'] =
-  async ({ first, after, kind }) => {
-    const userId = context.currentUser!.id
+  async (args, obj) => {
+    const { first, after, kind } = args ?? {} as any
+    const ctx = (obj as any)?.context ?? context
+    const userId = ctx.currentUser!.id
     const take = Math.min(Math.max(first ?? DEFAULT_FIRST, 1), MAX_FIRST)
 
     const where: Record<string, unknown> = {
@@ -69,8 +71,10 @@ export const pendingEnrichmentReviewItems: QueryResolvers['pendingEnrichmentRevi
   }
 
 export const resolveEnrichmentReviewItem: MutationResolvers['resolveEnrichmentReviewItem'] =
-  async ({ id, resolution, editedValue }) => {
-    const userId = context.currentUser!.id
+  async (args, obj) => {
+    const { id, resolution, editedValue } = args ?? {} as any
+    const ctx = (obj as any)?.context ?? context
+    const userId = ctx.currentUser!.id
     const resolvedAt = new Date()
 
     return db.$transaction(async (tx) => {

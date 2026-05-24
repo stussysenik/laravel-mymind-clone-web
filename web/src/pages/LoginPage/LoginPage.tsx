@@ -12,8 +12,11 @@ const LoginPage = () => {
   const { search } = useLocation()
   const redirectTo = new URLSearchParams(search).get('redirectTo') || routes.home()
 
+  console.log('[LoginPage] mounted — isAuthenticated:', isAuthenticated)
+
   // If already authenticated, redirect immediately
   useEffect(() => {
+    console.log('[LoginPage] useEffect[isAuthenticated] —', isAuthenticated)
     if (isAuthenticated) {
       navigate(redirectTo)
     }
@@ -21,13 +24,18 @@ const LoginPage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    console.log('[LoginPage] handleSubmit — email:', email)
     setError('')
     setLoading(true)
     try {
+      console.log('[LoginPage] calling logIn...')
       await logIn({ email, password })
+      console.log('[LoginPage] logIn succeeded, calling reauthenticate...')
       await reauthenticate()
+      console.log('[LoginPage] reauthenticate done, isAuthenticated:', isAuthenticated, 'navigating to:', redirectTo)
       navigate(redirectTo)
     } catch (err: any) {
+      console.error('[LoginPage] login FAILED:', err.message || err)
       setError(err.message || 'Login failed')
     } finally {
       setLoading(false)

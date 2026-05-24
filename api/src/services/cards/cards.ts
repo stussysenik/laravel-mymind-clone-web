@@ -6,12 +6,10 @@ import { logger } from 'src/lib/logger'
 import { detectPlatform } from 'src/lib/platforms'
 import { enrichCardPipeline } from 'src/services/enrichment/enrichment'
 
-export const cards: QueryResolvers['cards'] = async ({
-  page = 1,
-  pageSize = 24,
-  mode = 'DEFAULT',
-}) => {
-  const userId = context.currentUser!.id
+export const cards: QueryResolvers['cards'] = async (args, obj) => {
+  const { page = 1, pageSize = 24, mode = 'DEFAULT' } = args ?? {}
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
   const skip = (page - 1) * pageSize
 
   const where: any = { userId }
@@ -49,19 +47,23 @@ export const cards: QueryResolvers['cards'] = async ({
   }
 }
 
-export const card: QueryResolvers['card'] = async ({ id }) => {
+export const card: QueryResolvers['card'] = async (args, obj) => {
+  const { id } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  if (!ctx.currentUser?.id) throw new Error('Authentication required')
   return db.card.findFirst({
     where: {
       id,
-      userId: context.currentUser!.id,
+      userId: ctx.currentUser.id,
     },
   })
 }
 
-export const randomCards: QueryResolvers['randomCards'] = async ({
-  limit = 10,
-}) => {
-  const userId = context.currentUser!.id
+export const randomCards: QueryResolvers['randomCards'] = async (args, obj) => {
+  const { limit = 10 } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  if (!ctx.currentUser?.id) throw new Error('Authentication required')
+  const userId = ctx.currentUser.id
   // Use raw SQL for random selection (more efficient than Prisma)
   const cards = await db.$queryRaw<any[]>`
     SELECT * FROM cards
@@ -88,8 +90,11 @@ export const randomCards: QueryResolvers['randomCards'] = async ({
   }))
 }
 
-export const saveCard: MutationResolvers['saveCard'] = async ({ input }) => {
-  const userId = context.currentUser!.id
+export const saveCard: MutationResolvers['saveCard'] = async (args, obj) => {
+  const { input } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  if (!ctx.currentUser?.id) throw new Error('Authentication required')
+  const userId = ctx.currentUser.id
   const clientMetadata =
     input.clientClassification &&
     typeof input.clientClassification === 'object' &&
@@ -133,11 +138,11 @@ export const saveCard: MutationResolvers['saveCard'] = async ({ input }) => {
   return card
 }
 
-export const updateCard: MutationResolvers['updateCard'] = async ({
-  id,
-  input,
-}) => {
-  const userId = context.currentUser!.id
+export const updateCard: MutationResolvers['updateCard'] = async (args, obj) => {
+  const { id, input } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  if (!ctx.currentUser?.id) throw new Error('Authentication required')
+  const userId = ctx.currentUser.id
 
   // Verify ownership
   const existing = await db.card.findFirst({ where: { id, userId } })
@@ -156,11 +161,11 @@ export const updateCard: MutationResolvers['updateCard'] = async ({
   return db.card.update({ where: { id }, data })
 }
 
-export const deleteCard: MutationResolvers['deleteCard'] = async ({
-  id,
-  permanent,
-}) => {
-  const userId = context.currentUser!.id
+export const deleteCard: MutationResolvers['deleteCard'] = async (args, obj) => {
+  const { id, permanent } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  if (!ctx.currentUser?.id) throw new Error('Authentication required')
+  const userId = ctx.currentUser.id
   const existing = await db.card.findFirst({ where: { id, userId } })
   if (!existing) throw new Error('Card not found')
 
@@ -174,8 +179,11 @@ export const deleteCard: MutationResolvers['deleteCard'] = async ({
   })
 }
 
-export const archiveCard: MutationResolvers['archiveCard'] = async ({ id }) => {
-  const userId = context.currentUser!.id
+export const archiveCard: MutationResolvers['archiveCard'] = async (args, obj) => {
+  const { id } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  if (!ctx.currentUser?.id) throw new Error('Authentication required')
+  const userId = ctx.currentUser.id
   const existing = await db.card.findFirst({ where: { id, userId } })
   if (!existing) throw new Error('Card not found')
 
@@ -185,10 +193,11 @@ export const archiveCard: MutationResolvers['archiveCard'] = async ({ id }) => {
   })
 }
 
-export const unarchiveCard: MutationResolvers['unarchiveCard'] = async ({
-  id,
-}) => {
-  const userId = context.currentUser!.id
+export const unarchiveCard: MutationResolvers['unarchiveCard'] = async (args, obj) => {
+  const { id } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  if (!ctx.currentUser?.id) throw new Error('Authentication required')
+  const userId = ctx.currentUser.id
   const existing = await db.card.findFirst({ where: { id, userId } })
   if (!existing) throw new Error('Card not found')
 
@@ -198,10 +207,11 @@ export const unarchiveCard: MutationResolvers['unarchiveCard'] = async ({
   })
 }
 
-export const restoreCard: MutationResolvers['restoreCard'] = async ({
-  id,
-}) => {
-  const userId = context.currentUser!.id
+export const restoreCard: MutationResolvers['restoreCard'] = async (args, obj) => {
+  const { id } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  if (!ctx.currentUser?.id) throw new Error('Authentication required')
+  const userId = ctx.currentUser.id
   const existing = await db.card.findFirst({ where: { id, userId } })
   if (!existing) throw new Error('Card not found')
 
@@ -211,10 +221,11 @@ export const restoreCard: MutationResolvers['restoreCard'] = async ({
   })
 }
 
-export const bulkCardAction: MutationResolvers['bulkCardAction'] = async ({
-  action,
-}) => {
-  const userId = context.currentUser!.id
+export const bulkCardAction: MutationResolvers['bulkCardAction'] = async (args, obj) => {
+  const { action } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  if (!ctx.currentUser?.id) throw new Error('Authentication required')
+  const userId = ctx.currentUser.id
 
   let result: { count: number }
 

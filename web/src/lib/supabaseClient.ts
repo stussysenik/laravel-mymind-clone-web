@@ -7,7 +7,11 @@
 
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.REDWOOD_ENV_SUPABASE_URL!
-const supabaseAnonKey = process.env.REDWOOD_ENV_SUPABASE_ANON_KEY!
+const supabaseUrl = process.env.REDWOOD_ENV_SUPABASE_URL
+const supabaseAnonKey = process.env.REDWOOD_ENV_SUPABASE_ANON_KEY
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+if (!supabaseUrl || !supabaseAnonKey) {
+  console.warn('[Supabase] Missing REDWOOD_ENV_SUPABASE_URL or REDWOOD_ENV_SUPABASE_ANON_KEY')
+}
+
+export const supabase = createClient(supabaseUrl || '', supabaseAnonKey || '')

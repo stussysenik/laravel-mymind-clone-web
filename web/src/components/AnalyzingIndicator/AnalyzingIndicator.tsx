@@ -102,28 +102,28 @@ export function AnalyzingIndicator({
 
 	// Size classes
 	const sizeClasses = {
-		sm: 'px-2.5 py-1.5 gap-1.5 text-[10px]',
-		md: 'px-3 py-2 gap-2 text-xs',
-		lg: 'px-4 py-2.5 gap-2.5 text-sm',
+		sm: 'ph2 pv1 gap-1.5 f7',
+		md: 'ph3 pv2 gap-2 f6',
+		lg: 'ph4 pv3 gap-2.5 f5',
 	};
 
 	const iconSizes = {
-		sm: 'h-3 w-3',
-		md: 'h-3.5 w-3.5',
-		lg: 'h-4 w-4',
+		sm: 'h1 w1',
+		md: 'h1 w1',
+		lg: 'h2 w2',
 	};
 
 	// Variant styles
 	const variantClasses = {
-		dark: 'bg-black/70 text-white border border-white/10',
-		light: 'bg-white/90 text-gray-700 border border-gray-200/50 shadow-sm',
-		glass: 'bg-white/20 text-white border border-white/20',
+		dark: 'bg-black-70 white ba b--white-10',
+		light: 'bg-white-90 gray ba b--black-10 shadow-1',
+		glass: 'bg-white-20 white ba b--white-20',
 	};
 
 	return (
 		<div
 			className={`
-				inline-flex items-center rounded-full backdrop-blur-md font-medium
+				flex items-center br-pill backdrop-blur-md fw5
 				${sizeClasses[size]}
 				${variantClasses[variant]}
 				analyzing-indicator

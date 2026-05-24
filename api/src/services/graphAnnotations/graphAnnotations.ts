@@ -32,8 +32,10 @@ async function validateAnchor(
   }
 }
 
-export const graphAnnotations: QueryResolvers['graphAnnotations'] = async ({ anchorType, anchorId }) => {
-  const userId = context.currentUser!.id
+export const graphAnnotations: QueryResolvers['graphAnnotations'] = async (args, obj) => {
+  const { anchorType, anchorId } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   const where: any = { userId }
   if (anchorType !== undefined) where.anchorType = anchorType
@@ -45,16 +47,20 @@ export const graphAnnotations: QueryResolvers['graphAnnotations'] = async ({ anc
   })
 }
 
-export const graphAnnotation: QueryResolvers['graphAnnotation'] = async ({ id }) => {
-  const userId = context.currentUser!.id
+export const graphAnnotation: QueryResolvers['graphAnnotation'] = async (args, obj) => {
+  const { id } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   return db.graphAnnotation.findFirst({
     where: { id, userId },
   })
 }
 
-export const createGraphAnnotation: MutationResolvers['createGraphAnnotation'] = async ({ input }) => {
-  const userId = context.currentUser!.id
+export const createGraphAnnotation: MutationResolvers['createGraphAnnotation'] = async (args, obj) => {
+  const { input } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   // Validate text
   if (!input.text || input.text.trim().length === 0) {
@@ -80,8 +86,10 @@ export const createGraphAnnotation: MutationResolvers['createGraphAnnotation'] =
   })
 }
 
-export const updateGraphAnnotation: MutationResolvers['updateGraphAnnotation'] = async ({ id, input }) => {
-  const userId = context.currentUser!.id
+export const updateGraphAnnotation: MutationResolvers['updateGraphAnnotation'] = async (args, obj) => {
+  const { id, input } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   // Verify ownership
   const existing = await db.graphAnnotation.findFirst({ where: { id, userId } })
@@ -118,8 +126,10 @@ export const updateGraphAnnotation: MutationResolvers['updateGraphAnnotation'] =
   })
 }
 
-export const deleteGraphAnnotation: MutationResolvers['deleteGraphAnnotation'] = async ({ id }) => {
-  const userId = context.currentUser!.id
+export const deleteGraphAnnotation: MutationResolvers['deleteGraphAnnotation'] = async (args, obj) => {
+  const { id } = args ?? {} as any
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id
 
   // Verify ownership
   const existing = await db.graphAnnotation.findFirst({ where: { id, userId } })

@@ -8,24 +8,17 @@ type RendererBackend = (typeof VALID_RENDERERS)[number]
 const VALID_DIMENSIONS = ['2d', '3d'] as const
 type GraphDimension = (typeof VALID_DIMENSIONS)[number]
 
-function currentUserId(): string {
-  return context.currentUser!.id as string
-}
-
-export async function userPreferences() {
-  const userId = currentUserId()
+export async function userPreferences(args: any, obj: any) {
+  const ctx = (obj as any)?.context ?? context
+  const userId = ctx.currentUser!.id as string
   const row = await db.userPreferences.findUnique({ where: { userId } })
   if (!row) return { userId, graphRenderer: 'canvas', graphDimension: '2d' }
   return row
 }
 
-export async function updateUserPreferences({
-  graphRenderer,
-  graphDimension,
-}: {
-  graphRenderer?: string | null
-  graphDimension?: string | null
-}) {
+export async function updateUserPreferences(args: any, obj: any) {
+  const { graphRenderer, graphDimension } = args ?? {}
+  const ctx = (obj as any)?.context ?? context
   if (
     graphRenderer != null &&
     !(VALID_RENDERERS as readonly string[]).includes(graphRenderer)
@@ -43,7 +36,7 @@ export async function updateUserPreferences({
     )
   }
 
-  const userId = currentUserId()
+  const userId = ctx.currentUser!.id as string
   const createData: {
     userId: string
     graphRenderer: RendererBackend

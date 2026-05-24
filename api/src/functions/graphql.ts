@@ -10,6 +10,8 @@ import { db } from 'src/lib/db'
 import { logger } from 'src/lib/logger'
 import { Sentry } from 'src/lib/sentry'
 
+import fs from 'fs'
+
 /**
  * Decode the Supabase JWT from the Authorization header.
  * Extracts the payload without signature verification
@@ -17,32 +19,42 @@ import { Sentry } from 'src/lib/sentry'
  */
 const authDecoder = async (
   token: string,
-  type: string,
-  { event }: { event: any }
+  _type: string,
+  _context: any
 ): Promise<Decoded | null> => {
-  if (!token) return null
+  const log = (msg: string) => fs.appendFileSync('auth_debug.log', `${new Date().toISOString()} - [Decoder] ${msg}\n`)
+  
+  console.log('[API-AUTH] authDecoder called — token length:', token?.length || 0, 'type:', _type)
+  
+  if (!token) {
+    log('No token provided')
+    console.log('[API-AUTH] No token provided, returning null')
+    return null
+  }
 
-  // If a stale cookie from another project takes precedence over
-  // the Authorization header, extract the JWT from the header directly
   let jwt = token
-  if (type !== 'custom') {
-    const authHeader =
-      event?.headers?.authorization || event?.headers?.Authorization
-    if (!authHeader) return null
-    const parts = authHeader.split(' ')
-    if (parts.length !== 2) return null
-    jwt = parts[1]
+  if (jwt.startsWith('Bearer ')) {
+    jwt = jwt.substring(7)
   }
 
   try {
-    const [, payload] = jwt.split('.')
-    if (!payload) return null
+    const parts = jwt.split('.')
+    if (parts.length !== 3) {
+      log(`Invalid JWT parts: ${parts.length}`)
+      console.log('[API-AUTH] Invalid JWT parts:', parts.length)
+      return null
+    }
 
+    const payload = parts[1]
     const decoded = JSON.parse(
       Buffer.from(payload, 'base64url').toString('utf8')
     )
+    log(`Decoded payload: ${JSON.stringify(decoded)}`)
+    console.log('[API-AUTH] Decoded successfully — sub:', decoded.sub, 'email:', decoded.email)
     return decoded
-  } catch {
+  } catch (e) {
+    log(`Error: ${e.message}`)
+    console.error('[API-AUTH] Decode error:', e.message)
     return null
   }
 }

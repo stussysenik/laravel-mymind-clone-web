@@ -118,12 +118,7 @@ export function GraphLoadingStage({
       ref={overlayRef}
       aria-live="polite"
       aria-label={`Graph loading: ${config.label}`}
-      className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-6"
-      style={{
-        backgroundColor: 'var(--background)',
-        opacity:          concealing ? 0 : 1,
-        transition:       'opacity 320ms ease',
-      }}
+      className={`pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-6 bg-[var(--background)] transition-opacity duration-320 ease-in-out ${concealing ? 'opacity-0' : 'opacity-100'}`}
     >
       {/* ── Spinner / Checkmark ── */}
       <div className="relative flex items-center justify-center">
@@ -131,14 +126,8 @@ export function GraphLoadingStage({
           <>
             {/* Outer ring — slow pulse */}
             <div
-              className="absolute rounded-full animate-ping"
-              style={{
-                width:           52,
-                height:          52,
-                border:          '1px solid var(--accent-primary)',
-                opacity:         0.2,
-                animationDuration: '2s',
-              }}
+              className="absolute rounded-full animate-ping w-13 h-13 border border-[var(--accent-primary)] opacity-20"
+              style={{ animationDuration: '2s' }}
             />
             {/* Inner spinning arc */}
             <svg
@@ -188,25 +177,16 @@ export function GraphLoadingStage({
 
       {/* ── Label ── */}
       <div className="flex flex-col items-center gap-1 text-center">
-        <p
-          className="text-sm font-semibold tabular-nums"
-          style={{ color: 'var(--foreground)' }}
-        >
+        <p className="text-sm font-semibold tabular-nums text-[var(--foreground)]">
           {config.label}
         </p>
         {config.sublabel && (
-          <p
-            className="text-xs"
-            style={{ color: 'var(--foreground-muted)' }}
-          >
+          <p className="text-xs text-[var(--foreground-muted)]">
             {config.sublabel}
           </p>
         )}
         {statsLabel && (
-          <p
-            className="text-[11px] font-mono mt-0.5"
-            style={{ color: 'var(--foreground-muted)', opacity: 0.7 }}
-          >
+          <p className="text-[11px] font-mono mt-0.5 text-[var(--foreground-muted)] opacity-70">
             {statsLabel}
           </p>
         )}
@@ -221,15 +201,9 @@ export function GraphLoadingStage({
             return (
               <div
                 key={i}
+                className={`h-1 rounded-full transition-all duration-300 ease-in-out ${current ? 'w-7' : 'w-5'} ${filled ? 'bg-[var(--accent-primary)]' : 'bg-[var(--border-subtle)]'}`}
                 style={{
-                  width:           current ? 28 : 20,
-                  height:          4,
-                  borderRadius:    99,
-                  backgroundColor: filled
-                    ? 'var(--accent-primary)'
-                    : 'var(--border-subtle)',
-                  opacity:         filled ? (current ? 1 : 0.5) : 0.25,
-                  transition:      'all 300ms ease',
+                  opacity: filled ? (current ? 1 : 0.5) : 0.25,
                 }}
               />
             )
@@ -243,12 +217,7 @@ export function GraphLoadingStage({
           {['Cards', 'Engine', 'Layout', 'Done'].map((stageName, i) => (
             <span
               key={stageName}
-              className="text-[10px] font-mono"
-              style={{
-                color:   i < config.progressStep ? 'var(--accent-primary)' : 'var(--foreground-muted)',
-                opacity: i < config.progressStep ? 0.8 : 0.35,
-                transition: 'color 300ms ease, opacity 300ms ease',
-              }}
+              className={`text-[10px] font-mono transition-all duration-300 ease-in-out ${i < config.progressStep ? 'text-[var(--accent-primary)] opacity-80' : 'text-[var(--foreground-muted)] opacity-35'}`}
             >
               {stageName}
             </span>

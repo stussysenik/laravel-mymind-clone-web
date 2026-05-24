@@ -19,26 +19,22 @@ export interface CurrentUser {
  * Called by RedwoodJS GraphQL server after decoding the JWT.
  * The decoded token contains the Supabase user payload (sub = user_id).
  */
+import fs from 'fs'
+
 export const getCurrentUser = async (
   decoded: Decoded
 ): Promise<CurrentUser | null> => {
+  console.log('[API-AUTH] getCurrentUser called — decoded:', JSON.stringify(decoded))
   if (!decoded?.sub) {
+    console.log('[API-AUTH] getCurrentUser — no sub in decoded, returning null')
     return null
   }
-
-  const supabase = getSupabaseAdmin()
-  const { data, error } = await supabase.auth.admin.getUserById(
-    decoded.sub as string
-  )
-
-  if (error || !data?.user) {
-    throw new AuthenticationError('User not found')
+  const user = {
+    id: decoded.sub as string,
+    email: (decoded.email as string) || '',
   }
-
-  return {
-    id: data.user.id,
-    email: data.user.email ?? '',
-  }
+  console.log('[API-AUTH] getCurrentUser returning:', user)
+  return user
 }
 
 /**
@@ -53,9 +49,8 @@ export const isAuthenticated = (): boolean => {
  */
 export const requireAuth = ({ roles }: { roles?: string[] } = {}) => {
   if (!isAuthenticated()) {
-    throw new AuthenticationError("You don't have permission to do that.")
+    throw new AuthenticationError('Authentication required')
   }
-
   if (roles && roles.length > 0) {
     throw new ForbiddenError("You don't have the required role.")
   }
