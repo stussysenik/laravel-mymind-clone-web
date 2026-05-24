@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 class SearchService
 {
-    public function search(string $query, ?string $type = null, ?string $tag = null, int $limit = 24): array
+    public function search(string $query, ?string $type = null, ?string $tag = null, int $perPage = 24): array
     {
         $userId = auth()->id() ?? 'demo-user';
 
@@ -33,11 +33,11 @@ class SearchService
             });
         }
 
-        $cards = $builder->orderBy('created_at', 'desc')->limit($limit)->get();
+        $cards = $builder->orderBy('created_at', 'desc')->paginate($perPage);
 
         return [
             'cards' => $cards,
-            'total' => $cards->count(),
+            'total' => $cards->total(),
             'mode' => $query ? 'search' : 'browse',
         ];
     }
@@ -45,7 +45,7 @@ class SearchService
     public function similarCards(string $cardId, int $limit = 10): array
     {
         $card = Card::find($cardId);
-        if (! $card || ! ($card->metadata['embedding_stored'] ?? false)) {
+        if (! $card || ! $card->embedding) {
             return [];
         }
 
@@ -66,7 +66,7 @@ class SearchService
                     c.created_at,
                     c.metadata,
                     (
-                        COALESCE(1 - (c.metadata->>\'embedding\')::vector <-> (SELECT (ca.metadata->>\'embedding\')::vector FROM cards ca WHERE ca.id = ?), 0) * 0.6 +
+                        COALESCE(1 - (c.embedding <=> (SELECT embedding FROM cards WHERE id = ?)), 0) * 0.6 +
                         COALESCE((
                             SELECT COUNT(*) FROM (
                                 SELECT unnest(c.tags)
@@ -82,12 +82,45 @@ class SearchService
                 WHERE c.user_id = ?
                     AND c.id != ?
                     AND c.deleted_at IS NULL
-                    AND (c.metadata->>\'embedding_stored\')::boolean = true
+                    AND c.embedding IS NOT NULL
                 ORDER BY similarity DESC
                 LIMIT ?
             )
             SELECT * FROM similar WHERE similarity > 0.3
         ', [$cardId, $cardId, $userId, $cardId, $limit]);
+
+        return $cards->toArray();
+    }
+
+    public function semanticSearch(string $query, int $limit = 24): array
+    {
+        $userId = auth()->id() ?? 'demo-user';
+
+        $embedding = app(EmbeddingService::class)->generateEmbedding($query);
+        if (! $embedding) {
+            return [];
+        }
+
+        $vectorJson = json_encode($embedding);
+
+        $cards = Card::fromQuery('
+            SELECT
+                c.id,
+                c.title,
+                c.type,
+                c.url,
+                c.image_url,
+                c.tags,
+                c.created_at,
+                c.metadata,
+                (1 - (c.embedding <=> ?::vector)) AS similarity
+            FROM cards c
+            WHERE c.user_id = ?
+                AND c.deleted_at IS NULL
+                AND c.embedding IS NOT NULL
+            ORDER BY c.embedding <=> ?::vector
+            LIMIT ?
+        ', [$vectorJson, $userId, $vectorJson, $limit]);
 
         return $cards->toArray();
     }

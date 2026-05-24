@@ -31,14 +31,14 @@ class EmbeddingService
     public function generateEmbedding(string $text): ?array
     {
         $apiKey = env('GOOGLE_API_KEY');
-        $model = env('GEMINI_EMBEDDING_MODEL', 'gemini-embedding-2');
+        $model = env('GEMINI_EMBEDDING_MODEL', 'gemini-embedding-exp-03-07');
 
         if (! $apiKey) {
             return $this->fallbackEmbedding($text);
         }
 
         $payload = [
-            'model' => $model,
+            'model' => "models/{$model}",
             'content' => ['parts' => [['text' => $text]]],
         ];
 
@@ -68,8 +68,7 @@ class EmbeddingService
     private function storeEmbedding(string $cardId, array $vector): void
     {
         $vectorJson = json_encode($vector);
-
-        DB::statement('SELECT store_card_embedding(?, ?::vector)', [$cardId, $vectorJson]);
+        DB::update('UPDATE cards SET embedding = ?::vector WHERE id = ?', [$vectorJson, $cardId]);
     }
 
     private function fallbackEmbedding(string $text): ?array

@@ -23,6 +23,8 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/feed', [CardController::class, 'index'])->name('feed');
+    Route::get('/search', [CardController::class, 'search'])->name('search');
+    Route::get('/card/{id}/similar', [CardController::class, 'similar'])->name('card.similar');
     Route::get('/spaces', [SpaceController::class, 'index'])->name('spaces');
     Route::get('/spaces/{space}', [SpaceController::class, 'show'])->name('spaces.show');
     Route::get('/archive', [CardController::class, 'archive'])->name('archive');

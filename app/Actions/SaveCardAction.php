@@ -7,23 +7,23 @@ use App\Models\Card;
 
 class SaveCardAction
 {
-    public function execute(array $data): Card
+    public function execute(string $userId, string $url, string $type = 'link', ?string $title = null, ?string $content = null, array $tags = [], ?string $imageUrl = null): Card
     {
-        $metadata = array_merge($data['metadata'] ?? [], [
+        $metadata = [
             'embedding_stored' => false,
             'processing' => true,
             'enrichment_stage' => 'pending',
-        ]);
+        ];
 
         $card = Card::create([
-            'user_id' => auth()->id() ?? 'demo-user',
-            'type' => $data['type'] ?? 'link',
-            'title' => $data['title'] ?? '',
-            'content' => $data['content'] ?? '',
-            'url' => $data['url'] ?? null,
-            'image_url' => $data['image_url'] ?? null,
+            'user_id' => $userId,
+            'type' => $type,
+            'title' => $title ?? '',
+            'content' => $content ?? '',
+            'url' => $url,
+            'image_url' => $imageUrl,
             'metadata' => $metadata,
-            'tags' => $data['tags'] ?? [],
+            'tags' => $tags,
         ]);
 
         dispatch(new EnrichCardJob($card->id))->onQueue('enrichment');

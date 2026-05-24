@@ -23,6 +23,7 @@ class Card extends Model
         'image_url',
         'metadata',
         'tags',
+        'embedding',
         'title_confidence',
         'description_confidence',
         'title_edited_at',

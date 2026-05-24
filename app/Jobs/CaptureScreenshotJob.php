@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Card;
-use App\Services\ScraperService;
+use App\Services\ScreenshotService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -20,16 +20,17 @@ class CaptureScreenshotJob implements ShouldQueue
         $this->url = $url;
     }
 
-    public function handle(ScraperService $scraper): void
+    public function handle(ScreenshotService $screenshots): void
     {
         $card = Card::find($this->cardId);
         if (! $card) {
             return;
         }
 
-        $screenshot = $scraper->captureScreenshot($this->url);
+        $screenshot = $screenshots->capture($this->url, $this->cardId);
         if ($screenshot) {
-            $card->update(['metadata->screenshot' => $screenshot]);
+            $metadata = array_merge($card->metadata ?? [], ['screenshot' => $screenshot]);
+            $card->update(['metadata' => $metadata]);
         }
     }
 
