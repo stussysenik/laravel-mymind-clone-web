@@ -32,6 +32,8 @@ Complete technology inventory for BYOA — Build Your Own Algorithm.
 
 **Purpose** — Single source of truth for *what* runs BYOA and *why* each piece is there. Onboarding engineers read this first. When a dependency is added, it lands here with a one-line purpose. When a capability shifts (e.g. a new renderer backend), this doc catches up inside the same commit.
 
+> **⚠️ PRE-MIGRATION — This reflects the current RedwoodJS stack. See [`openspec/changes/migrate-to-laravel-inertia/spec.md`](openspec/changes/migrate-to-laravel-inertia/spec.md) for the target Laravel + Inertia stack.**
+
 **How it works** — Tables list the public-facing name, version, and purpose. "Custom Systems" and "Graph Renderer Architecture" explain the in-house work that isn't captured by a package name — these sections exist because BYOA has several systems that are more design than library.
 
 ---
@@ -41,8 +43,10 @@ Complete technology inventory for BYOA — Build Your Own Algorithm.
 | Technology | Version | Purpose |
 |---|---|---|
 | [RedwoodJS](https://redwoodjs.com) | 8.9.0 | Full-stack TypeScript framework (monorepo, routing, cells, codegen) |
-| Node.js | 20.x (dev) / 22 (prod) | JavaScript runtime |
-| Yarn | 4.6.0 | Package manager with workspaces |
+| Node.js | 20.20.1 (dev) / 22-slim (prod Docker) | JavaScript runtime |
+| pnpm | 9.x | Package manager (dev workflows) |
+| Yarn | 4.6.0 | Package manager (prod Docker build only) |
+| Bun | latest | Dev script runner (Vite dev server, API watch) |
 | TypeScript | 5.x | Type safety across API and Web |
 
 ---
@@ -56,17 +60,22 @@ Complete technology inventory for BYOA — Build Your Own Algorithm.
 | React | 18.3.1 | UI component framework |
 | React DOM | 18.3.1 | DOM rendering |
 | React Router DOM | 7.13.1 | Client-side routing (via RedwoodJS) |
-| Vite | via RedwoodJS | Development server and production bundler |
+| Vite | via RedwoodJS + UnoCSS plugin | Dev server and production bundler |
+| GSAP | 3.15.0 | Animation engine (@gsap/react + motion primitives) |
+| ReScript | — | GraphKernel compiled to JS (`web/src/kernel/`) |
+| Effect-TS | 3.15.0 (web) / 3.0.0 (decision-tree) | Typed async, retry policies, dependency injection |
 
 ### Styling
 
 | Technology | Version | Purpose |
 |---|---|---|
-| Tailwind CSS | 3.4.17 | Utility-first CSS framework |
+| UnoCSS | via Vite plugin | On-demand atomic CSS engine with presets |
+| Tailwind CSS | 3.4.17 | Utility-first CSS framework (via UnoCSS preset) |
 | DaisyUI | 5.5.19 | Tailwind component library with theme bridge |
 | PostCSS | 8.5.8 | CSS processing pipeline |
 | Autoprefixer | 10.4.27 | Vendor prefix automation |
 | CSS Custom Properties | — | 3-role typography system + accent color engine |
+| Animation Rhythms CSS | — | GPU-bound dual-rhythm animation system |
 
 ### UI Components & Icons
 
@@ -76,6 +85,19 @@ Complete technology inventory for BYOA — Build Your Own Algorithm.
 | Radix UI React Icons | 1.3.2 | Supplementary icon primitives |
 | react-colorful | 5.6.1 | Color picker component |
 | react-force-graph-2d | 1.29.1 | Force-directed graph canvas rendering |
+| react-player | 3.4.0 | Embed video/audio players |
+| Jotai | 2.20.0 | Atomic nanostore state (`web/src/atoms/`) |
+| CVA | latest | Component variant architecture (`class-variance-authority`) |
+
+### State Management
+
+| Tool | Scope | Purpose |
+|---|---|---|
+| **XState v5** | 8 machines (`web/src/machines/`) + feedMachine (`decision-tree`) | Complex state orchestration — feed, graph, card ops, modal, cluster, filter, animation, notification |
+| **Zustand 5** | `uiStore.ts` | Lightweight reactive UI state — selectedCard, hiddenCards, optimistic mutations |
+| **Jotai** | `web/src/atoms/` | Atomic nanostore pattern for app and graph state |
+| **RxJS** | `eventStream.ts` | Cross-component reactive event bus — debounced, deduplicated pub/sub |
+| **Effect-TS** | `effects.ts` (decision-tree) | Typed async boundaries, retry policies, DI |
 
 ### Graph & Visualization
 
@@ -154,6 +176,14 @@ BYOA ships three rendering backends for the knowledge graph, user-switchable via
 |---|---|---|
 | Cheerio | 1.2.0 | HTML parsing for URL scraping and metadata extraction |
 | Sharp | via dependencies | Image processing, carousel compositing, resizing |
+| Puppeteer/Chromium | via sparticuz-chromium | Server-side rendering for JS-heavy pages (type defs only) |
+
+### Storage
+
+| Technology | Purpose |
+|---|---|
+| Cloudflare R2 | S3-compatible file storage for exports and media (via `@aws-sdk/client-s3`) |
+| Supabase Storage | Card media bucket (legacy) |
 
 ### AI Pipeline
 
@@ -177,9 +207,11 @@ BYOA ships three rendering backends for the knowledge graph, user-switchable via
 
 | Service | Purpose |
 |---|---|
-| [Supabase](https://supabase.com) | PostgreSQL database, authentication (email/password), file storage (card-media bucket) |
+| [Hetzner](https://hetzner.cloud) | Self-hosted PostgreSQL (cpx22, 4GB RAM, Nuremberg) |
+| [Supabase](https://supabase.com) | Authentication (email/password), legacy file storage |
 | [Pinecone](https://pinecone.io) | Vector database for semantic search embeddings |
 | [Railway](https://railway.app) | Container deployment (Dockerfile + railway.toml) |
+| [Cloudflare R2](https://cloudflare.com/r2) | S3-compatible file storage for exports |
 | [Microlink](https://microlink.io) | Screenshot fallback API for URL previews |
 | [Sentry](https://sentry.io) | Error tracking and performance monitoring (frontend + backend) |
 | [PostHog](https://posthog.com) | Product analytics and user behavior tracking |
@@ -190,12 +222,15 @@ BYOA ships three rendering backends for the knowledge graph, user-switchable via
 
 | Component | Detail |
 |---|---|
+| Platform | Railway (Dockerfile + railway.toml) |
 | Container runtime | Docker (multi-stage, Node 22-slim) |
+| Install | `corepack yarn@4.6.0` install (Docker uses Yarn, dev uses pnpm) |
 | Build command | `yarn rw build` (API + Web) |
 | Serve command | `rw-server` via `docker-entrypoint.sh` |
+| DB migration | `yarn rw prisma migrate deploy` on container start |
 | Health check | `GET /` |
 | Restart policy | ON_FAILURE (max 3 retries) |
-| Port | `${PORT:-8910}` (Railway-provided) |
+| Port | `${PORT:-8910}` (Railway-provided), API on `8911` |
 
 ---
 
@@ -203,8 +238,8 @@ BYOA ships three rendering backends for the knowledge graph, user-switchable via
 
 | Tool | Version | Scope |
 |---|---|---|
-| Playwright | 1.58.2 | E2E tests (mobile Safari/Chrome, desktop Safari/Chrome) |
-| Playwright POM | — | Page Object Model for graph performance benchmarks |
+| Playwright | 1.58.2 | Primary E2E tests (mobile Safari/Chrome, desktop Safari/Chrome) |
+| Cypress | 13.x | Secondary E2E tests |
 | Vitest | via RedwoodJS | Unit tests |
 | Storybook | 7.6.20 | Component documentation and visual testing |
 | Chromatic | 16.0.0 | Visual regression testing |
@@ -215,10 +250,38 @@ BYOA ships three rendering backends for the knowledge graph, user-switchable via
 
 | Tool | Purpose |
 |---|---|
-| ESLint | Code linting (@redwoodjs/eslint-config) |
-| Prettier | Code formatting with Tailwind CSS plugin |
+| OXC (oxlint) | Rust-based linter (primary — replaces ESLint) |
+| OXC (oxfmt) | Rust-based formatter (primary — replaces Prettier) |
+| ESLint | Legacy linting via `@redwoodjs/eslint-config` |
+| Prettier | Legacy formatting (still configured) |
+| Turbo | Build orchestration — parallel lint + typecheck across workspaces |
 | Redwood CLI | Scaffolding, migrations, code generation, dev server |
 | Prisma CLI | Database migrations and studio |
+| ReScript | TypeScript alternative for performance-critical graph kernel |
+| pnpm | Package manager with strict dependency hoisting |
+| Bun | Fast dev script runner |
+
+---
+
+## Mobile (Expo/React Native)
+
+| Technology | Purpose |
+|---|---|
+| Expo (React Native) | Mobile app for iOS/Android |
+| Expo Router | File-based routing (tabs: feed, graph, settings) |
+| Supabase Auth (React Native) | Authentication on mobile |
+| XState v5 | Auth state machine (`lib/authMachine.ts`) |
+
+---
+
+## Enrichment Sidecar
+
+| Technology | Purpose |
+|---|---|
+| [Elixir](https://elixir-lang.org) + [Phoenix](https://phoenixframework.org) | Background enrichment service for card metadata (OTP-supervised) |
+| Replay/Diagnostics API | Per-card enrichment trace inspection |
+| Attention events | Webhook alerts for degraded enrichment runs |
+| Auto-retry | Bounded automatic retries with configurable delay |
 
 ---
 
@@ -247,6 +310,8 @@ Web Haptics API wrapper with four feedback levels mapped to interaction types: l
 ## Graph Renderer Architecture
 
 BYOA's graph view is backed by a pluggable renderer interface — `GraphRendererProps` — implemented by three independent backends. `GraphClient.tsx` orchestrates state and data; each renderer consumes the same props and renders into its own canvas. The backend is selected by the user in Settings (`byoa_graph_renderer`), persisted server-side, and lazy-loaded at runtime.
+
+> **Note:** A ReScript graph kernel exists at `web/src/kernel/GraphKernel.res` (compiled to `GraphKernel.bs.js`) for performance-critical canvas operations, though the primary rendering path uses the JS-based renderers below.
 
 | Backend | File | Engine | Shipping Status |
 |---|---|---|---|
