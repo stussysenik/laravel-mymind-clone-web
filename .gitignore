@@ -33,3 +33,18 @@ test-results/
 cypress/videos/
 cypress/screenshots/
 cypress/downloads/
+
+# Laravel
+/vendor
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+.env.backup
+.phpunit.result.cache
+/.phpunit.cache
+/auth.json
+_ide_helper.php
+Homestead.json
+Homestead.yaml
