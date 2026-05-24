@@ -1,10 +1,12 @@
 # BYOA — Build Your Own Algorithm
 
+> **⚠️ PRE-MIGRATION — This README reflects the current RedwoodJS architecture. See [`openspec/changes/migrate-to-laravel-inertia/spec.md`](openspec/changes/migrate-to-laravel-inertia/spec.md) for the target Laravel + Inertia stack.**
+
 A visual knowledge engine for saving, organizing, and rediscovering everything that inspires you. Paste any URL, image, or text — BYOA auto-extracts metadata, generates AI tags, pulls dominant colors, and connects your content through a force-directed knowledge graph.
 
 Built for creative professionals who think in images and need to rediscover things months later.
 
-**Stack:** [RedwoodJS](https://redwoodjs.com) | React | GraphQL | Prisma | Supabase Auth | PostgreSQL (self-hosted) | Pinecone | Tailwind CSS
+**Stack (current):** [RedwoodJS](https://redwoodjs.com) | React 18 + Vite | GraphQL | Prisma | Supabase Auth | PostgreSQL + pgvector | Pinecone | UnoCSS + Tailwind + DaisyUI | TypeScript | XState v5 (8 machines) + Effect-TS | Zustand + Jotai + RxJS | GSAP | Pixi.js + Three.js | ReScript | OXC + Turbo | CVA | pnpm + Bun | Expo (mobile) | Cloudflare R2 | Cypress
 
 ---
 
@@ -44,52 +46,76 @@ Built for creative professionals who think in images and need to rediscover thin
 
 ---
 
-## Architecture
+## Architecture (Current — RedwoodJS)
 
 ```
 byoa/
 ├── api/                        # GraphQL API (Node.js + Prisma)
 │   ├── src/
 │   │   ├── services/           # Card CRUD, search, enrichment, spaces
-│   │   ├── graphql/            # SDL schema definitions
+│   │   ├── graphql/            # SDL schema definitions (cards, search, spaces, etc.)
+│   │   ├── functions/          # Serverless functions (capture, imageProxy)
 │   │   └── lib/
 │   │       ├── ai/             # Classification, embeddings, DSPy, color extraction
 │   │       ├── scraper/        # Platform-specific URL extractors + carousel compositing
 │   │       ├── pinecone.ts     # Vector database integration
+│   │       ├── searchBroker.ts # Intelligent routing: full-text vs semantic search
+│   │       ├── enrichmentDispatcher.ts  # Sidecar dispatch for PHX enrichment
+│   │       ├── r2.ts           # Cloudflare R2 file storage
 │   │       ├── semantic.ts     # Tag normalization
 │   │       └── auth.ts         # Supabase auth adapter
 │   └── db/
-│       └── schema.prisma       # Card + Space models with pgvector
+│       └── schema.prisma       # Card + Space models with pgvector (1536d)
 │
-├── web/                        # React Frontend (Vite + Tailwind)
+├── web/                        # React Frontend (Vite + UnoCSS + Tailwind)
 │   ├── src/
-│   │   ├── pages/              # 13 route pages
+│   │   ├── pages/              # 15 route pages (Home, Graph, Spaces, Settings, etc.)
 │   │   ├── components/         # 50+ components (Cards, Cells, Graph, Modals)
 │   │   ├── layouts/            # AppLayout (nav + FAB) and AuthLayout
+│   │   ├── machines/           # 8 XState v5 machines (feed, graph, card ops, modal, etc.)
+│   │   ├── atoms/              # Jotai nanostores for app/graph state
+│   │   ├── kernel/             # ReScript GraphKernel (canvas rendering)
 │   │   ├── lib/
+│   │   │   ├── stores/         # Zustand UI store (selectedCard, hiddenCards, optimistic)
 │   │   │   ├── theme/          # Theme provider + 9 skin definitions
 │   │   │   ├── themes/         # Theme pack definitions + DaisyUI bridge
 │   │   │   ├── local-ai/       # Hugging Face client-side inference
-│   │   │   ├── stores/         # Zustand UI store (selectedCard, hiddenCards, optimistic mutations)
+│   │   │   ├── motion/         # GSAP motion primitives
+│   │   │   ├── capacitor/      # Capacitor bridge utilities
+│   │   │   ├── webgpu/         # WebGPU utilities
 │   │   │   ├── haptics.ts      # Web Haptics API wrapper
 │   │   │   ├── graph-worker.ts # Web Worker for D3 force simulation
-│   │   │   ├── imageProxy.ts   # Image resolution + fallback chain
-│   │   │   ├── typography.ts   # Font pairing system
-│   │   │   ├── lazy.tsx        # Lazy loading infrastructure (prefetch, IntersectionObserver, ghost skeletons)
-│   │   │   ├── eventStream.ts  # RxJS reactive event bus (typed subjects, debounced streams, app-wide pub/sub)
-│   │   │   ├── animation-rhythms.css  # GPU-bound dual-rhythm animation system (will-change, contain, ghost/core layers)
-│   │   │   └── realtimeCards.ts # Supabase realtime card update hook
-│   │   └── hooks/              # useShakeDetection, usePersistedViewMode, useSwipe, useFeedMachine (XState v5)
+│   │   │   ├── imageProxy.ts   # Image resolution + 6-tier fallback chain
+│   │   │   ├── eventStream.ts  # RxJS reactive event bus
+│   │   │   ├── cardMutations.ts # Optimistic mutation helpers
+│   │   │   ├── realtimeCards.ts # Supabase realtime card update hook
+│   │   │   └── animation-rhythms.css  # GPU-bound dual-rhythm animation system
+│   │   └── hooks/              # useShakeDetection, useFeedMachine, useSwipe, etc.
 │   └── public/                 # Static assets + self-hosted fonts
 │
-├── packages/decision-tree/     # Shared workspace (XState v5 + Effect-TS)
-│   └── src/
-│       ├── feedMachine.ts      # XState v5 state machine (cards, pagination, realtime)
-│       ├── effects.ts          # Effect-TS typed async boundaries (retry, timeout, DI)
-│       ├── grouping.ts         # Card partitioning logic
-│       └── types.ts            # Discriminated unions (_tag pattern)
+├── mobile/                     # Expo React Native app (iOS + Android)
+│   ├── app/                    # Expo Router tabs: feed, graph, settings
+│   ├── lib/                    # authMachine, graphql client
+│   └── contexts/               # AuthContext
 │
-└── mymind_enrichment/          # Elixir/Phoenix enrichment service (OTP-supervised)
+├── packages/
+│   ├── decision-tree/          # Shared workspace: XState v5 + Effect-TS
+│   │   └── src/
+│   │       ├── feedMachine.ts  # State machine (cards, pagination, realtime)
+│   │       ├── effects.ts      # Effect-TS typed async boundaries
+│   │       ├── grouping.ts     # Card partitioning logic
+│   │       └── types.ts        # Discriminated unions (_tag pattern)
+│   │
+│   └── ui/                     # Shared design system (@byoa/ui)
+│       ├── src/
+│       │   ├── components/     # Shared UI primitives
+│       │   └── theme.ts        # Theme tokens
+│       └── uno.config.ts       # UnoCSS shared config
+│
+├── mymind_enrichment/          # Elixir/Phoenix enrichment service (OTP-supervised)
+│
+├── scripts/                    # Automation and migration scripts
+└── tasks/                      # Ad-hoc task definitions
 ```
 
 ### Data Flow
@@ -135,23 +161,40 @@ BYOA is a knowledge project first. Visible card text has to stay deterministic a
 - **Tags** are generated metadata and can be regenerated; they are not the canonical memory of the card.
 - **UI surfaces** should resolve visible text from the same shared contract so preview and detail never drift.
 
-### Tooling Direction
+### Current Tooling
 
-The current app already runs on Vite. Production defaults:
-
-- **Bun** for package/runtime workflows where Redwood compatibility allows it.
-- **OXC** for fast lint/parse infrastructure as the repo tooling modernizes.
-- **Zustand + RxJS** — Zustand for UI state (immediate), RxJS for reactive event streams (cross-component pub/sub with debounce/dedup). XState v5 handles complex data/network state machines via `@byoa/decision-tree`.
+| Tool | Role | Notes |
+|---|---|---|
+| **pnpm** | Package manager | Dev workflows, workspace management |
+| **Bun** | Dev script runner | Used in `web/package.json` dev scripts |
+| **Yarn 4.6.0** | Production build | Dockerfile uses Yarn (corepack) |
+| **Turbo** | Build orchestration | Parallel lint + typecheck across workspaces |
+| **OXC** | Linting + formatting | `oxlint` + `oxfmt` — fast Rust-based tooling |
+| **Vite** | Frontend bundler | Via `@redwoodjs/vite` + UnoCSS plugin |
+| **UnoCSS** | Atomic CSS engine | On-demand utility generation, presets |
+| **Tailwind CSS 3** | Utility CSS framework | Via DaisyUI + UnoCSS Tailwind preset |
+| **DaisyUI 5** | Tailwind component library | Theme bridge with CSS vars |
+| **XState v5** | State machines | 8 machines in `web/src/machines/` + feedMachine in shared package |
+| **Effect-TS** | Typed async, retry, DI | Shared via `@byoa/decision-tree` |
+| **Zustand** | UI state store | Atomic selectors for zero re-render spill |
+| **Jotai** | Atomic state | Nanostore pattern in `web/src/atoms/` |
+| **RxJS** | Event bus | Cross-component pub/sub with debounce |
+| **GSAP** | Animations | Motion primitives in `web/src/lib/motion/` |
+| **ReScript** | Graph kernel | `web/src/kernel/GraphKernel.res` (compiled to JS) |
+| **CVA** | Component variants | `class-variance-authority` — replaces manual cx()/clsx() |
+| **Expo** | Mobile app | React Native for iOS/Android in `mobile/` |
+| **Cloudflare R2** | File storage | S3-compatible — card images, exports, backups |
+| **Cypress** | E2E testing | Secondary test suite in `cypress/` |
 
 ---
 
-## Getting Started
+## Getting Started (Current — RedwoodJS)
 
 ### Prerequisites
 
-- Node.js 20.x
-- Yarn 4.6.0
-- PostgreSQL (via [Supabase](https://supabase.com))
+- Node.js 20.20.1 (see `.node-version`)
+- pnpm 9.x
+- PostgreSQL (self-hosted on [Hetzner](https://hetzner.cloud))
 - Pinecone account (for vector search)
 
 ### Setup
@@ -162,23 +205,54 @@ git clone https://github.com/stussysenik/redwood-mymind-clone-web.git
 cd redwood-mymind-clone-web
 
 # Install dependencies
-yarn install
+pnpm install
 
 # Environment variables
 cp .env.example .env
 # Fill in Supabase, Pinecone, Sentry, PostHog credentials
 
 # Generate Prisma client
-yarn rw prisma generate
+pnpm rw prisma generate
 
 # Run database migrations
-yarn rw prisma migrate dev
+pnpm rw prisma migrate dev
 
 # Start development server
-yarn rw dev
+pnpm rw dev
 ```
 
-Web: `http://localhost:8913` | API: `http://localhost:8912`
+Web: `http://localhost:8910` | API: `http://localhost:8911`
+
+### Prerequisites (Target — Laravel + Inertia)
+
+See the [migration spec](openspec/changes/migrate-to-laravel-inertia/spec.md) for the full target stack. High-level:
+
+- PHP 8.3+
+- Composer
+- Node.js 20.x + pnpm
+- PostgreSQL + pgvector
+- Docker + Docker Compose (for production)
+
+### Setup (Target)
+
+```bash
+# Laravel backend
+composer install
+cp .env.example .env    # Fill in DB, R2, Sentry, PostHog
+php artisan key:generate
+php artisan migrate
+php artisan db:seed
+
+# Frontend
+pnpm install
+pnpm dev                # Vite dev server (Inertia)
+
+# Enrichment workers
+php artisan horizon
+
+# Production
+docker compose up -d
+```
 
 ### Environment Variables
 
@@ -204,15 +278,35 @@ Web: `http://localhost:8913` | API: `http://localhost:8912`
 
 ## Development
 
+### Current (RedwoodJS)
+
 ```bash
-yarn rw dev              # Start dev server (web + api)
-yarn rw build            # Production build
-yarn rw type-check       # TypeScript verification
-yarn rw test             # Unit tests (Vitest)
-yarn rw storybook        # Component playground
-yarn rw generate cell X  # Scaffold a new Cell
-yarn rw generate page X  # Scaffold a new Page
-yarn rw prisma studio    # Database browser
+pnpm rw dev              # Start dev server (web + api)
+pnpm rw build            # Production build
+pnpm rw type-check       # TypeScript verification
+pnpm rw test             # Unit tests (Vitest)
+pnpm rw storybook        # Component playground
+pnpm rw generate cell X  # Scaffold a new Cell
+pnpm rw generate page X  # Scaffold a new Page
+pnpm rw prisma studio    # Database browser
+pnpm lint                # OXC lint (oxlint)
+pnpm format              # OXC format (oxfmt)
+pnpm quality             # Turbo parallel lint + typecheck
+```
+
+### Target (Laravel + Inertia)
+
+```bash
+php artisan serve        # Laravel dev server
+pnpm dev                 # Vite dev (Inertia HMR)
+pnpm build               # Production frontend build
+php artisan horizon      # Start enrichment workers
+php artisan test         # PHPUnit / Pest
+php artisan migrate      # Run migrations
+php artisan db:seed      # Seed database
+./vendor/bin/pint        # PHP formatting (Laravel Pint)
+pnpm lint                # OXC for frontend
+pnpm typecheck           # TypeScript verification
 ```
 
 ---
@@ -240,12 +334,15 @@ BYOA is self-hosted on [Hetzner](https://hetzner.cloud) (cpx22, 4GB RAM, Nurembe
 The Prisma schema references `env("DATABASE_URL")`. This variable must be set in the server's `.env` file (for local dev) or in the Docker environment (for production). The production `.env` is at `/app/byoa/.env` on the Hetzner server and is mounted via `--env-file` at container start.
 
 ### Deploy Workflow
+
+> **Note:** Currently deployed on [Railway](https://railway.app) via Dockerfile. Hetzner/Coolify deployment is documented below for historical reference.
+
 ```bash
-# On the Hetzner server (SSH as root):
-cd /app/byoa
-git pull origin main
+# Railway deploy (current):
+git push              # Railway auto-builds from Dockerfile
+
+# Hetzner/Coolify deploy (historical):
 docker build -t byoa-app:latest .
-docker stop byoa-app && docker rm byoa-app
 docker run -d \
   --name byoa-app \
   --env-file /app/byoa/.env \
@@ -254,9 +351,6 @@ docker run -d \
   --network coolify \
   --label 'traefik.enable=true' \
   --label 'traefik.http.routers.byoa.rule=Host(`byoa.stussysenik.com`)' \
-  --label 'traefik.http.routers.byoa.entrypoints=https' \
-  --label 'traefik.http.routers.byoa.tls.certresolver=letsencrypt' \
-  --label 'traefik.http.services.byoa.loadbalancer.server.port=8910' \
   byoa-app:latest
 ```
 
@@ -278,13 +372,33 @@ To gain SSH access to the Hetzner server if locked out:
 
 ## Testing
 
+### Current (RedwoodJS)
+
 ```bash
-yarn rw test                    # Unit tests (Vitest)
-npx playwright test             # E2E tests
+pnpm rw test                    # Unit tests (Vitest)
+npx playwright test             # E2E tests (primary)
 npx playwright test --project mobile-safari  # Mobile-specific
+npx cypress run                 # E2E tests (secondary)
+```
+
+### Target (Laravel + Inertia)
+
+```bash
+php artisan test                # PHPUnit / Pest (backend)
+pnpm vitest                     # Frontend unit tests
+npx playwright test             # E2E (unchanged)
+./vendor/bin/pint               # Laravel Pint (PHP formatting)
 ```
 
 Playwright E2E covers mobile Safari/Chrome and desktop Safari/Chrome with graph performance benchmarks (FPS, TTI, view switching).
+
+### Quality
+
+```bash
+pnpm lint                # OXC lint
+pnpm format              # OXC format
+pnpm quality             # Turbo: parallel lint + typecheck across all packages
+```
 
 ---
 
