@@ -19,7 +19,6 @@ import {
 } from 'react'
 
 import { useMachine } from '@xstate/react'
-import { useAtom } from 'jotai'
 import { useMutation, useQuery } from '@redwoodjs/web'
 
 import { CardDetailModal }    from 'src/components/CardDetailModal/CardDetailModal'
@@ -44,19 +43,11 @@ import { useClusterSelection } from 'src/components/GraphClient/useClusterSelect
 import type { ThreeGraphRendererHandle } from 'src/components/ThreeGraphRenderer/ThreeGraphRenderer'
 import { Layers, Loader2, Network, Rows3 } from 'lucide-react'
 
-// Machines + atoms
+import { useGraphStore } from 'src/lib/stores/graphStore'
 import { graphMachine }        from 'src/machines/graphMachine'
 import { filterMachine }       from 'src/machines/filterMachine'
 import { cardOperationMachine } from 'src/machines/cardOperationMachine'
 import { createModalMachine }  from 'src/machines/modalMachine'
-import {
-  focusedNodeIdAtom,
-  darkModeAtom,
-  graphDimensionAtom,
-  graphRendererAtom,
-  clusterSheetOpenAtom,
-  clusterListSheetOpenAtom,
-} from 'src/atoms/graphAtoms'
 
 // =============================================================================
 // GRAPHQL
@@ -225,11 +216,15 @@ export function GraphClient({
   const [cardOpState, cardOpSend] = useMachine(cardOperationMachine)
   const [modalState, modalSend]   = useMachine(cardDetailMachine)
 
-  // ── Atoms ───────────────────────────────────────────────────────────────────
-  const [focusedNodeId, setFocusedNodeId] = useAtom(focusedNodeIdAtom)
-  const [darkMode, setDarkMode]           = useAtom(darkModeAtom)
-  const [clusterSheetOpen, setClusterSheetOpen]         = useAtom(clusterSheetOpenAtom)
-  const [clusterListSheetOpen, setClusterListSheetOpen] = useAtom(clusterListSheetOpenAtom)
+  // ── Graph Store ──────────────────────────────────────────────────────────────
+  const focusedNodeId = useGraphStore((s) => s.focusedNodeId)
+  const darkMode = useGraphStore((s) => s.darkMode)
+  const clusterSheetOpen = useGraphStore((s) => s.clusterSheetOpen)
+  const clusterListSheetOpen = useGraphStore((s) => s.clusterListSheetOpen)
+  const setFocusedNodeId = useGraphStore((s) => s.setFocusedNodeId)
+  const setDarkMode = useGraphStore((s) => s.setDarkMode)
+  const setClusterSheetOpen = useGraphStore((s) => s.setClusterSheetOpen)
+  const setClusterListSheetOpen = useGraphStore((s) => s.setClusterListSheetOpen)
 
   // Persisted from server preferences, local override on toggle
   const [localDimension, setLocalDimension]     = useState<GraphDimension>(serverDimension)

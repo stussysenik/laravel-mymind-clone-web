@@ -1,3 +1,10 @@
+/**
+ * @deprecated Migrated to Zustand stores. Import from 'src/lib/stores/uiStore',
+ * 'src/lib/stores/appStore', or 'src/lib/stores/graphStore' instead.
+ *
+ * Kept for backward compatibility during migration. New code should use Zustand.
+ */
+
 import { Subject, Observable, merge, debounceTime, distinctUntilChanged, shareReplay, map, filter, type OperatorFunction } from 'rxjs'
 
 // =============================================================================

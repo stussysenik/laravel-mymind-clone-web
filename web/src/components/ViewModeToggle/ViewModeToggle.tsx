@@ -1,6 +1,7 @@
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
 
 import { haptic } from 'src/lib/haptics'
+import { cn } from 'src/lib/cn'
 
 interface ViewModeOption {
   value: string
@@ -34,7 +35,6 @@ export function ViewModeToggle<T extends string>({
     >
       {options.map((option) => {
         const isActive = option.value === value
-
         return (
           <button
             key={option.value}
@@ -42,12 +42,14 @@ export function ViewModeToggle<T extends string>({
             role="tab"
             aria-selected={isActive}
             onClick={() => { haptic('selection'); onChange(option.value as T) }}
-            className="inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-all sm:min-h-[36px] sm:gap-2 sm:px-3 sm:py-1.5"
+            className={cn(
+              'inline-flex min-h-[32px] items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-all sm:min-h-[36px] sm:gap-2 sm:px-3 sm:py-1.5',
+              isActive
+                ? 'text-white'
+                : 'text-[var(--foreground-muted)]'
+            )}
             style={{
-              backgroundColor: isActive
-                ? 'var(--accent-primary)'
-                : 'transparent',
-              color: isActive ? '#FFFFFF' : 'var(--foreground-muted)',
+              backgroundColor: isActive ? 'var(--accent-primary)' : 'transparent',
             }}
           >
             <span className="flex h-3.5 w-3.5 items-center justify-center">

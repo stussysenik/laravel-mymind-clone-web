@@ -20,7 +20,8 @@ import {
   toFeedCard,
   type FeedCardRecord,
 } from 'src/components/FeedCellShared/FeedCellShared'
-import { anyCardMutation$, emit } from 'src/lib/eventStream'
+
+
 import {
   mergeFeedCardRecord,
   useRealtimeCardUpdates,
@@ -236,42 +237,7 @@ export const Success = ({
 
   useRealtimeCardUpdates(handleRealtimeCardUpdate)
 
-  // === RxJS Event Stream: subscribe to app-wide card events ===
-  useEffect(() => {
-    const sub = anyCardMutation$.subscribe((event) => {
-      switch (event.type) {
-        case 'saved': {
-          const detail = event.payload
-          if (!detail.id) return
-          const optimisticCard: StoreFeedCardRecord = {
-            id: detail.id,
-            userId: detail.userId ?? null,
-            type: detail.type,
-            title: detail.title ?? null,
-            content: detail.content ?? null,
-            url: detail.url ?? null,
-            imageUrl: detail.imageUrl ?? null,
-            metadata: (detail.metadata ?? {}) as Record<string, unknown>,
-            tags: detail.tags ?? [],
-            createdAt: detail.createdAt ?? new Date().toISOString(),
-            updatedAt: detail.updatedAt ?? null,
-            archivedAt: detail.archivedAt ?? null,
-            deletedAt: detail.deletedAt ?? null,
-          }
-          addOptimisticCard(optimisticCard)
-          break
-        }
-        case 'changed': {
-          clearOptimisticCards()
-          break
-        }
-        default:
-          break
-      }
-    })
 
-    return () => sub.unsubscribe()
-  }, [addOptimisticCard, clearOptimisticCards])
 
   // === DOM Event bridge — backward compat for components that dispatch via window ===
   useEffect(() => {
@@ -296,13 +262,10 @@ export const Success = ({
       }
 
       addOptimisticCard(card)
-      // Also emit to RxJS bus so other subscribers get the event
-      emit('card:saved', detail as Parameters<typeof emit<'card:saved'>>[1])
     }
 
     const handleCardsChanged = () => {
       clearOptimisticCards()
-      emit('cards:changed', { refresh: true })
     }
 
     window.addEventListener('card-saved', handleCardSaved)

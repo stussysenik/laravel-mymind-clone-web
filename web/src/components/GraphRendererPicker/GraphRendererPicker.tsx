@@ -1,19 +1,9 @@
-/**
- * GraphRendererPicker
- *
- * Three-segment control for choosing between Canvas, WebGL, and Three.js
- * graph renderers. Preference is persisted to the user's account via GraphQL
- * and followed across devices.
- *
- * Design: one control, no explanatory copy, muted status sublabels.
- * Saves optimistically on tap, rolls back on error.
- */
-
 import { useState } from 'react'
 
 import { useMutation, useQuery } from '@redwoodjs/web'
 
 import type { RendererBackend } from 'src/lib/graph-renderer-types'
+import { cn } from 'src/lib/cn'
 
 const GET_RENDERER = gql`
   query GetGraphRenderer {
@@ -48,13 +38,11 @@ export function GraphRendererPicker() {
   const serverValue: RendererBackend =
     (data?.userPreferences?.graphRenderer as RendererBackend) ?? 'canvas'
 
-  // Optimistic local state — updates immediately, syncs to server
   const [optimistic, setOptimistic] = useState<RendererBackend | null>(null)
   const current = optimistic ?? serverValue
 
   const [setRenderer] = useMutation(SET_RENDERER, {
     onError: () => {
-      // Roll back to server value on failure
       setOptimistic(null)
     },
   })
@@ -75,20 +63,24 @@ export function GraphRendererPicker() {
             role="radio"
             aria-checked={isActive}
             onClick={() => handleSelect(value)}
-            className="flex-1 flex flex-col items-center py-2.5 px-3 rounded-lg text-sm font-medium transition-all"
+            className={cn(
+              'flex-1 flex flex-col items-center py-2.5 px-3 rounded-lg text-sm font-medium transition-all',
+              isActive
+                ? 'text-white'
+                : 'text-[var(--foreground-muted)]'
+            )}
             style={{
-              backgroundColor: isActive
-                ? 'var(--accent-primary)'
-                : 'var(--surface-soft)',
-              color: isActive ? '#FFFFFF' : 'var(--foreground-muted)',
+              backgroundColor: isActive ? 'var(--accent-primary)' : 'var(--surface-soft)',
               border: isActive ? 'none' : '1px solid var(--border-subtle)',
             }}
           >
             <span>{label}</span>
             <span
-              className="text-[10px] font-normal mt-0.5"
+              className={cn(
+                'text-[10px] font-normal mt-0.5 transition-opacity',
+                isActive ? 'opacity-75' : 'opacity-50'
+              )}
               style={{
-                opacity: isActive ? 0.75 : 0.5,
                 color: isActive ? '#FFFFFF' : 'var(--foreground-muted)',
               }}
             >

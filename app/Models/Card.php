@@ -29,6 +29,13 @@ class Card extends Model
         'description_edited_at',
         'tag_confidence',
         'tags_edited_at',
+        'archived_at',
+        'deleted_at',
+    ];
+
+    protected $attributes = [
+        'metadata' => '{}',
+        'tags' => '{}',
     ];
 
     protected $casts = [

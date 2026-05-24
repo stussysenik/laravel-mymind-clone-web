@@ -1,15 +1,7 @@
-/**
- * GraphDimensionToggle
- *
- * Two-state segmented control: 2D ↔ 3D.
- * Same visual language as the existing graph/list ViewModeToggle.
- * 44 px touch targets. Disabled for 200 ms after each change to prevent
- * double-mount flicker during the renderer cross-fade.
- */
-
 import { useState, useCallback } from 'react'
 
 import type { GraphDimension } from 'src/lib/graph-renderer-types'
+import { cn } from 'src/lib/cn'
 
 interface GraphDimensionToggleProps {
   value: GraphDimension
@@ -33,13 +25,14 @@ export function GraphDimensionToggle({ value, onChange, disabled = false }: Grap
     <div
       role="radiogroup"
       aria-label="Graph dimensionality"
-      className="flex rounded-[10px] overflow-hidden"
+      className={cn(
+        'flex rounded-[10px] overflow-hidden transition-opacity duration-100',
+        isDisabled && 'opacity-60'
+      )}
       style={{
         backgroundColor: 'var(--surface-floating)',
         border: '1px solid var(--border-subtle)',
         boxShadow: 'var(--shadow-sm)',
-        opacity: isDisabled ? 0.6 : 1,
-        transition: 'opacity 100ms ease',
       }}
     >
       {(['2d', '3d'] as const).map((dim) => {
@@ -51,19 +44,15 @@ export function GraphDimensionToggle({ value, onChange, disabled = false }: Grap
             aria-checked={isActive}
             disabled={isDisabled}
             onClick={() => handleClick(dim)}
-            style={{
-              minWidth: 44,
-              minHeight: 44,
-              padding: '0 14px',
-              fontSize: 13,
-              fontWeight: isActive ? 600 : 400,
-              color: isActive ? 'var(--foreground)' : 'var(--foreground-muted)',
-              backgroundColor: isActive ? 'var(--surface-soft)' : 'transparent',
-              border: 'none',
-              cursor: isDisabled ? 'default' : 'pointer',
-              transition: 'background-color 150ms ease, color 150ms ease, font-weight 0ms',
-              letterSpacing: '0.02em',
-            }}
+            className={cn(
+              'inline-flex items-center justify-center transition-colors duration-150',
+              'min-w-[44px] min-h-[44px] px-[14px] text-[13px] border-none',
+              isActive
+                ? 'font-semibold text-[var(--foreground)] bg-[var(--surface-soft)]'
+                : 'font-normal text-[var(--foreground-muted)] bg-transparent',
+              isDisabled ? 'cursor-default' : 'cursor-pointer'
+            )}
+            style={{ letterSpacing: '0.02em' }}
           >
             {dim === '2d' ? '2D' : '3D'}
           </button>
