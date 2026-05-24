@@ -2,6 +2,11 @@
   "name": "web",
   "version": "0.0.0",
   "private": true,
+  "scripts": {
+    "dev": "bun ../node_modules/@redwoodjs/vite/bins/rw-vite-dev.mjs",
+    "build": "pnpm -C .. exec rw build web",
+    "typecheck": "pnpm -C .. exec rw type-check web"
+  },
   "browserslist": {
     "development": [
       "last 1 version"

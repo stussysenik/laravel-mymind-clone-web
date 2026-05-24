@@ -3,9 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "yarn --cwd .. rw dev api",
-    "build": "yarn --cwd .. rw build api",
-    "typecheck": "yarn --cwd .. rw type-check api"
+    "dev": "bun ../node_modules/@redwoodjs/core/dist/bins/rw-api-server-watch.js --port 8912",
+    "dev:gen": "bun ../node_modules/@redwoodjs/core/dist/bins/rw-gen-watch.js",
+    "build": "pnpm -C .. exec rw build api",
+    "typecheck": "pnpm -C .. exec rw type-check api"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1029.0",

@@ -8,16 +8,16 @@
     ]
   },
   "scripts": {
-    "dev": "yarn rw dev",
-    "dev:redwood": "yarn rw dev",
+    "dev": "export PATH=\"$PWD/.bin:$PATH\" && pnpm rw dev",
+    "dev:redwood": "pnpm rw dev",
     "build": "turbo run build",
-    "build:redwood": "yarn rw build",
+    "build:redwood": "pnpm rw build",
     "typecheck": "turbo run typecheck",
     "type-check": "turbo run typecheck",
-    "typecheck:redwood": "yarn rw type-check",
+    "typecheck:redwood": "pnpm rw type-check",
     "lint": "oxlint api/src web/src scripts playwright.config.ts cypress.config.ts jest.config.js graphql.config.js web/vite.config.ts",
     "lint:fix": "oxlint --fix api/src web/src scripts playwright.config.ts cypress.config.ts jest.config.js graphql.config.js web/vite.config.ts",
-    "lint:redwood": "yarn rw lint",
+    "lint:redwood": "pnpm rw lint",
     "format": "oxfmt --check api/src web/src package.json api/package.json web/package.json redwood.toml playwright.config.ts cypress.config.ts jest.config.js graphql.config.js web/vite.config.ts",
     "format:fix": "oxfmt api/src web/src package.json api/package.json web/package.json redwood.toml playwright.config.ts cypress.config.ts jest.config.js graphql.config.js web/vite.config.ts",
     "quality": "turbo run lint typecheck",
@@ -49,9 +49,15 @@
     "node": "=20.x"
   },
   "prisma": {
-    "seed": "yarn rw exec seed"
+    "seed": "pnpm rw exec seed"
   },
-  "packageManager": "yarn@4.6.0",
+  "packageManager": "pnpm@10.4.1",
+  "pnpm": {
+    "overrides": {
+      "vite": "^5.4.11",
+      "rollup": "^4.24.4"
+    }
+  },
   "resolutions": {
     "@storybook/react-dom-shim@npm:7.6.20": "https://verdaccio.tobbe.dev/@storybook/react-dom-shim/-/react-dom-shim-8.0.8.tgz",
     "react-server-dom-webpack": "19.1.3"

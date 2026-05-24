@@ -6,7 +6,7 @@
     ".oxlintrc.json",
     "package.json",
     "redwood.toml",
-    "yarn.lock"
+    "pnpm-lock.yaml"
   ],
   "tasks": {
     "build": {
@@ -14,6 +14,10 @@
       "outputs": ["dist/**"]
     },
     "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "dev:gen": {
       "cache": false,
       "persistent": true
     },
