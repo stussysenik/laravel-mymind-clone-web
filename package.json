@@ -23,7 +23,8 @@
         "quality": "turbo run lint typecheck",
         "quality:fix": "turbo run lint:fix",
         "cypress:open": "cypress open",
-        "cypress:run": "cypress run"
+        "cypress:run": "cypress run",
+        "release": "semantic-release"
     },
     "devDependencies": {
         "@headlessui/react": "^2.0.0",
@@ -32,6 +33,11 @@
         "@redwoodjs/cli-storybook-vite": "8.9.0",
         "@redwoodjs/core": "8.9.0",
         "@redwoodjs/project-config": "8.9.0",
+        "@semantic-release/changelog": "^6.0.3",
+        "@semantic-release/commit-analyzer": "^13.0.1",
+        "@semantic-release/git": "^10.0.1",
+        "@semantic-release/github": "^12.0.8",
+        "@semantic-release/release-notes-generator": "^14.1.1",
         "@storybook/addon-essentials": "7.6.20",
         "@storybook/react": "7.6.20",
         "@storybook/react-vite": "7.6.20",
@@ -55,6 +61,7 @@
         "react": "^18.2.0",
         "react-dom": "^18.2.0",
         "rollup": "^4.20.0",
+        "semantic-release": "^25.0.3",
         "tailwindcss": "^3.2.1",
         "turbo": "^2.9.6",
         "typescript": "^5.0.2"
