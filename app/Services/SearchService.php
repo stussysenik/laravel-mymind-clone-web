@@ -58,6 +58,11 @@ class SearchService
             return [];
         }
 
+        $driver = DB::connection()->getDriverName();
+        if ($driver !== 'pgsql') {
+            return [];
+        }
+
         $userId = auth()->id() ?? 'demo-user';
 
         $cards = Card::fromQuery('
@@ -103,6 +108,11 @@ class SearchService
 
     public function semanticSearch(string $query, int $limit = 24): array
     {
+        $driver = DB::connection()->getDriverName();
+        if ($driver !== 'pgsql') {
+            return [];
+        }
+
         $userId = auth()->id() ?? 'demo-user';
 
         $embedding = app(EmbeddingService::class)->generateEmbedding($query);

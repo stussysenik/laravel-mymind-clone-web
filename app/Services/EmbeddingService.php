@@ -67,8 +67,10 @@ class EmbeddingService
 
     private function storeEmbedding(string $cardId, array $vector): void
     {
-        $vectorJson = json_encode($vector);
-        DB::update('UPDATE cards SET embedding = ?::vector WHERE id = ?', [$vectorJson, $cardId]);
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            $vectorJson = json_encode($vector);
+            DB::update('UPDATE cards SET embedding = ?::vector WHERE id = ?', [$vectorJson, $cardId]);
+        }
     }
 
     private function fallbackEmbedding(string $text): ?array

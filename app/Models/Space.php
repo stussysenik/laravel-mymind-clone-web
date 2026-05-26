@@ -35,6 +35,11 @@ class Space extends Model
         return $this->belongsTo(User::class, 'user_id', 'id');
     }
 
+    public function cards()
+    {
+        return $this->matchedCards();
+    }
+
     public function matchedCards()
     {
         return Card::query()
