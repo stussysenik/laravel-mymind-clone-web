@@ -1,1 +1,0 @@
--- Manual fix for missing confidence and editing columns\nALTER TABLE "cards" ADD COLUMN IF NOT EXISTS "tag_confidence" DOUBLE PRECISION;\nALTER TABLE "cards" ADD COLUMN IF NOT EXISTS "tags_edited_at" TIMESTAMP WITH TIME ZONE;

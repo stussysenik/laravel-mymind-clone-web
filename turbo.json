@@ -5,7 +5,6 @@
     ".oxfmtrc.json",
     ".oxlintrc.json",
     "package.json",
-    "redwood.toml",
     "pnpm-lock.yaml"
   ],
   "tasks": {
