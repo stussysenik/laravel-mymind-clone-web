@@ -14,18 +14,78 @@ importers:
 
   .:
     dependencies:
+      '@byoa/decision-tree':
+        specifier: workspace:*
+        version: link:packages/decision-tree
+      '@huggingface/transformers':
+        specifier: ^4.0.0-next.7
+        version: 4.2.0
+      '@radix-ui/react-icons':
+        specifier: ^1.3.2
+        version: 1.3.2(react@18.3.1)
+      '@sentry/react':
+        specifier: ^10.46.0
+        version: 10.53.1(react@18.3.1)
+      '@xstate/react':
+        specifier: ^5.0.3
+        version: 5.0.5(@types/react@18.3.29)(react@18.3.1)(xstate@5.31.1)
+      class-variance-authority:
+        specifier: ^0.7.1
+        version: 0.7.1
+      clsx:
+        specifier: ^2.1.1
+        version: 2.1.1
+      effect:
+        specifier: ^3.15.0
+        version: 3.21.2
+      jotai:
+        specifier: ^2.20.0
+        version: 2.20.0(@babel/core@7.29.0)(@babel/template@7.28.6)(@types/react@18.3.29)(react@18.3.1)
       listr2:
         specifier: 7.0.2
         version: 7.0.2
       lucide-react:
         specifier: ^0.577.0
         version: 0.577.0(react@18.3.1)
+      papaparse:
+        specifier: ^5.5.3
+        version: 5.5.3
+      pixi.js:
+        specifier: ^8
+        version: 8.18.1
+      posthog-js:
+        specifier: ^1.364.1
+        version: 1.376.0
       react-colorful:
         specifier: ^5.6.1
         version: 5.7.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      react-force-graph-2d:
+        specifier: ^1.29.1
+        version: 1.29.1(react@18.3.1)
+      react-player:
+        specifier: ^3.4.0
+        version: 3.4.0(@svta/cml-cta@1.0.1(@svta/cml-structured-field-values@1.0.1(@svta/cml-utils@1.0.1))(@svta/cml-utils@1.0.1))(@svta/cml-structured-field-values@1.0.1(@svta/cml-utils@1.0.1))(@svta/cml-utils@1.0.1)(@types/react-dom@18.3.7(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      rxjs:
+        specifier: ^7.8.2
+        version: 7.8.2
+      tailwind-merge:
+        specifier: ^2.6.0
+        version: 2.6.1
+      three:
+        specifier: ^0.183.2
+        version: 0.183.2
+      web-haptics:
+        specifier: ^0.0.6
+        version: 0.0.6(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      xstate:
+        specifier: ^5.20.0
+        version: 5.31.1
       zod:
         specifier: ^4.3.6
         version: 4.4.3
+      zustand:
+        specifier: ^5.0.13
+        version: 5.0.13(@types/react@18.3.29)(react@18.3.1)(use-sync-external-store@1.6.0(react@18.3.1))
     devDependencies:
       '@headlessui/react':
         specifier: ^2.0.0
@@ -38,10 +98,10 @@ importers:
         version: 1.60.0
       '@redwoodjs/cli-storybook-vite':
         specifier: 8.9.0
-        version: 8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/router@8.9.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@testing-library/dom@9.3.4)(@types/node@18.19.130)(@types/react-dom@18.3.7(@types/react@18.3.29))(@types/react@18.3.29)(graphql-tag@2.12.6(graphql@16.14.0))(jsdom@20.0.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(terser@5.48.0)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.9.3)(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0))
+        version: 8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/router@8.9.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@testing-library/dom@9.3.4)(@types/node@18.19.130)(@types/react-dom@18.3.7(@types/react@18.3.29))(@types/react@18.3.29)(csstype@3.2.3)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(jsdom@20.0.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(terser@5.48.0)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.9.3)(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0))
       '@redwoodjs/core':
         specifier: 8.9.0
-        version: 8.9.0(@babel/core@7.29.0)(@babel/preset-env@7.29.5(@babel/core@7.29.0))(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@testing-library/dom@9.3.4)(@types/node@18.19.130)(@types/react@18.3.29)(babel-plugin-module-resolver@5.0.2)(enquirer@2.4.1)(graphql@16.14.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))
+        version: 8.9.0(@babel/core@7.29.0)(@babel/preset-env@7.29.5(@babel/core@7.29.0))(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@testing-library/dom@9.3.4)(@types/node@18.19.130)(@types/react@18.3.29)(babel-plugin-module-resolver@5.0.2)(csstype@3.2.3)(enquirer@2.4.1)(graphql-ws@5.12.1(graphql@16.9.0))(graphql@16.9.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))
       '@redwoodjs/project-config':
         specifier: 8.9.0
         version: 8.9.0
@@ -60,18 +120,27 @@ importers:
       '@types/node':
         specifier: ^18.13.0
         version: 18.19.130
+      '@types/papaparse':
+        specifier: ^5.5.2
+        version: 5.5.2
       '@types/react':
         specifier: ^18.0.28
         version: 18.3.29
       '@types/react-dom':
         specifier: ^18.0.10
         version: 18.3.7(@types/react@18.3.29)
+      '@types/three':
+        specifier: ^0.183.1
+        version: 0.183.1
       '@vitejs/plugin-react':
         specifier: ^4.2.0
         version: 4.3.4(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0))
       autoprefixer:
         specifier: ^10.4.12
         version: 10.5.0(postcss@8.5.15)
+      axios:
+        specifier: ^1.16.1
+        version: 1.16.1
       chromatic:
         specifier: ^16.0.0
         version: 16.10.1
@@ -81,6 +150,9 @@ importers:
       daisyui:
         specifier: ^5.5.19
         version: 5.5.20
+      laravel-vite-plugin:
+        specifier: ^1.3.0
+        version: 1.3.0(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0))
       oxfmt:
         specifier: ^0.47.0
         version: 0.47.0
@@ -99,6 +171,9 @@ importers:
       react-dom:
         specifier: ^18.2.0
         version: 18.3.1(react@18.3.1)
+      rollup:
+        specifier: ^4.24.4
+        version: 4.60.4
       tailwindcss:
         specifier: ^3.2.1
         version: 3.4.19
@@ -216,21 +291,9 @@ importers:
       '@radix-ui/react-icons':
         specifier: ^1.3.2
         version: 1.3.2(react@18.3.1)
-      '@redwoodjs/forms':
-        specifier: 8.9.0
-        version: 8.9.0(react@18.3.1)
-      '@redwoodjs/router':
-        specifier: 8.9.0
-        version: 8.9.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@redwoodjs/web':
-        specifier: 8.9.0
-        version: 8.9.0(@types/react@18.3.29)(csstype@3.2.3)(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@sentry/react':
         specifier: ^10.46.0
         version: 10.53.1(react@18.3.1)
-      '@supabase/supabase-js':
-        specifier: ^2.99.3
-        version: 2.106.1
       '@types/papaparse':
         specifier: ^5.5.2
         version: 5.5.2
@@ -298,9 +361,6 @@ importers:
         specifier: ^5.0.13
         version: 5.0.13(@types/react@18.3.29)(react@18.3.1)(use-sync-external-store@1.6.0(react@18.3.1))
     devDependencies:
-      '@redwoodjs/vite':
-        specifier: 8.9.0
-        version: 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/helpers@0.5.21)(@types/node@25.9.1)(@types/react@18.3.29)(csstype@3.2.3)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(rollup@4.60.4)(terser@5.48.0)(webpack@5.107.1(@swc/core@1.7.28(@swc/helpers@0.5.21))(esbuild@0.18.20)(postcss@8.5.15))
       '@types/react':
         specifier: ^18.2.55
         version: 18.3.29
@@ -315,7 +375,7 @@ importers:
         version: 8.5.15
       postcss-loader:
         specifier: ^8.2.1
-        version: 8.2.1(postcss@8.5.15)(typescript@5.6.2)(webpack@5.107.1(@swc/core@1.7.28(@swc/helpers@0.5.21))(esbuild@0.18.20)(postcss@8.5.15))
+        version: 8.2.1(postcss@8.5.15)(typescript@5.9.3)(webpack@5.107.1(@swc/core@1.7.28(@swc/helpers@0.5.21))(esbuild@0.18.20)(postcss@8.5.15))
       react-router-dom:
         specifier: ^7.13.1
         version: 7.15.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -4215,11 +4275,6 @@ packages:
   '@redwoodjs/fastify-web@8.9.0':
     resolution: {integrity: sha512-1CuRaNGyV+fD10R5/HJoXFEMztJ+0jzOakw6QpVfOjiRboMEusj458JLv57ufoSkyrNsiXJSIUT+ebmf1egVXA==}
 
-  '@redwoodjs/forms@8.9.0':
-    resolution: {integrity: sha512-dnw3A73fJwkCDYwvkyjPMSVmsG5JdP6rlsmcjlUvtWnwYSTTLaLSgc4TxTSNGONHsaQRi+3kwtrMuZLplBfF/g==}
-    peerDependencies:
-      react: 18.3.1
-
   '@redwoodjs/graphql-server@8.9.0':
     resolution: {integrity: sha512-H2xNifmpncSJ2Lof/JO68wwjNyG+fpIJmSpO4N1SzfTBEjFBuvdvyikOkCXoREsUZyCj6hDYI3N5A1hKUuBzqA==}
 
@@ -4253,10 +4308,6 @@ packages:
 
   '@redwoodjs/testing@8.9.0':
     resolution: {integrity: sha512-HeS9HFPPk81vnqwyoK+6zJKgS+FpW0g1GuRTp/0C+j4IBVJcnB0HznyIPs6KbP1/jfGGV52rlG5kUqC3IKahCg==}
-
-  '@redwoodjs/vite@8.9.0':
-    resolution: {integrity: sha512-T9SlZ/IOjnFwZBMCIOoTdpHA5scHhCsdpUnWp5rkK1uyt8r8YJYKt0znG5Ap20yXSA2eU7C4O3+fPMJNutc9mA==}
-    hasBin: true
 
   '@redwoodjs/web-server@8.9.0':
     resolution: {integrity: sha512-knrFsozXkS4ojp33Kfs5rIuowFzxXJ0SBl7gU6fCN4DA+RZNlKhPsTl+NpVpZFxFRRQtH3hqnvPgzXz9kPL2LA==}
@@ -5110,9 +5161,6 @@ packages:
   '@types/http-errors@2.0.5':
     resolution: {integrity: sha512-r8Tayk8HJnX0FztbZN7oVqGccWgw98T/0neJphO91KkmOzug1KkofZURD4UaD5uH8AqcFLfdPErnBod0u71/qg==}
 
-  '@types/http-proxy@1.17.17':
-    resolution: {integrity: sha512-ED6LB+Z1AVylNTu7hdzuBqOgMnvG/ld6wGCG8wFnAzKX5uyW2K3WD52v0gnLCTK/VLpXtKckgWuyScYK6cSPaw==}
-
   '@types/istanbul-lib-coverage@2.0.6':
     resolution: {integrity: sha512-2QF/t/auWm0lsy8XtKVPG19v3sSOQlJe/YHZgfjb/KBBHOGSV+J2q/S671rcq9uTBrLAXmZpqJiaQbMT+zNU1w==}
 
@@ -5503,10 +5551,6 @@ packages:
   '@webgpu/types@0.1.70':
     resolution: {integrity: sha512-LFiNHHKMvmAEvwVew3JLJmTdShhbdwRFSImUshGhE2mGE8ybQzIo63l5uRp+YKnNx+8Qno8Kf6gN+DKMreIJCA==}
 
-  '@whatwg-node/disposablestack@0.0.5':
-    resolution: {integrity: sha512-9lXugdknoIequO4OYvIjhygvfSEgnO8oASLqLelnDhkRjgBZhc39shC3QSlZuyDO9bgYSIVa2cHAiN+St3ty4w==}
-    engines: {node: '>=18.0.0'}
-
   '@whatwg-node/disposablestack@0.0.6':
     resolution: {integrity: sha512-LOtTn+JgJvX8WfBVJtF08TGrdjuFzGJc4mkP8EdDI8ADbvO7kiexYep1o8dwnt0okb0jYclCDXF13xU7Ge4zSw==}
     engines: {node: '>=18.0.0'}
@@ -5551,10 +5595,6 @@ packages:
   '@whatwg-node/promise-helpers@1.3.2':
     resolution: {integrity: sha512-Nst5JdK47VIl9UcGwtv2Rcgyn5lWtZ0/mhRQ4G8NN2isxpq2TO30iqHzmwoJycjWuyUfg3GFXqP/gFHXeV57IA==}
     engines: {node: '>=16.0.0'}
-
-  '@whatwg-node/server@0.9.65':
-    resolution: {integrity: sha512-CnYTFEUJkbbAcuBXnXirVIgKBfs2YA6sSGjxeq07AUiyXuoQ0fbvTIQoteMglmn09QeGzcH/l0B7nIml83xvVw==}
-    engines: {node: '>=18.0.0'}
 
   '@whatwg-node/server@0.9.71':
     resolution: {integrity: sha512-ueFCcIPaMgtuYDS9u0qlUoEvj6GiSsKrwnOLPp9SshqjtcRaR1IEHRjoReq3sXNydsF5i0ZnmuYgXq9dV53t0g==}
@@ -5634,12 +5674,6 @@ packages:
   acorn-globals@7.0.1:
     resolution: {integrity: sha512-umOSDSDrfHbTNPuNpC2NSnnA3LUrqpevPb4T9jRx4MagXNS0rs+gwiTcAvqCRmsD6utzsrzNt+ebm00SNWiC3Q==}
 
-  acorn-import-assertions@1.9.0:
-    resolution: {integrity: sha512-cmMwop9x+8KFhxvKrKfPYmN6/pKTYYHBqLa0DfvVZcKMJWNyWLnaqND7dx/qn66R7ewM1UX5XMaDVP5wlVTaVA==}
-    deprecated: package has been renamed to acorn-import-attributes
-    peerDependencies:
-      acorn: ^8
-
   acorn-import-attributes@1.9.5:
     resolution: {integrity: sha512-n02Vykv5uA3eHGM/Z2dQrcD56kL8TyDb2p1+0P83PClMnC/nc+anbQRhIOWnSq4Ke/KvDPrY3C9hDtC/A3eHnQ==}
     peerDependencies:
@@ -5655,10 +5689,6 @@ packages:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
     peerDependencies:
       acorn: ^6.0.0 || ^7.0.0 || ^8.0.0
-
-  acorn-loose@8.4.0:
-    resolution: {integrity: sha512-M0EUka6rb+QC4l9Z3T0nJEzNOO7JcoJlYMrBlyBCiFSXRyxjLKayd4TbQs2FDRWQU1h9FR7QVNHt+PEaoNL5rQ==}
-    engines: {node: '>=0.4.0'}
 
   acorn-walk@7.2.0:
     resolution: {integrity: sha512-OPdCF6GsMIP+Az+aWfAAOEt2/+iVDKE7oy6lJ098aoe59oAmK76qV6Gw60SbZ8jHuG2wH058GF4pLFbYamYrVA==}
@@ -6146,10 +6176,6 @@ packages:
   bn.js@5.2.3:
     resolution: {integrity: sha512-EAcmnPkxpntVL+DS7bO1zhcZNvCkxqtkd0ZY53h06GNQ3DEkkGZ/gKgmDv6DdZQGj9BgfSPKtJJ7Dp1GPP8f7w==}
 
-  body-parser@1.20.3:
-    resolution: {integrity: sha512-7rAxByjUMqQ3/bHJy7D6OGXvx/MMc4IqBn/X0fcM1QUcAItpZrBEYhWGem+tzXH90c+G01ypMcYJBO9Y30203g==}
-    engines: {node: '>= 0.8', npm: 1.2.8000 || >= 1.4.16}
-
   body-parser@1.20.5:
     resolution: {integrity: sha512-3grm+/2tUOvu2cjJkvsIxrv/wVpfXQW4PsQHYm7yk4vfpu7Ekl6nEsYBoJUL6qDwZUx8wUhQ8tR2qz+ad9c9OA==}
     engines: {node: '>= 0.8', npm: 1.2.8000 || >= 1.4.16}
@@ -6611,18 +6637,11 @@ packages:
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
 
-  cookie-signature@1.0.6:
-    resolution: {integrity: sha512-QADzlaHc8icV8I7vbaJXJwod9HWYp8uCqf1xa4OfNu1T7JVxQIrUgOWtHdNDtPiywmFbiS12VjotIXLrKM3orQ==}
-
   cookie-signature@1.0.7:
     resolution: {integrity: sha512-NXdYc3dLr47pBkpUCHtKSwIOQXLVn8dZEuywboCOJY/osA0wFSLlSawr3KN8qXJEyX66FcONTH8EIlVuK0yyFA==}
 
   cookie@0.4.2:
     resolution: {integrity: sha512-aSWTXFzaKWkvHO1Ny/s+ePFpvKsPnjc551iI41v3ny/ow6tBG5Vd+FuqGNhh1LxOmVzOlGUriIlOaokOvhaStA==}
-    engines: {node: '>= 0.6'}
-
-  cookie@0.7.1:
-    resolution: {integrity: sha512-6DnInpx7SJ2AK3+CTUE/ZM0vWTUboZCegxhC2xiIydHR9jNuTAASBrfEpHhiGOZw/nX51bHt6YQl8jsGo4y/0w==}
     engines: {node: '>= 0.6'}
 
   cookie@0.7.2:
@@ -7185,10 +7204,6 @@ packages:
   emoji-regex@9.2.2:
     resolution: {integrity: sha512-L18DaJsXSUk2+42pv8mLs5jJT2hqFkFE4j21wOmgbUqsZ2hL72NsUU785g9RXgo3s0ZNgVl42TiHp3ZtOv/Vyg==}
 
-  encodeurl@1.0.2:
-    resolution: {integrity: sha512-TPJXq8JqFaVYm2CWmPvnP2Iyo4ZSM7/QKcSmuMLDObfpH5fi7RUGmd/rTDf+rut/saiDiQEeVTNgAmJEdAOx0w==}
-    engines: {node: '>= 0.8'}
-
   encodeurl@2.0.0:
     resolution: {integrity: sha512-Q0n9HRi4m6JuGIV1eFlmvJB7ZEVxu93IrMyiMsGC0lrMJMWzRgx6WGquyfQgZVb31vhGgXnfmPNNXmxnOkRBrg==}
     engines: {node: '>= 0.8'}
@@ -7509,9 +7524,6 @@ packages:
   eventemitter2@6.4.7:
     resolution: {integrity: sha512-tYUSVOGeQPKt/eC1ABfhHy5Xd96N3oIijJvN3O9+TsC28T5V9yX9oEfEK5faP0EFSNVOG97qtAS68GBrQB2hDg==}
 
-  eventemitter3@4.0.7:
-    resolution: {integrity: sha512-8guHBZCwKnFhYdHr2ysuRWErTwhoN2X8XELRlrRwpmfeY2jjuUN4taQMsULKUVo1K4DvZl+0pgfyoysHxvmvEw==}
-
   eventemitter3@5.0.4:
     resolution: {integrity: sha512-mlsTRyGaPBjPedk6Bvw+aqbsXDtoAyAzm5MO7JgU+yVRyMQ5O8bD4Kcci7BS85f93veegeCPkL8R4GLClnjLFw==}
 
@@ -7548,10 +7560,6 @@ packages:
   expect@29.7.0:
     resolution: {integrity: sha512-2Zks0hf1VLFYI1kbh0I5jP3KHHyCHpkfyHBzsSXRFgl/Bg9mWYfMW8oD+PdMPlEwy5HNsR9JutYy6pMeOh61nw==}
     engines: {node: ^14.15.0 || ^16.10.0 || >=18.0.0}
-
-  express@4.21.2:
-    resolution: {integrity: sha512-28HqgMZAmih1Czt9ny7qr6ek2qddF4FclbMzwhCREB6OFfH+rXAnuNCwo1/wFvrtbgsQDb4kSbX9de9lFbrXnA==}
-    engines: {node: '>= 0.10.0'}
 
   express@4.22.2:
     resolution: {integrity: sha512-IuL+Elrou2ZvCFHs18/CIzy2Nzvo25nZ1/D2eIZlz7c+QUayAcYoiM2BthCjs+EBHVpjYjcuLDAiCWgeIX3X1Q==}
@@ -7714,10 +7722,6 @@ packages:
   fill-range@7.1.1:
     resolution: {integrity: sha512-YsGpe3WHLK8ZYi4tWDg2Jy3ebRz2rXowDxnld4bkQB00cc/1Zw9AWnC0i9ztDJitivtQvaI9KaLyKrc+hBW0yg==}
     engines: {node: '>=8'}
-
-  finalhandler@1.3.1:
-    resolution: {integrity: sha512-6BN9trH7bp3qvnrRyzsBz+g3lZxTNZTbVO2EV1CS0WIcDbawYVdYvGflME/9QP0h0pYlCDBCTjYa9nZzMDpyxQ==}
-    engines: {node: '>= 0.8'}
 
   finalhandler@1.3.2:
     resolution: {integrity: sha512-aA4RyPcd3badbdABGDuTXCMTtOneUCAYH/gxoYRTZlIJdF0YPWuGqiAsIrhNnnqdXGswYk6dGujem4w80UJFhg==}
@@ -8205,14 +8209,6 @@ packages:
     resolution: {integrity: sha512-JRCz+4Whs6yrrIoIlrH+ZTmhrRwtMnmOHsHn8GFEn9O2sVfSE+DAZ3oyyGIKF8tjJEeSJmP89j7aTjVsSqsU0g==}
     engines: {node: '>= 14'}
 
-  http-proxy-middleware@3.0.5:
-    resolution: {integrity: sha512-GLZZm1X38BPY4lkXA01jhwxvDoOkkXqjgVyUzVxiEK4iuRu03PZoYHhHRwxnfhQMDuaxi3vVri0YgSro/1oWqg==}
-    engines: {node: ^14.15.0 || ^16.10.0 || >=18.0.0}
-
-  http-proxy@1.18.1:
-    resolution: {integrity: sha512-7mz/721AbnJwIVbnaSv1Cz3Am0ZLT/UBwkC92VlxhXv/k/BBQfM2fXElQNC27BVGr0uwUpplYPQM9LnaBMR5NQ==}
-    engines: {node: '>=8.0.0'}
-
   http-signature@1.4.0:
     resolution: {integrity: sha512-G5akfn7eKbpDN+8nPS/cb57YeA1jLTVxjpCj7tmm3QKPdyDy7T+qSC40e9ptydSWvkwjSXw1VbkpyEm39ukeAg==}
     engines: {node: '>=0.10'}
@@ -8586,10 +8582,6 @@ packages:
 
   isarray@2.0.5:
     resolution: {integrity: sha512-xHjhDr3cNBK0BzdUJSPXZntQUx/mwMS5Rw4A7lPJ90XGAO6ISP/ePDNuo0vhqOZU+UD5JoodwCAAoZQd3FeAKw==}
-
-  isbot@5.1.21:
-    resolution: {integrity: sha512-0q3naRVpENL0ReKHeNcwn/G7BDynp0DqZUckKyFtM9+hmpnPqgm8+8wbjiVZ0XNhq1wPQV28/Pb8Snh5adeUHA==}
-    engines: {node: '>=18'}
 
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
@@ -9002,6 +8994,13 @@ packages:
 
   laravel-precognition@1.0.2:
     resolution: {integrity: sha512-0H08JDdMWONrL/N314fvsO3FATJwGGlFKGkMF3nNmizVFJaWs17816iM+sX7Rp8d5hUjYCx6WLfsehSKfaTxjg==}
+
+  laravel-vite-plugin@1.3.0:
+    resolution: {integrity: sha512-P5qyG56YbYxM8OuYmK2OkhcKe0AksNVJUjq9LUZ5tOekU9fBn9LujYyctI4t9XoLjuMvHJXXpCoPntY1oKltuA==}
+    engines: {node: ^18.0.0 || ^20.0.0 || >=22.0.0}
+    hasBin: true
+    peerDependencies:
+      vite: ^5.4.11
 
   latest-version@5.1.0:
     resolution: {integrity: sha512-weT+r0kTkRQdCdYCNtkMwWXQTMEswKrFBkm4ckQOMVhhqhIMI1UT2hMj+1iigIhgSZm5gTmrRXBNoGUgaTY1xA==}
@@ -9857,9 +9856,6 @@ packages:
     resolution: {integrity: sha512-3O/iVVsJAPsOnpwWIeD+d6z/7PmqApyQePUtCndjatj/9I5LylHvt5qluFaBT3I5h3r1ejfR056c+FCv+NnNXg==}
     engines: {node: 18 || 20 || >=22}
 
-  path-to-regexp@0.1.12:
-    resolution: {integrity: sha512-RA1GjUVMnvYFxuqovrEqZoxxW5NUZqbwKtYz/Tt7nXerk0LbLblQmrsgdeOxV5SFHf0UDggjS/bSeOZwt1pmEQ==}
-
   path-to-regexp@0.1.13:
     resolution: {integrity: sha512-A/AGNMFN3c8bOlvV9RreMdrv7jsmF9XIfDeCd87+I8RNg6s78BhJxMu69NEMHBSJFxKidViTEdruRwEk/WIKqA==}
 
@@ -10329,10 +10325,6 @@ packages:
     resolution: {integrity: sha512-Hrgsx+orqoygnmhFbKaHE6c296J+HTAQXoxEF6gNupROmmGJRoyzfG3ccAveqCBrwr/2yxQ5BVd/GTl5agOwSg==}
     engines: {node: '>= 0.6'}
 
-  raw-body@2.5.2:
-    resolution: {integrity: sha512-8zGqypfENjCIqGhgXToC8aB2r7YrBX+AQAfIPs/Mlk+BtPTztOvTS01NRW/3Eh60J+a48lt8qsCzirQ6loCVfA==}
-    engines: {node: '>= 0.8'}
-
   raw-body@2.5.3:
     resolution: {integrity: sha512-s4VSOf6yN0rvbRZGxs8Om5CWj6seneMwK3oDb4lWDH0UPhWcxwOWw5+qk24bxq87szX1ydrwylIOp2uG1ojUpA==}
     engines: {node: '>= 0.8'}
@@ -10390,12 +10382,6 @@ packages:
     resolution: {integrity: sha512-rYUYHeus+i27MvFE+Jaa4WsyBKGkL6qVgbJvSBoX8mbsWoABJXdEO0bZyi0F6i+4f0NuIb8AvqPMj3iXFHkMwg==}
     peerDependencies:
       react: ^16.6.0 || ^17.0.0 || ^18.0.0
-
-  react-hook-form@7.54.2:
-    resolution: {integrity: sha512-eHpAUgUjWbZocoQYUHposymRb4ZP6d0uwUnooL2uOybA9/3tPUvoAKqEWK1WaSiTxxOfTpffNZP7QwlnM3/gEg==}
-    engines: {node: '>=18.0.0'}
-    peerDependencies:
-      react: ^16.8.0 || ^17 || ^18 || ^19
 
   react-hot-toast@2.4.1:
     resolution: {integrity: sha512-j8z+cQbWIM5LY37pR6uZR6D4LfseplqnuAO4co4u8917hBUvXlEqyP1ZzqVLcqoyUesZZv/ImreoCeHVDpE5pQ==}
@@ -10473,15 +10459,6 @@ packages:
     peerDependenciesMeta:
       react-dom:
         optional: true
-
-  react-server-dom-webpack@19.1.3:
-    resolution: {integrity: sha512-gs87Vqr4NNxjBzVNzqIb1QQ5stG68DImH1FkbyZZYRhXzTrNvmLuGlPeB1kCHRf+BXMWESA7VYIV0bunc1t7qg==}
-    engines: {node: '>=0.10.0'}
-    deprecated: High Security Vulnerability in React Server Components
-    peerDependencies:
-      react: ^19.1.3
-      react-dom: ^19.1.3
-      webpack: ^5.59.0
 
   react-stately@3.46.0:
     resolution: {integrity: sha512-OdxhWvHgs2L4OJGIs7hnuTr5WjjMM6enhNEAMRqiekhF8+ITvA2LRwNftOZwcogaoCslGYq5S2VQTQwnm0GbCA==}
@@ -10831,10 +10808,6 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 
-  send@0.19.0:
-    resolution: {integrity: sha512-dW41u5VfLXu8SJh5bwRmyYUbAoSB3c9uQh6L8h/KtsFREPWpbX1lrljJo186Jc4nmci/sGUZ9a0a0J2zgfq2hw==}
-    engines: {node: '>= 0.8.0'}
-
   send@0.19.2:
     resolution: {integrity: sha512-VMbMxbDeehAxpOtWJXlcUS5E8iXh6QmN+BkRX1GARS3wRaXEEgzCcB10gTQazO42tpNIya8xIyNx8fll1OFPrg==}
     engines: {node: '>= 0.8.0'}
@@ -10845,10 +10818,6 @@ packages:
   serialize-error@7.0.1:
     resolution: {integrity: sha512-8I8TjW5KMOKsZQTvoxjuSIa7foAwPWGOts+6o7sgjz41/qMD9VQHEDxi6PBvK2l0MXUmqZyNpUK+T2tQaaElvw==}
     engines: {node: '>=10'}
-
-  serve-static@1.16.2:
-    resolution: {integrity: sha512-VqpjJZKadQB/PEbEwvFdO43Ax5dFBZ2UECszz8bQ7pi7wt//PWe1P6MN7eCnjsatYtBT6EuiClbjSWP2WrIoTw==}
-    engines: {node: '>= 0.8.0'}
 
   serve-static@1.16.3:
     resolution: {integrity: sha512-x0RTqQel6g5SY7Lg6ZreMmsOzncHFU7nhnRWkKgWuMTu5NN0DR5oruckMqRvacAN9d5w6ARnRBXl9xhDCgfMeA==}
@@ -11941,44 +11910,13 @@ packages:
     engines: {node: ^18.0.0 || >=20.0.0}
     hasBin: true
 
-  vite-plugin-cjs-interop@2.1.4:
-    resolution: {integrity: sha512-47S4sstf4ymXma/BNrsHKYzQfLB9E/CEPRbycdFrrleoz+G+NxtIaJl08wk663vdw1K/jMinPm4WUZXBFjmg3A==}
+  vite-plugin-full-reload@1.2.0:
+    resolution: {integrity: sha512-kz18NW79x0IHbxRSHm0jttP4zoO9P9gXh+n6UTwlNKnviTTEpOlum6oS9SmecrTtSr+muHEn5TUuC75UovQzcA==}
 
   vite-plugin-node-polyfills@0.23.0:
     resolution: {integrity: sha512-4n+Ys+2bKHQohPBKigFlndwWQ5fFKwaGY6muNDMTb0fSQLyBzS+jjUNRZG9sKF0S/Go4ApG6LFnUGopjkILg3w==}
     peerDependencies:
       vite: ^5.4.11
-
-  vite@5.4.20:
-    resolution: {integrity: sha512-j3lYzGC3P+B5Yfy/pfKNgVEg4+UtcIJcVRt2cDjIOmhLourAqPqf8P7acgxeiSgUB7E3p2P8/3gNIgDLpwzs4g==}
-    engines: {node: ^18.0.0 || >=20.0.0}
-    hasBin: true
-    peerDependencies:
-      '@types/node': ^18.0.0 || >=20.0.0
-      less: '*'
-      lightningcss: ^1.21.0
-      sass: '*'
-      sass-embedded: '*'
-      stylus: '*'
-      sugarss: '*'
-      terser: ^5.4.0
-    peerDependenciesMeta:
-      '@types/node':
-        optional: true
-      less:
-        optional: true
-      lightningcss:
-        optional: true
-      sass:
-        optional: true
-      sass-embedded:
-        optional: true
-      stylus:
-        optional: true
-      sugarss:
-        optional: true
-      terser:
-        optional: true
 
   vite@5.4.21:
     resolution: {integrity: sha512-o5a9xKjbtuhY6Bi5S3+HvbRERmouabWbyUcpXXUA1u+GNUKoROi9byOJ8M0nHbHYHkYICiMlqxkg1KkYmm25Sw==}
@@ -12253,18 +12191,6 @@ packages:
 
   ws@8.13.0:
     resolution: {integrity: sha512-x9vcZYTrFPC7aSIbj7sRCYo7L/Xb8Iy+pW0ng0wt2vCJv7M9HOMy0UoN3rr+IFC7hb7vXoqS+P9ktyLLLhO+LA==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
-  ws@8.18.0:
-    resolution: {integrity: sha512-8VbfWfHLbbwu3+N6OKsOMpBdT4kXPDDB9cJk2bJ6mh9ucxdlnNvH1e+roYkKmN9Nxw2yjz7VzeO9oOz2zJ04Pw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -14500,54 +14426,6 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@graphql-codegen/cli@3.3.1(@babel/core@7.29.0)(@types/node@25.9.1)(enquirer@2.4.1)(graphql@16.9.0)':
-    dependencies:
-      '@babel/generator': 7.29.1
-      '@babel/template': 7.28.6
-      '@babel/types': 7.29.0
-      '@graphql-codegen/core': 3.1.0(graphql@16.9.0)
-      '@graphql-codegen/plugin-helpers': 4.2.0(graphql@16.9.0)
-      '@graphql-tools/apollo-engine-loader': 7.3.26(graphql@16.9.0)
-      '@graphql-tools/code-file-loader': 7.3.23(@babel/core@7.29.0)(graphql@16.9.0)
-      '@graphql-tools/git-loader': 7.3.0(@babel/core@7.29.0)(graphql@16.9.0)
-      '@graphql-tools/github-loader': 7.3.28(@babel/core@7.29.0)(@types/node@25.9.1)(graphql@16.9.0)
-      '@graphql-tools/graphql-file-loader': 7.5.17(graphql@16.9.0)
-      '@graphql-tools/json-file-loader': 7.4.18(graphql@16.9.0)
-      '@graphql-tools/load': 7.8.14(graphql@16.9.0)
-      '@graphql-tools/prisma-loader': 7.2.72(@types/node@25.9.1)(graphql@16.9.0)
-      '@graphql-tools/url-loader': 7.17.18(@types/node@25.9.1)(graphql@16.9.0)
-      '@graphql-tools/utils': 9.2.1(graphql@16.9.0)
-      '@parcel/watcher': 2.5.6
-      '@whatwg-node/fetch': 0.8.8
-      chalk: 4.1.2
-      cosmiconfig: 7.1.0
-      debounce: 1.2.1
-      detect-indent: 6.1.0
-      graphql: 16.9.0
-      graphql-config: 4.5.0(@types/node@25.9.1)(graphql@16.9.0)
-      inquirer: 8.2.7(@types/node@25.9.1)
-      is-glob: 4.0.3
-      jiti: 1.21.7
-      json-to-pretty-yaml: 1.2.2
-      listr2: 4.0.5(enquirer@2.4.1)
-      log-symbols: 4.1.0
-      micromatch: 4.0.8
-      shell-quote: 1.8.4
-      string-env-interpolation: 1.0.1
-      ts-log: 2.2.7
-      tslib: 2.8.1
-      yaml: 1.10.3
-      yargs: 17.7.2
-    transitivePeerDependencies:
-      - '@babel/core'
-      - '@types/node'
-      - bufferutil
-      - cosmiconfig-toml-loader
-      - encoding
-      - enquirer
-      - supports-color
-      - utf-8-validate
-
   '@graphql-codegen/client-preset@4.3.3(graphql@16.9.0)':
     dependencies:
       '@babel/helper-plugin-utils': 7.28.6
@@ -14663,19 +14541,6 @@ snapshots:
       auto-bind: 4.0.0
       graphql: 16.9.0
       tslib: 2.6.3
-
-  '@graphql-codegen/typescript-react-apollo@3.3.7(graphql-tag@2.12.6(graphql@16.14.0))(graphql@16.9.0)':
-    dependencies:
-      '@graphql-codegen/plugin-helpers': 2.7.2(graphql@16.9.0)
-      '@graphql-codegen/visitor-plugin-common': 2.13.1(graphql@16.9.0)
-      auto-bind: 4.0.0
-      change-case-all: 1.0.14
-      graphql: 16.9.0
-      graphql-tag: 2.12.6(graphql@16.14.0)
-      tslib: 2.4.1
-    transitivePeerDependencies:
-      - encoding
-      - supports-color
 
   '@graphql-codegen/typescript-react-apollo@3.3.7(graphql-tag@2.12.6(graphql@16.9.0))(graphql@16.9.0)':
     dependencies:
@@ -14861,20 +14726,6 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
 
-  '@graphql-tools/executor-http@0.1.10(@types/node@25.9.1)(graphql@16.9.0)':
-    dependencies:
-      '@graphql-tools/utils': 9.2.1(graphql@16.9.0)
-      '@repeaterjs/repeater': 3.0.6
-      '@whatwg-node/fetch': 0.8.8
-      dset: 3.1.4
-      extract-files: 11.0.0
-      graphql: 16.9.0
-      meros: 1.3.2(@types/node@25.9.1)
-      tslib: 2.8.1
-      value-or-promise: 1.0.12
-    transitivePeerDependencies:
-      - '@types/node'
-
   '@graphql-tools/executor-legacy-ws@0.0.11(graphql@16.9.0)':
     dependencies:
       '@graphql-tools/utils': 9.2.1(graphql@16.9.0)
@@ -14923,22 +14774,6 @@ snapshots:
     dependencies:
       '@ardatan/sync-fetch': 0.0.1
       '@graphql-tools/executor-http': 0.1.10(@types/node@18.19.130)(graphql@16.9.0)
-      '@graphql-tools/graphql-tag-pluck': 7.5.2(@babel/core@7.29.0)(graphql@16.9.0)
-      '@graphql-tools/utils': 9.2.1(graphql@16.9.0)
-      '@whatwg-node/fetch': 0.8.8
-      graphql: 16.9.0
-      tslib: 2.8.1
-      value-or-promise: 1.0.12
-    transitivePeerDependencies:
-      - '@babel/core'
-      - '@types/node'
-      - encoding
-      - supports-color
-
-  '@graphql-tools/github-loader@7.3.28(@babel/core@7.29.0)(@types/node@25.9.1)(graphql@16.9.0)':
-    dependencies:
-      '@ardatan/sync-fetch': 0.0.1
-      '@graphql-tools/executor-http': 0.1.10(@types/node@25.9.1)(graphql@16.9.0)
       '@graphql-tools/graphql-tag-pluck': 7.5.2(@babel/core@7.29.0)(graphql@16.9.0)
       '@graphql-tools/utils': 9.2.1(graphql@16.9.0)
       '@whatwg-node/fetch': 0.8.8
@@ -15046,34 +14881,6 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@graphql-tools/prisma-loader@7.2.72(@types/node@25.9.1)(graphql@16.9.0)':
-    dependencies:
-      '@graphql-tools/url-loader': 7.17.18(@types/node@25.9.1)(graphql@16.9.0)
-      '@graphql-tools/utils': 9.2.1(graphql@16.9.0)
-      '@types/js-yaml': 4.0.9
-      '@types/json-stable-stringify': 1.2.0
-      '@whatwg-node/fetch': 0.8.8
-      chalk: 4.1.2
-      debug: 4.4.3(supports-color@8.1.1)
-      dotenv: 16.6.1
-      graphql: 16.9.0
-      graphql-request: 6.1.0(graphql@16.9.0)
-      http-proxy-agent: 6.1.1
-      https-proxy-agent: 6.2.1
-      jose: 4.15.9
-      js-yaml: 4.1.1
-      json-stable-stringify: 1.3.0
-      lodash: 4.17.21
-      scuid: 1.1.0
-      tslib: 2.8.1
-      yaml-ast-parser: 0.0.43
-    transitivePeerDependencies:
-      - '@types/node'
-      - bufferutil
-      - encoding
-      - supports-color
-      - utf-8-validate
-
   '@graphql-tools/relay-operation-optimizer@6.5.18(graphql@16.9.0)':
     dependencies:
       '@ardatan/relay-compiler': 12.0.0(graphql@16.9.0)
@@ -15113,28 +14920,6 @@ snapshots:
       '@graphql-tools/delegate': 9.0.35(graphql@16.9.0)
       '@graphql-tools/executor-graphql-ws': 0.0.14(graphql@16.9.0)
       '@graphql-tools/executor-http': 0.1.10(@types/node@18.19.130)(graphql@16.9.0)
-      '@graphql-tools/executor-legacy-ws': 0.0.11(graphql@16.9.0)
-      '@graphql-tools/utils': 9.2.1(graphql@16.9.0)
-      '@graphql-tools/wrap': 9.4.2(graphql@16.9.0)
-      '@types/ws': 8.18.1
-      '@whatwg-node/fetch': 0.8.8
-      graphql: 16.9.0
-      isomorphic-ws: 5.0.0(ws@8.21.0)
-      tslib: 2.8.1
-      value-or-promise: 1.0.12
-      ws: 8.21.0
-    transitivePeerDependencies:
-      - '@types/node'
-      - bufferutil
-      - encoding
-      - utf-8-validate
-
-  '@graphql-tools/url-loader@7.17.18(@types/node@25.9.1)(graphql@16.9.0)':
-    dependencies:
-      '@ardatan/sync-fetch': 0.0.1
-      '@graphql-tools/delegate': 9.0.35(graphql@16.9.0)
-      '@graphql-tools/executor-graphql-ws': 0.0.14(graphql@16.9.0)
-      '@graphql-tools/executor-http': 0.1.10(@types/node@25.9.1)(graphql@16.9.0)
       '@graphql-tools/executor-legacy-ws': 0.0.11(graphql@16.9.0)
       '@graphql-tools/utils': 9.2.1(graphql@16.9.0)
       '@graphql-tools/wrap': 9.4.2(graphql@16.9.0)
@@ -15396,13 +15181,6 @@ snapshots:
     optionalDependencies:
       '@types/node': 20.17.10
 
-  '@inquirer/external-editor@1.0.3(@types/node@25.9.1)':
-    dependencies:
-      chardet: 2.1.1
-      iconv-lite: 0.7.2
-    optionalDependencies:
-      '@types/node': 25.9.1
-
   '@internationalized/date@3.12.1':
     dependencies:
       '@swc/helpers': 0.5.21
@@ -15632,6 +15410,7 @@ snapshots:
     dependencies:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
+    optional: true
 
   '@jridgewell/sourcemap-codec@1.5.5': {}
 
@@ -16919,57 +16698,13 @@ snapshots:
     dependencies:
       react: 18.3.1
 
-  '@redwoodjs/api-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.14.0))(prisma@5.20.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@redwoodjs/api-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(prisma@5.20.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@fastify/multipart': 8.3.1
       '@fastify/url-data': 5.4.0
       '@redwoodjs/context': 8.9.0
       '@redwoodjs/fastify-web': 8.9.0
-      '@redwoodjs/internal': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.14.0))(prisma@5.20.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@redwoodjs/project-config': 8.9.0
-      '@redwoodjs/web-server': 8.9.0
-      chalk: 4.1.2
-      chokidar: 3.6.0
-      dotenv-defaults: 5.0.2
-      fast-glob: 3.3.2
-      fast-json-parse: 1.0.3
-      fastify: 4.28.1
-      fastify-raw-body: 4.3.0
-      lodash: 4.17.21
-      pretty-bytes: 5.6.0
-      pretty-ms: 7.0.1
-      qs: 6.13.0
-      split2: 4.2.0
-      yargs: 17.7.2
-    optionalDependencies:
-      '@redwoodjs/graphql-server': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(prisma@5.20.0)
-    transitivePeerDependencies:
-      - '@apollo/server'
-      - '@escape.tech/graphql-armor-types'
-      - '@swc/core'
-      - '@swc/wasm'
-      - '@types/node'
-      - bufferutil
-      - cosmiconfig-toml-loader
-      - encoding
-      - enquirer
-      - graphql-sock
-      - graphql-tag
-      - memjs
-      - prisma
-      - react
-      - react-dom
-      - redis
-      - supports-color
-      - utf-8-validate
-
-  '@redwoodjs/api-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
-    dependencies:
-      '@fastify/multipart': 8.3.1
-      '@fastify/url-data': 5.4.0
-      '@redwoodjs/context': 8.9.0
-      '@redwoodjs/fastify-web': 8.9.0
-      '@redwoodjs/internal': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@redwoodjs/internal': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(prisma@5.20.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@redwoodjs/project-config': 8.9.0
       '@redwoodjs/web-server': 8.9.0
       chalk: 4.1.2
@@ -17025,33 +16760,6 @@ snapshots:
       core-js: 3.38.1
       react: 18.3.1
 
-  '@redwoodjs/babel-config@8.9.0(graphql-tag@2.12.6(graphql@16.14.0))':
-    dependencies:
-      '@babel/core': 7.29.0
-      '@babel/parser': 7.26.10
-      '@babel/plugin-transform-class-properties': 7.25.9(@babel/core@7.29.0)
-      '@babel/plugin-transform-private-methods': 7.25.9(@babel/core@7.29.0)
-      '@babel/plugin-transform-private-property-in-object': 7.25.9(@babel/core@7.29.0)
-      '@babel/plugin-transform-react-jsx': 7.25.9(@babel/core@7.29.0)
-      '@babel/plugin-transform-runtime': 7.26.10(@babel/core@7.29.0)
-      '@babel/preset-env': 7.26.9(@babel/core@7.29.0)
-      '@babel/preset-react': 7.26.3(@babel/core@7.29.0)
-      '@babel/preset-typescript': 7.26.0(@babel/core@7.29.0)
-      '@babel/register': 7.25.9(@babel/core@7.29.0)
-      '@babel/runtime-corejs3': 7.26.10
-      '@babel/traverse': 7.26.10
-      '@redwoodjs/project-config': 8.9.0
-      babel-plugin-auto-import: 1.1.0
-      babel-plugin-graphql-tag: 3.3.0(@babel/core@7.29.0)(graphql-tag@2.12.6(graphql@16.14.0))
-      babel-plugin-module-resolver: 5.0.2
-      core-js: 3.38.1
-      fast-glob: 3.3.2
-      graphql: 16.9.0
-      typescript: 5.6.2
-    transitivePeerDependencies:
-      - graphql-tag
-      - supports-color
-
   '@redwoodjs/babel-config@8.9.0(graphql-tag@2.12.6(graphql@16.9.0))':
     dependencies:
       '@babel/core': 7.29.0
@@ -17101,7 +16809,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@redwoodjs/cli-storybook-vite@8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/router@8.9.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@testing-library/dom@9.3.4)(@types/node@18.19.130)(@types/react-dom@18.3.7(@types/react@18.3.29))(@types/react@18.3.29)(graphql-tag@2.12.6(graphql@16.14.0))(jsdom@20.0.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(terser@5.48.0)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.9.3)(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0))':
+  '@redwoodjs/cli-storybook-vite@8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/router@8.9.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@testing-library/dom@9.3.4)(@types/node@18.19.130)(@types/react-dom@18.3.7(@types/react@18.3.29))(@types/react@18.3.29)(csstype@3.2.3)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(jsdom@20.0.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(terser@5.48.0)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.9.3)(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0))':
     dependencies:
       '@redwoodjs/cli-helpers': 8.9.0
       '@redwoodjs/project-config': 8.9.0
@@ -17110,7 +16818,7 @@ snapshots:
       execa: 5.1.1
       semver: 7.6.3
       storybook: 7.6.20
-      storybook-framework-redwoodjs-vite: 8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/project-config@8.9.0)(@redwoodjs/router@8.9.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@testing-library/dom@9.3.4)(@types/react-dom@18.3.7(@types/react@18.3.29))(@types/react@18.3.29)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(storybook@7.6.20)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.9.3)(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0))
+      storybook-framework-redwoodjs-vite: 8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/project-config@8.9.0)(@redwoodjs/router@8.9.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@testing-library/dom@9.3.4)(@types/react-dom@18.3.7(@types/react@18.3.29))(@types/react@18.3.29)(csstype@3.2.3)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(storybook@7.6.20)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.9.3)(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0))
       terminal-link: 2.1.1
       vitest: 2.1.9(@types/node@18.19.130)(jsdom@20.0.3)(terser@5.48.0)
       yargs: 17.7.2
@@ -17161,7 +16869,7 @@ snapshots:
       - vite
       - vite-plugin-glimmerx
 
-  '@redwoodjs/cli@8.9.0(@babel/preset-env@7.29.5(@babel/core@7.29.0))(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(@types/react@18.3.29)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@redwoodjs/cli@8.9.0(@babel/preset-env@7.29.5(@babel/core@7.29.0))(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(@types/react@18.3.29)(csstype@3.2.3)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@babel/runtime-corejs3': 7.26.10
       '@listr2/prompt-adapter-enquirer': 2.0.12(enquirer@2.4.1)
@@ -17172,11 +16880,11 @@ snapshots:
       '@opentelemetry/sdk-trace-node': 1.22.0(@opentelemetry/api@1.8.0)
       '@opentelemetry/semantic-conventions': 1.22.0
       '@prisma/internals': 5.20.0
-      '@redwoodjs/api-server': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.14.0))(prisma@5.20.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@redwoodjs/api-server': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(prisma@5.20.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@redwoodjs/cli-helpers': 8.9.0
       '@redwoodjs/fastify-web': 8.9.0
-      '@redwoodjs/internal': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.14.0))(prisma@5.20.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@redwoodjs/prerender': 8.9.0(@types/react@18.3.29)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@redwoodjs/internal': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(prisma@5.20.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@redwoodjs/prerender': 8.9.0(@types/react@18.3.29)(csstype@3.2.3)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@redwoodjs/project-config': 8.9.0
       '@redwoodjs/structure': 8.9.0
       '@redwoodjs/telemetry': 8.9.0
@@ -17255,17 +16963,17 @@ snapshots:
       fast-glob: 3.3.2
       fs-extra: 11.2.0
 
-  '@redwoodjs/core@8.9.0(@babel/core@7.29.0)(@babel/preset-env@7.29.5(@babel/core@7.29.0))(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@testing-library/dom@9.3.4)(@types/node@18.19.130)(@types/react@18.3.29)(babel-plugin-module-resolver@5.0.2)(enquirer@2.4.1)(graphql@16.14.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))':
+  '@redwoodjs/core@8.9.0(@babel/core@7.29.0)(@babel/preset-env@7.29.5(@babel/core@7.29.0))(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@testing-library/dom@9.3.4)(@types/node@18.19.130)(@types/react@18.3.29)(babel-plugin-module-resolver@5.0.2)(csstype@3.2.3)(enquirer@2.4.1)(graphql-ws@5.12.1(graphql@16.9.0))(graphql@16.9.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))':
     dependencies:
       '@babel/cli': 7.26.4(@babel/core@7.29.0)
-      '@redwoodjs/api-server': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@redwoodjs/cli': 8.9.0(@babel/preset-env@7.29.5(@babel/core@7.29.0))(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(@types/react@18.3.29)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@redwoodjs/eslint-config': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(babel-plugin-module-resolver@5.0.2)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.6.2)
-      '@redwoodjs/internal': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@redwoodjs/api-server': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(prisma@5.20.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@redwoodjs/cli': 8.9.0(@babel/preset-env@7.29.5(@babel/core@7.29.0))(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0))(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(@types/react@18.3.29)(csstype@3.2.3)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@redwoodjs/eslint-config': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(babel-plugin-module-resolver@5.0.2)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.6.2)
+      '@redwoodjs/internal': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(prisma@5.20.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@redwoodjs/project-config': 8.9.0
-      '@redwoodjs/testing': 8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@testing-library/dom@9.3.4)(@types/react@18.3.29)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.6.2)
+      '@redwoodjs/testing': 8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@testing-library/dom@9.3.4)(@types/react@18.3.29)(csstype@3.2.3)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.6.2)
       '@redwoodjs/web-server': 8.9.0
-      graphql-tag: 2.12.6(graphql@16.14.0)
+      graphql-tag: 2.12.6(graphql@16.9.0)
       lodash: 4.17.21
       nodemon: 3.1.9
       react-refresh: 0.14.0
@@ -17310,13 +17018,13 @@ snapshots:
       - ts-node
       - utf-8-validate
 
-  '@redwoodjs/eslint-config@8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(babel-plugin-module-resolver@5.0.2)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.6.2)':
+  '@redwoodjs/eslint-config@8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(babel-plugin-module-resolver@5.0.2)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.6.2)':
     dependencies:
       '@babel/core': 7.29.0
       '@babel/eslint-parser': 7.25.7(@babel/core@7.29.0)(eslint@8.57.1)
       '@babel/eslint-plugin': 7.25.7(@babel/eslint-parser@7.25.7(@babel/core@7.29.0)(eslint@8.57.1))(eslint@8.57.1)
       '@redwoodjs/eslint-plugin': 8.9.0(typescript@5.6.2)
-      '@redwoodjs/internal': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@redwoodjs/internal': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(prisma@5.20.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@redwoodjs/project-config': 8.9.0
       '@typescript-eslint/eslint-plugin': 8.19.1(@typescript-eslint/parser@8.19.1(eslint@8.57.1)(typescript@5.6.2))(eslint@8.57.1)(typescript@5.6.2)
       '@typescript-eslint/parser': 8.19.1(eslint@8.57.1)(typescript@5.6.2)
@@ -17375,13 +17083,6 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@redwoodjs/forms@8.9.0(react@18.3.1)':
-    dependencies:
-      graphql: 16.9.0
-      pascalcase: 1.0.0
-      react: 18.3.1
-      react-hook-form: 7.54.2(react@18.3.1)
-
   '@redwoodjs/graphql-server@8.9.0(@escape.tech/graphql-armor-types@0.6.0)(prisma@5.20.0)':
     dependencies:
       '@babel/runtime-corejs3': 7.26.10
@@ -17412,7 +17113,7 @@ snapshots:
       - prisma
       - redis
 
-  '@redwoodjs/internal@8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.14.0))(prisma@5.20.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@redwoodjs/internal@8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(prisma@5.20.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       '@babel/core': 7.29.0
       '@babel/parser': 7.26.10
@@ -17422,128 +17123,6 @@ snapshots:
       '@babel/traverse': 7.26.10
       '@graphql-codegen/add': 4.0.1(graphql@16.9.0)
       '@graphql-codegen/cli': 3.3.1(@babel/core@7.29.0)(@types/node@18.19.130)(enquirer@2.4.1)(graphql@16.9.0)
-      '@graphql-codegen/client-preset': 4.3.3(graphql@16.9.0)
-      '@graphql-codegen/core': 3.1.0(graphql@16.9.0)
-      '@graphql-codegen/fragment-matcher': 5.0.2(graphql@16.9.0)
-      '@graphql-codegen/schema-ast': 3.0.1(graphql@16.9.0)
-      '@graphql-codegen/typed-document-node': 5.0.9(graphql@16.9.0)
-      '@graphql-codegen/typescript': 3.0.4(graphql@16.9.0)
-      '@graphql-codegen/typescript-operations': 3.0.4(graphql@16.9.0)
-      '@graphql-codegen/typescript-react-apollo': 3.3.7(graphql-tag@2.12.6(graphql@16.14.0))(graphql@16.9.0)
-      '@graphql-codegen/typescript-resolvers': 3.2.1(graphql@16.9.0)
-      '@graphql-tools/documents': 1.0.1(graphql@16.9.0)
-      '@redwoodjs/babel-config': 8.9.0(graphql-tag@2.12.6(graphql@16.14.0))
-      '@redwoodjs/graphql-server': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(prisma@5.20.0)
-      '@redwoodjs/project-config': 8.9.0
-      '@redwoodjs/router': 8.9.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@sdl-codegen/node': 2.0.1(graphql@16.9.0)(prettier@3.4.2)(typescript@5.6.2)
-      chalk: 4.1.2
-      core-js: 3.38.1
-      deepmerge: 4.3.1
-      esbuild: 0.24.2
-      fast-glob: 3.3.2
-      fs-extra: 11.2.0
-      graphql: 16.9.0
-      kill-port: 1.6.1
-      prettier: 3.4.2
-      rimraf: 6.0.1
-      source-map: 0.7.4
-      string-env-interpolation: 1.0.1
-      systeminformation: 5.23.8
-      terminal-link: 2.1.1
-      ts-node: 10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.6.2)
-      typescript: 5.6.2
-    transitivePeerDependencies:
-      - '@apollo/server'
-      - '@escape.tech/graphql-armor-types'
-      - '@swc/core'
-      - '@swc/wasm'
-      - '@types/node'
-      - bufferutil
-      - cosmiconfig-toml-loader
-      - encoding
-      - enquirer
-      - graphql-sock
-      - graphql-tag
-      - memjs
-      - prisma
-      - react
-      - react-dom
-      - redis
-      - supports-color
-      - utf-8-validate
-
-  '@redwoodjs/internal@8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
-    dependencies:
-      '@babel/core': 7.29.0
-      '@babel/parser': 7.26.10
-      '@babel/plugin-transform-react-jsx': 7.25.9(@babel/core@7.29.0)
-      '@babel/plugin-transform-typescript': 7.28.6(@babel/core@7.29.0)
-      '@babel/runtime-corejs3': 7.26.10
-      '@babel/traverse': 7.26.10
-      '@graphql-codegen/add': 4.0.1(graphql@16.9.0)
-      '@graphql-codegen/cli': 3.3.1(@babel/core@7.29.0)(@types/node@18.19.130)(enquirer@2.4.1)(graphql@16.9.0)
-      '@graphql-codegen/client-preset': 4.3.3(graphql@16.9.0)
-      '@graphql-codegen/core': 3.1.0(graphql@16.9.0)
-      '@graphql-codegen/fragment-matcher': 5.0.2(graphql@16.9.0)
-      '@graphql-codegen/schema-ast': 3.0.1(graphql@16.9.0)
-      '@graphql-codegen/typed-document-node': 5.0.9(graphql@16.9.0)
-      '@graphql-codegen/typescript': 3.0.4(graphql@16.9.0)
-      '@graphql-codegen/typescript-operations': 3.0.4(graphql@16.9.0)
-      '@graphql-codegen/typescript-react-apollo': 3.3.7(graphql-tag@2.12.6(graphql@16.14.0))(graphql@16.9.0)
-      '@graphql-codegen/typescript-resolvers': 3.2.1(graphql@16.9.0)
-      '@graphql-tools/documents': 1.0.1(graphql@16.9.0)
-      '@redwoodjs/babel-config': 8.9.0(graphql-tag@2.12.6(graphql@16.14.0))
-      '@redwoodjs/graphql-server': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(prisma@5.20.0)
-      '@redwoodjs/project-config': 8.9.0
-      '@redwoodjs/router': 8.9.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@sdl-codegen/node': 2.0.1(graphql@16.9.0)(prettier@3.4.2)(typescript@5.6.2)
-      chalk: 4.1.2
-      core-js: 3.38.1
-      deepmerge: 4.3.1
-      esbuild: 0.24.2
-      fast-glob: 3.3.2
-      fs-extra: 11.2.0
-      graphql: 16.9.0
-      kill-port: 1.6.1
-      prettier: 3.4.2
-      rimraf: 6.0.1
-      source-map: 0.7.4
-      string-env-interpolation: 1.0.1
-      systeminformation: 5.23.8
-      terminal-link: 2.1.1
-      ts-node: 10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.6.2)
-      typescript: 5.6.2
-    transitivePeerDependencies:
-      - '@apollo/server'
-      - '@escape.tech/graphql-armor-types'
-      - '@swc/core'
-      - '@swc/wasm'
-      - '@types/node'
-      - bufferutil
-      - cosmiconfig-toml-loader
-      - encoding
-      - enquirer
-      - graphql-sock
-      - graphql-tag
-      - memjs
-      - prisma
-      - react
-      - react-dom
-      - redis
-      - supports-color
-      - utf-8-validate
-
-  '@redwoodjs/internal@8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@25.9.1)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
-    dependencies:
-      '@babel/core': 7.29.0
-      '@babel/parser': 7.26.10
-      '@babel/plugin-transform-react-jsx': 7.25.9(@babel/core@7.29.0)
-      '@babel/plugin-transform-typescript': 7.28.6(@babel/core@7.29.0)
-      '@babel/runtime-corejs3': 7.26.10
-      '@babel/traverse': 7.26.10
-      '@graphql-codegen/add': 4.0.1(graphql@16.9.0)
-      '@graphql-codegen/cli': 3.3.1(@babel/core@7.29.0)(@types/node@25.9.1)(enquirer@2.4.1)(graphql@16.9.0)
       '@graphql-codegen/client-preset': 4.3.3(graphql@16.9.0)
       '@graphql-codegen/core': 3.1.0(graphql@16.9.0)
       '@graphql-codegen/fragment-matcher': 5.0.2(graphql@16.9.0)
@@ -17573,7 +17152,7 @@ snapshots:
       string-env-interpolation: 1.0.1
       systeminformation: 5.23.8
       terminal-link: 2.1.1
-      ts-node: 10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@25.9.1)(typescript@5.6.2)
+      ts-node: 10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.6.2)
       typescript: 5.6.2
     transitivePeerDependencies:
       - '@apollo/server'
@@ -17595,9 +17174,9 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@redwoodjs/prerender@8.9.0(@types/react@18.3.29)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@redwoodjs/prerender@8.9.0(@types/react@18.3.29)(csstype@3.2.3)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
-      '@redwoodjs/babel-config': 8.9.0(graphql-tag@2.12.6(graphql@16.14.0))
+      '@redwoodjs/babel-config': 8.9.0(graphql-tag@2.12.6(graphql@16.9.0))
       '@redwoodjs/project-config': 8.9.0
       '@redwoodjs/router': 8.9.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@redwoodjs/structure': 8.9.0
@@ -17679,10 +17258,10 @@ snapshots:
       uuid: 10.0.0
       yargs: 17.7.2
 
-  '@redwoodjs/testing@8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@testing-library/dom@9.3.4)(@types/react@18.3.29)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.6.2)':
+  '@redwoodjs/testing@8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@testing-library/dom@9.3.4)(@types/react@18.3.29)(csstype@3.2.3)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.6.2)':
     dependencies:
       '@redwoodjs/auth': 8.9.0
-      '@redwoodjs/babel-config': 8.9.0(graphql-tag@2.12.6(graphql@16.14.0))
+      '@redwoodjs/babel-config': 8.9.0(graphql-tag@2.12.6(graphql@16.9.0))
       '@redwoodjs/context': 8.9.0
       '@redwoodjs/graphql-server': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(prisma@5.20.0)
       '@redwoodjs/project-config': 8.9.0
@@ -17728,10 +17307,10 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@redwoodjs/testing@8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@testing-library/dom@9.3.4)(@types/react@18.3.29)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.9.3)':
+  '@redwoodjs/testing@8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@testing-library/dom@9.3.4)(@types/react@18.3.29)(csstype@3.2.3)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.9.3)':
     dependencies:
       '@redwoodjs/auth': 8.9.0
-      '@redwoodjs/babel-config': 8.9.0(graphql-tag@2.12.6(graphql@16.14.0))
+      '@redwoodjs/babel-config': 8.9.0(graphql-tag@2.12.6(graphql@16.9.0))
       '@redwoodjs/context': 8.9.0
       '@redwoodjs/graphql-server': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(prisma@5.20.0)
       '@redwoodjs/project-config': 8.9.0
@@ -17777,74 +17356,6 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@redwoodjs/vite@8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/helpers@0.5.21)(@types/node@25.9.1)(@types/react@18.3.29)(csstype@3.2.3)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(rollup@4.60.4)(terser@5.48.0)(webpack@5.107.1(@swc/core@1.7.28(@swc/helpers@0.5.21))(esbuild@0.18.20)(postcss@8.5.15))':
-    dependencies:
-      '@babel/generator': 7.26.10
-      '@babel/parser': 7.26.10
-      '@babel/traverse': 7.26.10
-      '@redwoodjs/auth': 8.9.0
-      '@redwoodjs/babel-config': 8.9.0(graphql-tag@2.12.6(graphql@16.9.0))
-      '@redwoodjs/cookie-jar': 8.9.0
-      '@redwoodjs/internal': 8.9.0(@escape.tech/graphql-armor-types@0.6.0)(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@25.9.1)(enquirer@2.4.1)(graphql-tag@2.12.6(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@redwoodjs/project-config': 8.9.0
-      '@redwoodjs/server-store': 8.9.0
-      '@redwoodjs/web': 8.9.0(@types/react@18.3.29)(csstype@3.2.3)(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@swc/core': 1.7.28(@swc/helpers@0.5.21)
-      '@vitejs/plugin-react': 4.3.4(vite@5.4.20(@types/node@25.9.1)(terser@5.48.0))
-      '@whatwg-node/fetch': 0.9.21
-      '@whatwg-node/server': 0.9.65
-      acorn-loose: 8.4.0
-      buffer: 6.0.3
-      busboy: 1.6.0
-      cookie: 0.7.2
-      core-js: 3.38.1
-      dotenv-defaults: 5.0.2
-      execa: 5.1.1
-      express: 4.21.2
-      find-my-way: 8.2.2
-      fs-extra: 11.2.0
-      http-proxy-middleware: 3.0.5
-      isbot: 5.1.21
-      react: 18.3.1
-      react-server-dom-webpack: 19.1.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(webpack@5.107.1(@swc/core@1.7.28(@swc/helpers@0.5.21))(esbuild@0.18.20)(postcss@8.5.15))
-      rimraf: 6.0.1
-      vite: 5.4.20(@types/node@25.9.1)(terser@5.48.0)
-      vite-plugin-cjs-interop: 2.1.4
-      vite-plugin-node-polyfills: 0.23.0(rollup@4.60.4)(vite@5.4.20(@types/node@25.9.1)(terser@5.48.0))
-      ws: 8.18.0
-      yargs-parser: 21.1.1
-    transitivePeerDependencies:
-      - '@apollo/server'
-      - '@escape.tech/graphql-armor-types'
-      - '@swc/helpers'
-      - '@swc/wasm'
-      - '@types/node'
-      - '@types/react'
-      - bufferutil
-      - cosmiconfig-toml-loader
-      - csstype
-      - encoding
-      - enquirer
-      - graphql-sock
-      - graphql-tag
-      - graphql-ws
-      - less
-      - lightningcss
-      - memjs
-      - prisma
-      - react-dom
-      - redis
-      - rollup
-      - sass
-      - sass-embedded
-      - stylus
-      - subscriptions-transport-ws
-      - sugarss
-      - supports-color
-      - terser
-      - utf-8-validate
-      - webpack
-
   '@redwoodjs/web-server@8.9.0':
     dependencies:
       '@redwoodjs/fastify-web': 8.9.0
@@ -17865,7 +17376,7 @@ snapshots:
       '@redwoodjs/auth': 8.9.0
       '@redwoodjs/server-store': 8.9.0
       '@whatwg-node/fetch': 0.9.21
-      apollo-upload-client: 18.0.1(@apollo/client@3.13.9(@types/react@18.3.29)(graphql@16.9.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(graphql@16.9.0)
+      apollo-upload-client: 18.0.1(@apollo/client@3.13.9(@types/react@18.3.29)(graphql-ws@5.12.1(graphql@16.9.0))(graphql@16.9.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(graphql@16.9.0)
       cookie: 0.7.2
       core-js: 3.38.1
       graphql: 16.9.0
@@ -18818,8 +18329,10 @@ snapshots:
       '@swc/core-win32-ia32-msvc': 1.7.28
       '@swc/core-win32-x64-msvc': 1.7.28
       '@swc/helpers': 0.5.21
+    optional: true
 
-  '@swc/counter@0.1.3': {}
+  '@swc/counter@0.1.3':
+    optional: true
 
   '@swc/helpers@0.5.21':
     dependencies:
@@ -18828,6 +18341,7 @@ snapshots:
   '@swc/types@0.1.26':
     dependencies:
       '@swc/counter': 0.1.3
+    optional: true
 
   '@szmarczak/http-timer@1.1.2':
     dependencies:
@@ -19065,10 +18579,6 @@ snapshots:
 
   '@types/http-errors@2.0.5': {}
 
-  '@types/http-proxy@1.17.17':
-    dependencies:
-      '@types/node': 18.19.130
-
   '@types/istanbul-lib-coverage@2.0.6': {}
 
   '@types/istanbul-lib-report@3.0.3':
@@ -19094,7 +18604,8 @@ snapshots:
       '@types/tough-cookie': 4.0.5
       parse5: 7.3.0
 
-  '@types/json-schema@7.0.15': {}
+  '@types/json-schema@7.0.15':
+    optional: true
 
   '@types/json-stable-stringify@1.2.0':
     dependencies:
@@ -19146,6 +18657,7 @@ snapshots:
   '@types/node@25.9.1':
     dependencies:
       undici-types: 7.24.6
+    optional: true
 
   '@types/normalize-package-data@2.4.4': {}
 
@@ -19489,17 +19001,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@vitejs/plugin-react@4.3.4(vite@5.4.20(@types/node@25.9.1)(terser@5.48.0))':
-    dependencies:
-      '@babel/core': 7.29.0
-      '@babel/plugin-transform-react-jsx-self': 7.27.1(@babel/core@7.29.0)
-      '@babel/plugin-transform-react-jsx-source': 7.27.1(@babel/core@7.29.0)
-      '@types/babel__core': 7.20.5
-      react-refresh: 0.14.2
-      vite: 5.4.20(@types/node@25.9.1)(terser@5.48.0)
-    transitivePeerDependencies:
-      - supports-color
-
   '@vitejs/plugin-react@4.3.4(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0))':
     dependencies:
       '@babel/core': 7.29.0
@@ -19555,20 +19056,26 @@ snapshots:
     dependencies:
       '@webassemblyjs/helper-numbers': 1.13.2
       '@webassemblyjs/helper-wasm-bytecode': 1.13.2
+    optional: true
 
-  '@webassemblyjs/floating-point-hex-parser@1.13.2': {}
+  '@webassemblyjs/floating-point-hex-parser@1.13.2':
+    optional: true
 
-  '@webassemblyjs/helper-api-error@1.13.2': {}
+  '@webassemblyjs/helper-api-error@1.13.2':
+    optional: true
 
-  '@webassemblyjs/helper-buffer@1.14.1': {}
+  '@webassemblyjs/helper-buffer@1.14.1':
+    optional: true
 
   '@webassemblyjs/helper-numbers@1.13.2':
     dependencies:
       '@webassemblyjs/floating-point-hex-parser': 1.13.2
       '@webassemblyjs/helper-api-error': 1.13.2
       '@xtuc/long': 4.2.2
+    optional: true
 
-  '@webassemblyjs/helper-wasm-bytecode@1.13.2': {}
+  '@webassemblyjs/helper-wasm-bytecode@1.13.2':
+    optional: true
 
   '@webassemblyjs/helper-wasm-section@1.14.1':
     dependencies:
@@ -19576,16 +19083,20 @@ snapshots:
       '@webassemblyjs/helper-buffer': 1.14.1
       '@webassemblyjs/helper-wasm-bytecode': 1.13.2
       '@webassemblyjs/wasm-gen': 1.14.1
+    optional: true
 
   '@webassemblyjs/ieee754@1.13.2':
     dependencies:
       '@xtuc/ieee754': 1.2.0
+    optional: true
 
   '@webassemblyjs/leb128@1.13.2':
     dependencies:
       '@xtuc/long': 4.2.2
+    optional: true
 
-  '@webassemblyjs/utf8@1.13.2': {}
+  '@webassemblyjs/utf8@1.13.2':
+    optional: true
 
   '@webassemblyjs/wasm-edit@1.14.1':
     dependencies:
@@ -19597,6 +19108,7 @@ snapshots:
       '@webassemblyjs/wasm-opt': 1.14.1
       '@webassemblyjs/wasm-parser': 1.14.1
       '@webassemblyjs/wast-printer': 1.14.1
+    optional: true
 
   '@webassemblyjs/wasm-gen@1.14.1':
     dependencies:
@@ -19605,6 +19117,7 @@ snapshots:
       '@webassemblyjs/ieee754': 1.13.2
       '@webassemblyjs/leb128': 1.13.2
       '@webassemblyjs/utf8': 1.13.2
+    optional: true
 
   '@webassemblyjs/wasm-opt@1.14.1':
     dependencies:
@@ -19612,6 +19125,7 @@ snapshots:
       '@webassemblyjs/helper-buffer': 1.14.1
       '@webassemblyjs/wasm-gen': 1.14.1
       '@webassemblyjs/wasm-parser': 1.14.1
+    optional: true
 
   '@webassemblyjs/wasm-parser@1.14.1':
     dependencies:
@@ -19621,17 +19135,15 @@ snapshots:
       '@webassemblyjs/ieee754': 1.13.2
       '@webassemblyjs/leb128': 1.13.2
       '@webassemblyjs/utf8': 1.13.2
+    optional: true
 
   '@webassemblyjs/wast-printer@1.14.1':
     dependencies:
       '@webassemblyjs/ast': 1.14.1
       '@xtuc/long': 4.2.2
+    optional: true
 
   '@webgpu/types@0.1.70': {}
-
-  '@whatwg-node/disposablestack@0.0.5':
-    dependencies:
-      tslib: 2.8.1
 
   '@whatwg-node/disposablestack@0.0.6':
     dependencies:
@@ -19700,12 +19212,6 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@whatwg-node/server@0.9.65':
-    dependencies:
-      '@whatwg-node/disposablestack': 0.0.5
-      '@whatwg-node/fetch': 0.10.13
-      tslib: 2.8.1
-
   '@whatwg-node/server@0.9.71':
     dependencies:
       '@whatwg-node/disposablestack': 0.0.6
@@ -19741,9 +19247,11 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
 
-  '@xtuc/ieee754@1.2.0': {}
+  '@xtuc/ieee754@1.2.0':
+    optional: true
 
-  '@xtuc/long@4.2.2': {}
+  '@xtuc/long@4.2.2':
+    optional: true
 
   '@yarnpkg/esbuild-plugin-pnp@3.0.0-rc.15(esbuild@0.18.20)':
     dependencies:
@@ -19783,10 +19291,6 @@ snapshots:
       acorn: 8.16.0
       acorn-walk: 8.3.5
 
-  acorn-import-assertions@1.9.0(acorn@8.16.0):
-    dependencies:
-      acorn: 8.16.0
-
   acorn-import-attributes@1.9.5(acorn@8.16.0):
     dependencies:
       acorn: 8.16.0
@@ -19794,16 +19298,13 @@ snapshots:
   acorn-import-phases@1.0.4(acorn@8.16.0):
     dependencies:
       acorn: 8.16.0
+    optional: true
 
   acorn-jsx@5.3.2(acorn@7.4.1):
     dependencies:
       acorn: 7.4.1
 
   acorn-jsx@5.3.2(acorn@8.16.0):
-    dependencies:
-      acorn: 8.16.0
-
-  acorn-loose@8.4.0:
     dependencies:
       acorn: 8.16.0
 
@@ -19848,6 +19349,7 @@ snapshots:
     dependencies:
       ajv: 8.20.0
       fast-deep-equal: 3.1.3
+    optional: true
 
   ajv@6.15.0:
     dependencies:
@@ -19898,7 +19400,7 @@ snapshots:
       normalize-path: 3.0.0
       picomatch: 2.3.2
 
-  apollo-upload-client@18.0.1(@apollo/client@3.13.9(@types/react@18.3.29)(graphql@16.9.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(graphql@16.9.0):
+  apollo-upload-client@18.0.1(@apollo/client@3.13.9(@types/react@18.3.29)(graphql-ws@5.12.1(graphql@16.9.0))(graphql@16.9.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(graphql@16.9.0):
     dependencies:
       '@apollo/client': 3.13.9(@types/react@18.3.29)(graphql-ws@5.12.1(graphql@16.9.0))(graphql@16.9.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       extract-files: 13.0.0
@@ -20111,7 +19613,7 @@ snapshots:
 
   axios@1.16.1:
     dependencies:
-      follow-redirects: 1.16.0(debug@4.4.3)
+      follow-redirects: 1.16.0
       form-data: 4.0.5
       https-proxy-agent: 5.0.1
       proxy-from-env: 2.1.0
@@ -20153,17 +19655,6 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.0
       logical-not: 1.0.9
-    transitivePeerDependencies:
-      - supports-color
-
-  babel-plugin-graphql-tag@3.3.0(@babel/core@7.29.0)(graphql-tag@2.12.6(graphql@16.14.0)):
-    dependencies:
-      '@babel/core': 7.29.0
-      '@babel/helper-plugin-utils': 7.28.6
-      '@babel/parser': 7.26.10
-      babel-literal-to-ast: 2.1.0(@babel/core@7.29.0)
-      debug: 4.4.3(supports-color@8.1.1)
-      graphql-tag: 2.12.6(graphql@16.14.0)
     transitivePeerDependencies:
       - supports-color
 
@@ -20379,23 +19870,6 @@ snapshots:
   bn.js@4.12.3: {}
 
   bn.js@5.2.3: {}
-
-  body-parser@1.20.3:
-    dependencies:
-      bytes: 3.1.2
-      content-type: 1.0.5
-      debug: 2.6.9
-      depd: 2.0.0
-      destroy: 1.2.0
-      http-errors: 2.0.0
-      iconv-lite: 0.4.24
-      on-finished: 2.4.1
-      qs: 6.13.0
-      raw-body: 2.5.2
-      type-is: 1.6.18
-      unpipe: 1.0.0
-    transitivePeerDependencies:
-      - supports-color
 
   body-parser@1.20.5:
     dependencies:
@@ -20757,7 +20231,8 @@ snapshots:
     dependencies:
       semver: 7.8.1
 
-  chrome-trace-event@1.0.4: {}
+  chrome-trace-event@1.0.4:
+    optional: true
 
   ci-info@3.9.0: {}
 
@@ -20863,7 +20338,8 @@ snapshots:
     dependencies:
       delayed-stream: 1.0.0
 
-  commander@2.20.3: {}
+  commander@2.20.3:
+    optional: true
 
   commander@4.1.1: {}
 
@@ -20951,13 +20427,9 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
-  cookie-signature@1.0.6: {}
-
   cookie-signature@1.0.7: {}
 
   cookie@0.4.2: {}
-
-  cookie@0.7.1: {}
 
   cookie@0.7.2: {}
 
@@ -20992,14 +20464,14 @@ snapshots:
       parse-json: 5.2.0
       path-type: 4.0.0
 
-  cosmiconfig@9.0.1(typescript@5.6.2):
+  cosmiconfig@9.0.1(typescript@5.9.3):
     dependencies:
       env-paths: 2.2.1
       import-fresh: 3.3.1
       js-yaml: 4.1.1
       parse-json: 5.2.0
     optionalDependencies:
-      typescript: 5.6.2
+      typescript: 5.9.3
 
   crc-32@1.2.2: {}
 
@@ -21602,8 +21074,6 @@ snapshots:
 
   emoji-regex@9.2.2: {}
 
-  encodeurl@1.0.2: {}
-
   encodeurl@2.0.0: {}
 
   encoding-sniffer@0.2.1:
@@ -21619,6 +21089,7 @@ snapshots:
     dependencies:
       graceful-fs: 4.2.11
       tapable: 2.3.3
+    optional: true
 
   enquirer@2.4.1:
     dependencies:
@@ -21739,7 +21210,8 @@ snapshots:
 
   es-module-lexer@1.7.0: {}
 
-  es-module-lexer@2.1.0: {}
+  es-module-lexer@2.1.0:
+    optional: true
 
   es-object-atoms@1.1.2:
     dependencies:
@@ -22119,8 +21591,6 @@ snapshots:
 
   eventemitter2@6.4.7: {}
 
-  eventemitter3@4.0.7: {}
-
   eventemitter3@5.0.4: {}
 
   events-universal@1.0.1:
@@ -22175,42 +21645,6 @@ snapshots:
       jest-matcher-utils: 29.7.0
       jest-message-util: 29.7.0
       jest-util: 29.7.0
-
-  express@4.21.2:
-    dependencies:
-      accepts: 1.3.8
-      array-flatten: 1.1.1
-      body-parser: 1.20.3
-      content-disposition: 0.5.4
-      content-type: 1.0.5
-      cookie: 0.7.1
-      cookie-signature: 1.0.6
-      debug: 2.6.9
-      depd: 2.0.0
-      encodeurl: 2.0.0
-      escape-html: 1.0.3
-      etag: 1.8.1
-      finalhandler: 1.3.1
-      fresh: 0.5.2
-      http-errors: 2.0.0
-      merge-descriptors: 1.0.3
-      methods: 1.1.2
-      on-finished: 2.4.1
-      parseurl: 1.3.3
-      path-to-regexp: 0.1.12
-      proxy-addr: 2.0.7
-      qs: 6.13.0
-      range-parser: 1.2.1
-      safe-buffer: 5.2.1
-      send: 0.19.0
-      serve-static: 1.16.2
-      setprototypeof: 1.2.0
-      statuses: 2.0.1
-      type-is: 1.6.18
-      utils-merge: 1.0.1
-      vary: 1.1.2
-    transitivePeerDependencies:
-      - supports-color
 
   express@4.22.2:
     dependencies:
@@ -22445,18 +21879,6 @@ snapshots:
     dependencies:
       to-regex-range: 5.0.1
 
-  finalhandler@1.3.1:
-    dependencies:
-      debug: 2.6.9
-      encodeurl: 2.0.0
-      escape-html: 1.0.3
-      on-finished: 2.4.1
-      parseurl: 1.3.3
-      statuses: 2.0.1
-      unpipe: 1.0.0
-    transitivePeerDependencies:
-      - supports-color
-
   finalhandler@1.3.2:
     dependencies:
       debug: 2.6.9
@@ -22523,9 +21945,7 @@ snapshots:
 
   flow-parser@0.314.0: {}
 
-  follow-redirects@1.16.0(debug@4.4.3):
-    optionalDependencies:
-      debug: 4.4.3(supports-color@8.1.1)
+  follow-redirects@1.16.0: {}
 
   for-each@0.3.5:
     dependencies:
@@ -22847,26 +22267,6 @@ snapshots:
       - encoding
       - utf-8-validate
 
-  graphql-config@4.5.0(@types/node@25.9.1)(graphql@16.9.0):
-    dependencies:
-      '@graphql-tools/graphql-file-loader': 7.5.17(graphql@16.9.0)
-      '@graphql-tools/json-file-loader': 7.4.18(graphql@16.9.0)
-      '@graphql-tools/load': 7.8.14(graphql@16.9.0)
-      '@graphql-tools/merge': 8.4.2(graphql@16.9.0)
-      '@graphql-tools/url-loader': 7.17.18(@types/node@25.9.1)(graphql@16.9.0)
-      '@graphql-tools/utils': 9.2.1(graphql@16.9.0)
-      cosmiconfig: 8.0.0
-      graphql: 16.9.0
-      jiti: 1.17.1
-      minimatch: 4.2.3
-      string-env-interpolation: 1.0.1
-      tslib: 2.8.1
-    transitivePeerDependencies:
-      - '@types/node'
-      - bufferutil
-      - encoding
-      - utf-8-validate
-
   graphql-depth-limit@1.1.0(graphql@16.9.0):
     dependencies:
       arrify: 1.0.1
@@ -22888,11 +22288,6 @@ snapshots:
   graphql-sse@2.5.3(graphql@16.9.0):
     dependencies:
       graphql: 16.9.0
-
-  graphql-tag@2.12.6(graphql@16.14.0):
-    dependencies:
-      graphql: 16.14.0
-      tslib: 2.8.1
 
   graphql-tag@2.12.6(graphql@16.9.0):
     dependencies:
@@ -23073,25 +22468,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  http-proxy-middleware@3.0.5:
-    dependencies:
-      '@types/http-proxy': 1.17.17
-      debug: 4.4.3(supports-color@8.1.1)
-      http-proxy: 1.18.1(debug@4.4.3)
-      is-glob: 4.0.3
-      is-plain-object: 5.0.0
-      micromatch: 4.0.8
-    transitivePeerDependencies:
-      - supports-color
-
-  http-proxy@1.18.1(debug@4.4.3):
-    dependencies:
-      eventemitter3: 4.0.7
-      follow-redirects: 1.16.0(debug@4.4.3)
-      requires-port: 1.0.0
-    transitivePeerDependencies:
-      - debug
-
   http-signature@1.4.0:
     dependencies:
       assert-plus: 1.0.0
@@ -23227,26 +22603,6 @@ snapshots:
   inquirer@8.2.7(@types/node@20.17.10):
     dependencies:
       '@inquirer/external-editor': 1.0.3(@types/node@20.17.10)
-      ansi-escapes: 4.3.2
-      chalk: 4.1.2
-      cli-cursor: 3.1.0
-      cli-width: 3.0.0
-      figures: 3.2.0
-      lodash: 4.17.21
-      mute-stream: 0.0.8
-      ora: 5.4.1
-      run-async: 2.4.1
-      rxjs: 7.8.2
-      string-width: 4.2.3
-      strip-ansi: 6.0.1
-      through: 2.3.8
-      wrap-ansi: 6.2.0
-    transitivePeerDependencies:
-      - '@types/node'
-
-  inquirer@8.2.7(@types/node@25.9.1):
-    dependencies:
-      '@inquirer/external-editor': 1.0.3(@types/node@25.9.1)
       ansi-escapes: 4.3.2
       chalk: 4.1.2
       cli-cursor: 3.1.0
@@ -23488,8 +22844,6 @@ snapshots:
   isarray@1.0.0: {}
 
   isarray@2.0.5: {}
-
-  isbot@5.1.21: {}
 
   isexe@2.0.0: {}
 
@@ -23933,6 +23287,7 @@ snapshots:
       '@types/node': 18.19.130
       merge-stream: 2.0.0
       supports-color: 8.1.1
+    optional: true
 
   jest-worker@29.7.0:
     dependencies:
@@ -24196,6 +23551,12 @@ snapshots:
       - debug
       - supports-color
 
+  laravel-vite-plugin@1.3.0(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0)):
+    dependencies:
+      picocolors: 1.1.1
+      vite: 5.4.21(@types/node@18.19.130)(terser@5.48.0)
+      vite-plugin-full-reload: 1.2.0
+
   latest-version@5.1.0:
     dependencies:
       package-json: 6.5.0
@@ -24277,7 +23638,8 @@ snapshots:
       rfdc: 1.4.1
       wrap-ansi: 8.1.0
 
-  loader-runner@4.3.2: {}
+  loader-runner@4.3.2:
+    optional: true
 
   local-pkg@0.5.1:
     dependencies:
@@ -24494,10 +23856,6 @@ snapshots:
   meros@1.3.2(@types/node@18.19.130):
     optionalDependencies:
       '@types/node': 18.19.130
-
-  meros@1.3.2(@types/node@25.9.1):
-    optionalDependencies:
-      '@types/node': 25.9.1
 
   meshoptimizer@1.0.1: {}
 
@@ -25160,8 +24518,6 @@ snapshots:
       lru-cache: 11.5.0
       minipass: 7.1.3
 
-  path-to-regexp@0.1.12: {}
-
   path-to-regexp@0.1.13: {}
 
   path-to-regexp@6.3.0: {}
@@ -25352,9 +24708,9 @@ snapshots:
       jiti: 1.21.7
       postcss: 8.5.15
 
-  postcss-loader@8.2.1(postcss@8.5.15)(typescript@5.6.2)(webpack@5.107.1(@swc/core@1.7.28(@swc/helpers@0.5.21))(esbuild@0.18.20)(postcss@8.5.15)):
+  postcss-loader@8.2.1(postcss@8.5.15)(typescript@5.9.3)(webpack@5.107.1(@swc/core@1.7.28(@swc/helpers@0.5.21))(esbuild@0.18.20)(postcss@8.5.15)):
     dependencies:
-      cosmiconfig: 9.0.1(typescript@5.6.2)
+      cosmiconfig: 9.0.1(typescript@5.9.3)
       jiti: 2.7.0
       postcss: 8.5.15
       semver: 7.8.1
@@ -25611,13 +24967,6 @@ snapshots:
 
   range-parser@1.2.1: {}
 
-  raw-body@2.5.2:
-    dependencies:
-      bytes: 3.1.2
-      http-errors: 2.0.0
-      iconv-lite: 0.4.24
-      unpipe: 1.0.0
-
   raw-body@2.5.3:
     dependencies:
       bytes: 3.1.2
@@ -25715,10 +25064,6 @@ snapshots:
       react-fast-compare: 3.2.2
       shallowequal: 1.1.0
 
-  react-hook-form@7.54.2(react@18.3.1):
-    dependencies:
-      react: 18.3.1
-
   react-hot-toast@2.4.1(csstype@3.2.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
       goober: 2.1.19(csstype@3.2.3)
@@ -25797,15 +25142,6 @@ snapshots:
       set-cookie-parser: 2.7.2
     optionalDependencies:
       react-dom: 18.3.1(react@18.3.1)
-
-  react-server-dom-webpack@19.1.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(webpack@5.107.1(@swc/core@1.7.28(@swc/helpers@0.5.21))(esbuild@0.18.20)(postcss@8.5.15)):
-    dependencies:
-      acorn-loose: 8.4.0
-      neo-async: 2.6.2
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
-      webpack: 5.107.1(@swc/core@1.7.28(@swc/helpers@0.5.21))(esbuild@0.18.20)(postcss@8.5.15)
-      webpack-sources: 3.5.0
 
   react-stately@3.46.0(react@18.3.1):
     dependencies:
@@ -26186,6 +25522,7 @@ snapshots:
       ajv: 8.20.0
       ajv-formats: 2.1.1(ajv@8.20.0)
       ajv-keywords: 5.1.0(ajv@8.20.0)
+    optional: true
 
   scuid@1.1.0: {}
 
@@ -26202,24 +25539,6 @@ snapshots:
   semver@7.6.3: {}
 
   semver@7.8.1: {}
-
-  send@0.19.0:
-    dependencies:
-      debug: 2.6.9
-      depd: 2.0.0
-      destroy: 1.2.0
-      encodeurl: 1.0.2
-      escape-html: 1.0.3
-      etag: 1.8.1
-      fresh: 0.5.2
-      http-errors: 2.0.0
-      mime: 1.6.0
-      ms: 2.1.3
-      on-finished: 2.4.1
-      range-parser: 1.2.1
-      statuses: 2.0.1
-    transitivePeerDependencies:
-      - supports-color
 
   send@0.19.2:
     dependencies:
@@ -26248,15 +25567,6 @@ snapshots:
   serialize-error@7.0.1:
     dependencies:
       type-fest: 0.13.1
-
-  serve-static@1.16.2:
-    dependencies:
-      encodeurl: 2.0.0
-      escape-html: 1.0.3
-      parseurl: 1.3.3
-      send: 0.19.0
-    transitivePeerDependencies:
-      - supports-color
 
   serve-static@1.16.3:
     dependencies:
@@ -26514,12 +25824,12 @@ snapshots:
 
   store2@2.14.4: {}
 
-  storybook-framework-redwoodjs-vite@8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/project-config@8.9.0)(@redwoodjs/router@8.9.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@testing-library/dom@9.3.4)(@types/react-dom@18.3.7(@types/react@18.3.29))(@types/react@18.3.29)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(storybook@7.6.20)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.9.3)(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0)):
+  storybook-framework-redwoodjs-vite@8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@redwoodjs/project-config@8.9.0)(@redwoodjs/router@8.9.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@testing-library/dom@9.3.4)(@types/react-dom@18.3.7(@types/react@18.3.29))(@types/react@18.3.29)(csstype@3.2.3)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(storybook@7.6.20)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.9.3)(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0)):
     dependencies:
       '@joshwooding/vite-plugin-react-docgen-typescript': 0.4.2(typescript@5.9.3)(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0))
       '@redwoodjs/project-config': 8.9.0
       '@redwoodjs/router': 8.9.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@redwoodjs/testing': 8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@testing-library/dom@9.3.4)(@types/react@18.3.29)(graphql-tag@2.12.6(graphql@16.14.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.9.3)
+      '@redwoodjs/testing': 8.9.0(@babel/core@7.29.0)(@escape.tech/graphql-armor-types@0.6.0)(@testing-library/dom@9.3.4)(@types/react@18.3.29)(csstype@3.2.3)(graphql-tag@2.12.6(graphql@16.9.0))(graphql-ws@5.12.1(graphql@16.9.0))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@18.19.130)(typescript@5.9.3))(typescript@5.9.3)
       '@rollup/pluginutils': 5.1.4(rollup@4.60.4)
       '@storybook/addon-essentials': 7.6.20(@types/react-dom@18.3.7(@types/react@18.3.29))(@types/react@18.3.29)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@storybook/builder-vite': 7.6.20(typescript@5.9.3)(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0))
@@ -26797,7 +26107,8 @@ snapshots:
       - tsx
       - yaml
 
-  tapable@2.3.3: {}
+  tapable@2.3.3:
+    optional: true
 
   tar-fs@2.1.4:
     dependencies:
@@ -26880,6 +26191,7 @@ snapshots:
       '@swc/core': 1.7.28(@swc/helpers@0.5.21)
       esbuild: 0.18.20
       postcss: 8.5.15
+    optional: true
 
   terser@5.48.0:
     dependencies:
@@ -26887,6 +26199,7 @@ snapshots:
       acorn: 8.16.0
       commander: 2.20.3
       source-map-support: 0.5.21
+    optional: true
 
   test-exclude@6.0.0:
     dependencies:
@@ -27076,26 +26389,6 @@ snapshots:
       '@swc/core': 1.7.28(@swc/helpers@0.5.21)
     optional: true
 
-  ts-node@10.9.2(@swc/core@1.7.28(@swc/helpers@0.5.21))(@types/node@25.9.1)(typescript@5.6.2):
-    dependencies:
-      '@cspotcode/source-map-support': 0.8.1
-      '@tsconfig/node10': 1.0.12
-      '@tsconfig/node12': 1.0.11
-      '@tsconfig/node14': 1.0.3
-      '@tsconfig/node16': 1.0.4
-      '@types/node': 25.9.1
-      acorn: 8.16.0
-      acorn-walk: 8.3.5
-      arg: 4.1.3
-      create-require: 1.1.1
-      diff: 4.0.4
-      make-error: 1.3.6
-      typescript: 5.6.2
-      v8-compile-cache-lib: 3.0.1
-      yn: 3.1.1
-    optionalDependencies:
-      '@swc/core': 1.7.28(@swc/helpers@0.5.21)
-
   ts-toolbelt@9.6.0: {}
 
   tsconfig-paths@3.15.0:
@@ -27237,7 +26530,8 @@ snapshots:
 
   undici-types@6.19.8: {}
 
-  undici-types@7.24.6: {}
+  undici-types@7.24.6:
+    optional: true
 
   undici@5.29.0:
     dependencies:
@@ -27505,21 +26799,10 @@ snapshots:
       - supports-color
       - terser
 
-  vite-plugin-cjs-interop@2.1.4:
+  vite-plugin-full-reload@1.2.0:
     dependencies:
-      acorn: 8.16.0
-      acorn-import-assertions: 1.9.0(acorn@8.16.0)
-      estree-walker: 3.0.3
-      magic-string: 0.30.21
-      minimatch: 10.2.5
-
-  vite-plugin-node-polyfills@0.23.0(rollup@4.60.4)(vite@5.4.20(@types/node@25.9.1)(terser@5.48.0)):
-    dependencies:
-      '@rollup/plugin-inject': 5.0.5(rollup@4.60.4)
-      node-stdlib-browser: 1.3.1
-      vite: 5.4.20(@types/node@25.9.1)(terser@5.48.0)
-    transitivePeerDependencies:
-      - rollup
+      picocolors: 1.1.1
+      picomatch: 2.3.2
 
   vite-plugin-node-polyfills@0.23.0(rollup@4.60.4)(vite@5.4.21(@types/node@18.19.130)(terser@5.48.0)):
     dependencies:
@@ -27528,16 +26811,6 @@ snapshots:
       vite: 5.4.21(@types/node@18.19.130)(terser@5.48.0)
     transitivePeerDependencies:
       - rollup
-
-  vite@5.4.20(@types/node@25.9.1)(terser@5.48.0):
-    dependencies:
-      esbuild: 0.21.5
-      postcss: 8.5.15
-      rollup: 4.60.4
-    optionalDependencies:
-      '@types/node': 25.9.1
-      fsevents: 2.3.3
-      terser: 5.48.0
 
   vite@5.4.21(@types/node@18.19.130)(terser@5.48.0):
     dependencies:
@@ -27658,7 +26931,8 @@ snapshots:
 
   webidl-conversions@7.0.0: {}
 
-  webpack-sources@3.5.0: {}
+  webpack-sources@3.5.0:
+    optional: true
 
   webpack-virtual-modules@0.6.2: {}
 
@@ -27700,6 +26974,7 @@ snapshots:
       - lightningcss
       - postcss
       - uglify-js
+    optional: true
 
   whatwg-encoding@2.0.0:
     dependencies:
@@ -27855,8 +27130,6 @@ snapshots:
       async-limiter: 1.0.1
 
   ws@8.13.0: {}
-
-  ws@8.18.0: {}
 
   ws@8.20.1: {}
 

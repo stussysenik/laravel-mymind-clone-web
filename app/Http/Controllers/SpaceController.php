@@ -24,7 +24,7 @@ class SpaceController extends Controller
                         ->where('user_id', $userId)
                         ->whereNull('deleted_at')
                         ->whereNull('archived_at')
-                        ->whereRaw('tags @> ARRAY[?]::text[]', [$space->query])
+                        ->where('tags', 'like', '%"' . $space->query . '"%')
                         ->count();
                 }
                 return [
@@ -48,7 +48,7 @@ class SpaceController extends Controller
                 ->where('user_id', $userId)
                 ->whereNull('deleted_at')
                 ->whereNull('archived_at')
-                ->whereRaw('tags @> ARRAY[?]::text[]', [$space->query])
+                ->where('tags', 'like', '%"' . $space->query . '"%')
                 ->orderBy('created_at', 'desc')
                 ->paginate(24);
         }

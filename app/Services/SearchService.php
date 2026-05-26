@@ -10,6 +10,7 @@ class SearchService
     public function search(string $query, ?string $type = null, ?string $tag = null, int $perPage = 24): array
     {
         $userId = auth()->id() ?? 'demo-user';
+        $driver = DB::connection()->getDriverName();
 
         $builder = Card::query()
             ->where('user_id', $userId)
@@ -20,16 +21,24 @@ class SearchService
         }
 
         if ($tag) {
-            $builder->whereRaw('? = ANY(tags)', [$tag]);
+            if ($driver === 'pgsql') {
+                $builder->whereRaw('? = ANY(tags)', [$tag]);
+            } else {
+                $builder->where('tags', 'like', '%"' . $tag . '"%');
+            }
         }
 
         if ($query) {
-            $tsQuery = implode(' & ', array_map(fn ($w) => trim($w), explode(' ', $query)));
-
-            $builder->where(function ($q) use ($query, $tsQuery) {
-                $q->whereRaw("to_tsvector('english', coalesce(title, '') || ' ' || coalesce(content, '')) @@ to_tsquery('english', ?)", [$tsQuery])
-                  ->orWhere('title', 'ilike', '%'.$query.'%')
-                  ->orWhere('content', 'ilike', '%'.$query.'%');
+            $builder->where(function ($q) use ($query, $driver) {
+                if ($driver === 'pgsql') {
+                    $tsQuery = implode(' & ', array_map(fn ($w) => trim($w), explode(' ', $query)));
+                    $q->whereRaw("to_tsvector('english', coalesce(title, '') || ' ' || coalesce(content, '')) @@ to_tsquery('english', ?)", [$tsQuery])
+                      ->orWhere('title', 'ilike', '%' . $query . '%')
+                      ->orWhere('content', 'ilike', '%' . $query . '%');
+                } else {
+                    $q->where('title', 'like', '%' . $query . '%')
+                      ->orWhere('content', 'like', '%' . $query . '%');
+                }
             });
         }
 

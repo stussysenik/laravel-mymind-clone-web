@@ -9,8 +9,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('enrichment_review_items', function (Blueprint $table) {
-            $table->uuid('id')->primary()->default(DB::raw('gen_random_uuid()'));
+        $driver = DB::connection()->getDriverName();
+
+        Schema::create('enrichment_review_items', function (Blueprint $table) use ($driver) {
+            if ($driver === 'pgsql') {
+                $table->uuid('id')->primary()->default(DB::raw('gen_random_uuid()'));
+            } else {
+                $table->uuid('id')->primary();
+            }
             $table->uuid('card_id');
             $table->string('user_id');
             $table->string('kind');

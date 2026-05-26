@@ -93,7 +93,7 @@ class CardApiController extends Controller
         if (isset($validated['tags'])) $updateData['tags'] = $validated['tags'];
         if (isset($validated['imageUrl'])) $updateData['image_url'] = $validated['imageUrl'];
 
-        app(UpdateCardAction::class)->execute($card, $updateData);
+        app(UpdateCardAction::class)->execute($card->id, $updateData);
 
         return new CardResource($card->fresh());
     }
@@ -104,7 +104,7 @@ class CardApiController extends Controller
             ->where('user_id', auth()->id() ?? 'demo-user')
             ->findOrFail($id);
 
-        app(DeleteCardAction::class)->softDelete($card);
+        app(DeleteCardAction::class)->softDelete($card->id);
 
         return response()->json(['message' => 'Card moved to trash'], 200);
     }
@@ -115,7 +115,7 @@ class CardApiController extends Controller
             ->where('user_id', auth()->id() ?? 'demo-user')
             ->findOrFail($id);
 
-        app(DeleteCardAction::class)->forceDelete($card);
+        app(DeleteCardAction::class)->forceDelete($card->id);
 
         return response()->json(['message' => 'Card permanently deleted'], 200);
     }
@@ -126,7 +126,7 @@ class CardApiController extends Controller
             ->where('user_id', auth()->id() ?? 'demo-user')
             ->findOrFail($id);
 
-        app(ArchiveCardAction::class)->archive($card);
+        app(ArchiveCardAction::class)->archive($card->id);
 
         return response()->json(['message' => 'Card archived'], 200);
     }
@@ -138,7 +138,7 @@ class CardApiController extends Controller
             ->whereNotNull('archived_at')
             ->findOrFail($id);
 
-        app(ArchiveCardAction::class)->unarchive($card);
+        app(ArchiveCardAction::class)->unarchive($card->id);
 
         return response()->json(['message' => 'Card unarchived'], 200);
     }
@@ -149,7 +149,7 @@ class CardApiController extends Controller
             ->where('user_id', auth()->id() ?? 'demo-user')
             ->findOrFail($id);
 
-        app(RestoreCardAction::class)->execute($card);
+        app(RestoreCardAction::class)->execute($card->id);
 
         return response()->json(['message' => 'Card restored'], 200);
     }
@@ -193,7 +193,7 @@ class CardApiController extends Controller
 
     public function trashed(): ResourceCollection
     {
-        $cards = Card::query()
+        $cards = Card::withTrashed()
             ->where('user_id', auth()->id() ?? 'demo-user')
             ->whereNotNull('deleted_at')
             ->orderBy('deleted_at', 'desc')

@@ -44,14 +44,16 @@ const LoginPage = () => {
           </div>
         )}
         <div>
-          <label className="block text-sm font-medium mb-1" style={{ color: 'var(--foreground-muted)' }}>
+          <label htmlFor="email" className="block text-sm font-medium mb-1" style={{ color: 'var(--foreground-muted)' }}>
             Email
           </label>
           <input
+            id="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
+            autoComplete="email"
             className="w-full px-4 py-3 rounded-lg text-sm"
             style={{
               backgroundColor: 'var(--surface-card)',
@@ -63,14 +65,16 @@ const LoginPage = () => {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium mb-1" style={{ color: 'var(--foreground-muted)' }}>
+          <label htmlFor="password" className="block text-sm font-medium mb-1" style={{ color: 'var(--foreground-muted)' }}>
             Password
           </label>
           <input
+            id="password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
+            autoComplete="current-password"
             className="w-full px-4 py-3 rounded-lg text-sm"
             style={{
               backgroundColor: 'var(--surface-card)',

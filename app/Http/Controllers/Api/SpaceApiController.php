@@ -15,7 +15,6 @@ class SpaceApiController extends Controller
     {
         $spaces = Space::query()
             ->where('user_id', auth()->id() ?? 'demo-user')
-            ->withCount('cards')
             ->orderBy('name')
             ->get();
 
@@ -26,7 +25,6 @@ class SpaceApiController extends Controller
     {
         $space = Space::query()
             ->where('user_id', auth()->id() ?? 'demo-user')
-            ->withCount('cards')
             ->findOrFail($id);
 
         return new SpaceResource($space);
@@ -39,11 +37,15 @@ class SpaceApiController extends Controller
             'description' => 'sometimes|string|max:1000',
         ]);
 
-        $space = Space::create([
+        $data = [
             'user_id' => auth()->id() ?? 'demo-user',
             'name' => $validated['name'],
-            'description' => $validated['description'] ?? null,
-        ]);
+        ];
+        if (isset($validated['description'])) {
+            $data['description'] = $validated['description'];
+        }
+
+        $space = Space::create($data);
 
         return response()->json(new SpaceResource($space), 201);
     }

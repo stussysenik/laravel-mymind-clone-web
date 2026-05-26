@@ -9,8 +9,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('enrichment_batch_stats', function (Blueprint $table) {
-            $table->uuid('batch_id')->primary()->default(DB::raw('gen_random_uuid()'));
+        $driver = DB::connection()->getDriverName();
+
+        Schema::create('enrichment_batch_stats', function (Blueprint $table) use ($driver) {
+            if ($driver === 'pgsql') {
+                $table->uuid('batch_id')->primary()->default(DB::raw('gen_random_uuid()'));
+            } else {
+                $table->uuid('batch_id')->primary();
+            }
             $table->timestamp('started_at', 6)->default(DB::raw('CURRENT_TIMESTAMP'));
             $table->timestamp('finished_at', 6)->nullable();
             $table->integer('cards_processed')->default(0);

@@ -9,7 +9,7 @@ class GraphController extends Controller
     public function index()
     {
         return Inertia::render('Graph', [
-            'graphRenderer' => 'three',
+            'graphRenderer' => 'canvas',
             'graphDimension' => '2d',
         ]);
     }

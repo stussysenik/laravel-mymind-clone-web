@@ -1,7 +1,10 @@
+import { useCallback } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
+import Card from '@/Components/Card';
+import type { Card as CardType } from '@/lib/types';
 
-interface Card {
+interface CardRow {
     id: string;
     type: string;
     title: string | null;
@@ -13,11 +16,33 @@ interface Card {
 }
 
 interface Props {
-    cards: { data: Card[] };
+    cards: { data: CardRow[] };
     query?: string;
 }
 
+function rowToCard(row: CardRow): CardType {
+    return {
+        id: row.id,
+        userId: '',
+        type: row.type as CardType['type'],
+        title: row.title,
+        content: row.content,
+        url: row.url,
+        imageUrl: row.image_url,
+        metadata: {},
+        tags: row.tags || [],
+        createdAt: row.created_at,
+        updatedAt: '',
+        deletedAt: null,
+        archivedAt: null,
+    };
+}
+
 export default function FeedIndex({ cards }: Props) {
+    const handleSelect = useCallback((card: CardType) => {
+        console.log('Card selected:', card.id);
+    }, []);
+
     return (
         <AuthenticatedLayout>
             <Head title="Feed" />
@@ -41,50 +66,12 @@ export default function FeedIndex({ cards }: Props) {
                     </div>
                 ) : (
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                        {cards.data.map((card) => (
-                            <div
-                                key={card.id}
-                                className="rounded-lg overflow-hidden transition-shadow"
-                                style={{
-                                    backgroundColor: 'var(--card-bg)',
-                                    border: '1px solid var(--border-default)',
-                                }}
-                            >
-                                {card.image_url && (
-                                    <img
-                                        src={card.image_url}
-                                        alt=""
-                                        className="w-full h-40 object-cover"
-                                        loading="lazy"
-                                    />
-                                )}
-                                <div className="p-3">
-                                    <h3 className="text-sm font-medium leading-snug line-clamp-2">
-                                        {card.title || 'Untitled'}
-                                    </h3>
-                                    {card.content && (
-                                        <p className="text-xs mt-1 line-clamp-2" style={{ color: 'var(--foreground-muted)' }}>
-                                            {card.content}
-                                        </p>
-                                    )}
-                                    {card.tags.length > 0 && (
-                                        <div className="flex flex-wrap gap-1 mt-2">
-                                            {card.tags.map((tag) => (
-                                                <span
-                                                    key={tag}
-                                                    className="text-xs px-2 py-0.5 rounded-full"
-                                                    style={{
-                                                        backgroundColor: 'var(--surface-accent)',
-                                                        color: 'var(--accent-primary)',
-                                                    }}
-                                                >
-                                                    {tag}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
+                        {cards.data.map((row) => (
+                            <Card
+                                key={row.id}
+                                card={rowToCard(row)}
+                                onSelect={handleSelect}
+                            />
                         ))}
                     </div>
                 )}

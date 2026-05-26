@@ -23,6 +23,7 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/feed', [CardController::class, 'index'])->name('feed');
+    Route::redirect('/dashboard', '/feed')->name('dashboard');
     Route::get('/search', [CardController::class, 'search'])->name('search');
     Route::get('/card/{id}/similar', [CardController::class, 'similar'])->name('card.similar');
     Route::get('/spaces', [SpaceController::class, 'index'])->name('spaces');
@@ -32,6 +33,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/serendipity', [CardController::class, 'serendipity'])->name('serendipity');
     Route::get('/graph', [GraphController::class, 'index'])->name('graph');
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
+    Route::redirect('/editor', '/feed'); // Editor functionality handled by FAB AddModal in layout
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -9,6 +9,8 @@ return new class extends Migration
 {
     public function up(): void
     {
+        $driver = DB::connection()->getDriverName();
+
         Schema::create('graph_clusters', function (Blueprint $table) {
             $table->id();
             $table->string('user_id');
@@ -22,7 +24,9 @@ return new class extends Migration
             $table->index(['user_id', 'space_id'], 'idx_graph_clusters_user_space');
         });
 
-        DB::statement("ALTER TABLE graph_clusters ADD COLUMN node_ids jsonb NOT NULL DEFAULT '[]'");
+        if ($driver === 'pgsql') {
+            DB::statement("ALTER TABLE graph_clusters ADD COLUMN node_ids jsonb NOT NULL DEFAULT '[]'");
+        }
     }
 
     public function down(): void

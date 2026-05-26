@@ -17,7 +17,7 @@ class UserApiController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
-            'preferences' => UserPreferences::query()->find($user->id),
+            'preferences' => UserPreferences::query()->where('user_id', $user->id)->first(),
         ]);
     }
 
@@ -33,7 +33,7 @@ class UserApiController extends Controller
         ]);
 
         UserPreferences::updateOrCreate(
-            ['id' => $user->id],
+            ['user_id' => $user->id],
             $validated
         );
 

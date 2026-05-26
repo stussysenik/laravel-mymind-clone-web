@@ -80,22 +80,28 @@ class GraphApiController extends Controller
             ->groupBy('type')
             ->pluck('count', 'type');
 
-        $tagCounts = DB::select('
-            SELECT unnest(tags) AS tag, COUNT(*) AS count
-            FROM cards
-            WHERE user_id = ? AND deleted_at IS NULL
-            GROUP BY tag
-            ORDER BY count DESC
-            LIMIT 20
-        ', [$userId]);
+        $cards = Card::query()
+            ->where('user_id', $userId)
+            ->whereNull('deleted_at')
+            ->select('tags')
+            ->get();
+
+        $tagCounts = [];
+        foreach ($cards as $card) {
+            foreach ($card->tags ?? [] as $tag) {
+                $tagCounts[$tag] = ($tagCounts[$tag] ?? 0) + 1;
+            }
+        }
+        arsort($tagCounts);
+        $topTags = array_slice($tagCounts, 0, 20);
 
         return response()->json([
             'totalCards' => $total,
             'byType' => $byType,
-            'topTags' => collect($tagCounts)->map(fn ($row) => [
-                'tag' => $row->tag,
-                'count' => (int) $row->count,
-            ]),
+            'topTags' => collect($topTags)->map(fn ($count, $tag) => [
+                'tag' => $tag,
+                'count' => $count,
+            ])->values(),
         ]);
     }
 

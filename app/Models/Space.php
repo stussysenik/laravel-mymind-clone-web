@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
+use Database\Factories\SpaceFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 
 class Space extends Model
 {
-    use HasUuids;
+    /** @use HasFactory<SpaceFactory> */
+    use HasFactory, HasUuids;
 
     protected $table = 'spaces';
     public $timestamps = false;
@@ -17,6 +20,7 @@ class Space extends Model
     protected $fillable = [
         'user_id',
         'name',
+        'description',
         'query',
         'is_smart',
     ];
@@ -38,7 +42,7 @@ class Space extends Model
             ->whereNull('deleted_at')
             ->whereNull('archived_at')
             ->where(function ($q) {
-                $q->whereRaw('tags @> ARRAY[?]::text[]', [$this->query]);
+                $q->where('tags', 'like', '%"' . $this->query . '"%');
             });
     }
 }

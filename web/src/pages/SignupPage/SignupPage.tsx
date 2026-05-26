@@ -34,25 +34,29 @@ const SignupPage = () => {
           </div>
         )}
         <div>
-          <label className="block text-sm font-medium mb-1" style={{ color: 'var(--foreground-muted)' }}>Email</label>
+          <label htmlFor="email" className="block text-sm font-medium mb-1" style={{ color: 'var(--foreground-muted)' }}>Email</label>
           <input
+            id="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
+            autoComplete="email"
             className="w-full px-4 py-3 rounded-lg text-sm"
             style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-default)', color: 'var(--foreground)', minHeight: 'var(--touch-target-min)' }}
             placeholder="you@example.com"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium mb-1" style={{ color: 'var(--foreground-muted)' }}>Password</label>
+          <label htmlFor="password" className="block text-sm font-medium mb-1" style={{ color: 'var(--foreground-muted)' }}>Password</label>
           <input
+            id="password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
             minLength={6}
+            autoComplete="new-password"
             className="w-full px-4 py-3 rounded-lg text-sm"
             style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-default)', color: 'var(--foreground)', minHeight: 'var(--touch-target-min)' }}
             placeholder="At least 6 characters"

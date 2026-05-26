@@ -9,8 +9,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('api_tokens', function (Blueprint $table) {
-            $table->uuid('id')->primary()->default(DB::raw('gen_random_uuid()'));
+        $driver = DB::connection()->getDriverName();
+
+        Schema::create('api_tokens', function (Blueprint $table) use ($driver) {
+            if ($driver === 'pgsql') {
+                $table->uuid('id')->primary()->default(DB::raw('gen_random_uuid()'));
+            } else {
+                $table->uuid('id')->primary();
+            }
             $table->string('user_id');
             $table->string('name');
             $table->string('prefix')->unique();
@@ -23,7 +29,9 @@ return new class extends Migration
             $table->index(['prefix', 'revoked_at'], 'idx_api_tokens_lookup');
         });
 
-        DB::statement("ALTER TABLE api_tokens ADD COLUMN scopes text[] NOT NULL DEFAULT '{\"cards:write\"}'");
+        if ($driver === 'pgsql') {
+            DB::statement("ALTER TABLE api_tokens ADD COLUMN scopes text[] NOT NULL DEFAULT '{\"cards:write\"}'");
+        }
     }
 
     public function down(): void

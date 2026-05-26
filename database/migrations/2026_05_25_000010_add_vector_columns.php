@@ -7,6 +7,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            return;
+        }
+
         DB::statement("ALTER TABLE cards ADD COLUMN IF NOT EXISTS embedding vector(1536)");
 
         DB::statement("CREATE INDEX IF NOT EXISTS idx_cards_embedding ON cards USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100)");
@@ -55,6 +59,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            return;
+        }
         DB::statement('DROP FUNCTION IF EXISTS match_cards');
         DB::statement('DROP FUNCTION IF EXISTS store_card_embedding');
         DB::statement('DROP INDEX IF EXISTS idx_cards_embedding');

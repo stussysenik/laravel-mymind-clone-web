@@ -13,8 +13,8 @@ class SpaceResource extends JsonResource
             'id' => $this->id,
             'userId' => $this->user_id,
             'name' => $this->name,
-            'description' => $this->description,
-            'cardCount' => $this->whenCounted('cards', $this->cards_count),
+            'description' => $this->description ?? null,
+            'cardCount' => $this->cards_count ?? 0,
             'createdAt' => $this->created_at,
             'updatedAt' => $this->updated_at,
         ];

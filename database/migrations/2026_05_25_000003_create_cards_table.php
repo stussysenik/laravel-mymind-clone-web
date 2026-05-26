@@ -10,16 +10,24 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('cards', function (Blueprint $table) {
-            $table->uuid('id')->primary()->default(DB::raw('gen_random_uuid()'));
+            $driver = DB::connection()->getDriverName();
+
+            if ($driver === 'pgsql') {
+                $table->uuid('id')->primary()->default(DB::raw('gen_random_uuid()'));
+                $table->jsonb('metadata')->default('{}');
+            } else {
+                $table->uuid('id')->primary();
+                $table->json('metadata')->default('{}');
+            }
+
             $table->string('user_id')->default('demo-user');
             $table->string('type');
             $table->string('title')->nullable();
             $table->text('content')->nullable();
             $table->text('url')->nullable();
             $table->text('image_url')->nullable();
-            $table->jsonb('metadata')->default('{}');
-            $table->timestamp('created_at', 6)->nullable()->default(DB::raw('CURRENT_TIMESTAMP'));
-            $table->timestamp('updated_at', 6)->nullable()->default(DB::raw('CURRENT_TIMESTAMP'));
+            $table->timestamp('created_at', 6)->nullable();
+            $table->timestamp('updated_at', 6)->nullable();
             $table->timestamp('deleted_at', 6)->nullable();
             $table->timestamp('archived_at', 6)->nullable();
             $table->float('title_confidence')->nullable();
@@ -28,16 +36,18 @@ return new class extends Migration
             $table->timestamp('description_edited_at', 6)->nullable();
             $table->float('tag_confidence')->nullable();
             $table->timestamp('tags_edited_at', 6)->nullable();
+            $table->text('tags')->default('[]');
 
             $table->index(['user_id'], 'idx_cards_user');
             $table->index(['type'], 'idx_cards_type');
-            DB::statement('CREATE INDEX idx_cards_created ON cards (created_at DESC)');
             $table->index(['archived_at'], 'idx_cards_archived');
         });
 
-        DB::statement("ALTER TABLE cards ADD COLUMN tags text[] NOT NULL DEFAULT '{}'");
-        DB::statement("CREATE INDEX idx_cards_tags ON cards USING GIN (tags)");
-        DB::statement("CREATE INDEX idx_cards_metadata ON cards USING GIN (metadata)");
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            DB::statement('CREATE INDEX idx_cards_created ON cards (created_at DESC)');
+            DB::statement("CREATE INDEX idx_cards_tags ON cards USING GIN (tags)");
+            DB::statement("CREATE INDEX idx_cards_metadata ON cards USING GIN (metadata)");
+        }
     }
 
     public function down(): void

@@ -3,9 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "bun ../node_modules/@redwoodjs/vite/bins/rw-vite-dev.mjs",
-    "build": "pnpm -C .. exec rw build web",
-    "typecheck": "pnpm -C .. exec rw type-check web"
+    "dev": "echo 'web/ dev: migrated to Laravel Vite — use root pnpm dev'",
+    "build": "echo 'web/ build: migrated to Laravel Vite — use root pnpm build'",
+    "typecheck": "echo 'web/ typecheck: migrated — use root tsconfig.json'"
   },
   "browserslist": {
     "development": [
@@ -19,11 +19,7 @@
     "@byoa/decision-tree": "workspace:*",
     "@huggingface/transformers": "^4.0.0-next.7",
     "@radix-ui/react-icons": "^1.3.2",
-    "@redwoodjs/forms": "8.9.0",
-    "@redwoodjs/router": "8.9.0",
-    "@redwoodjs/web": "8.9.0",
     "@sentry/react": "^10.46.0",
-    "@supabase/supabase-js": "^2.99.3",
     "@types/papaparse": "^5.5.2",
     "@types/three": "^0.183.1",
     "@xstate/react": "^5.0.3",
@@ -48,7 +44,6 @@
     "zustand": "^5.0.13"
   },
   "devDependencies": {
-    "@redwoodjs/vite": "8.9.0",
     "@types/react": "^18.2.55",
     "@types/react-dom": "^18.2.19",
     "autoprefixer": "^10.4.27",
