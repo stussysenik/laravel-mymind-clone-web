@@ -11,10 +11,13 @@ export interface ApiResponse<T> {
   message?: string
 }
 
+const csrfToken = document.head.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+
 const client = axios.create({
   headers: {
     'X-Requested-With': 'XMLHttpRequest',
     Accept: 'application/json',
+    ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
   },
 })
 

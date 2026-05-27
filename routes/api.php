@@ -6,7 +6,7 @@ use App\Http\Controllers\Api\SpaceApiController;
 use App\Http\Controllers\Api\UserApiController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['web', 'auth'])->group(function () {
     // User
     Route::get('/user', [UserApiController::class, 'me']);
     Route::patch('/user/preferences', [UserApiController::class, 'updatePreferences']);
