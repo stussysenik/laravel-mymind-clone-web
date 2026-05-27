@@ -1,6 +1,6 @@
-import { useCallback } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import Card from '@/Components/Card';
 import type { Card as CardType } from '@/lib/types';
 
@@ -38,7 +38,28 @@ function rowToCard(row: CardRow): CardType {
     };
 }
 
-export default function FeedIndex({ cards }: Props) {
+export default function FeedIndex({ cards, query: initialQuery }: Props) {
+    const [searchQuery, setSearchQuery] = useState(initialQuery ?? '');
+    const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+
+    useEffect(() => {
+        setSearchQuery(initialQuery ?? '');
+    }, [initialQuery]);
+
+    const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        setSearchQuery(value);
+
+        if (debounceRef.current) clearTimeout(debounceRef.current);
+        debounceRef.current = setTimeout(() => {
+            router.get('/feed', { q: value || undefined }, {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            });
+        }, 300);
+    }, []);
+
     const handleSelect = useCallback((card: CardType) => {
         console.log('Card selected:', card.id);
     }, []);
@@ -52,6 +73,8 @@ export default function FeedIndex({ cards }: Props) {
                     <input
                         type="text"
                         placeholder="Search cards..."
+                        value={searchQuery}
+                        onChange={handleSearchChange}
                         className="w-full rounded-lg border-0 px-4 py-2.5 text-sm outline-none"
                         style={{
                             backgroundColor: 'var(--surface-hover)',

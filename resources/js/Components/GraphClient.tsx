@@ -100,6 +100,10 @@ const FONT_TAG_LABEL = '9px Inter, system-ui, sans-serif'
 // LAZY RENDERERS
 // =============================================================================
 
+const ThreeGraphRenderer = lazy(() =>
+  import('@/Components/ThreeGraphRenderer').then((m) => ({ default: m.ThreeGraphRenderer }))
+)
+
 const WebGLGraphRenderer = lazy(() =>
   import('@/Components/WebGLGraphRenderer').then((m) => ({ default: m.WebGLGraphRenderer }))
 )
@@ -710,7 +714,7 @@ export function GraphClient({
       </div>
 
       {/* Loading overlay */}
-      {showLoadingOverlay && viewMode === 'graph' && (
+      {showLoadingOverlay && viewMode === 'graph' && localDimension !== '3d' && (
         <GraphLoadingStage
           phase={graphPhase}
           nodeCount={graphState.context.nodeCount}
@@ -719,7 +723,7 @@ export function GraphClient({
       )}
 
       {/* No edges hint */}
-      {viewMode === 'graph' && graphSettled && graphData.links.length === 0 && (
+      {viewMode === 'graph' && (graphSettled || localDimension === '3d') && graphData.links.length === 0 && (
         <div
           className="absolute left-4 bottom-20 sm:bottom-auto sm:top-20 z-40 max-w-[280px] rounded-2xl px-3.5 py-3 text-xs"
           style={{ backgroundColor: 'var(--surface-floating)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-sm)', color: 'var(--foreground-muted)' }}
@@ -732,6 +736,28 @@ export function GraphClient({
       {/* Main content */}
       {viewMode === 'list' ? (
         <GraphListView nodes={graphData.nodes} links={graphData.links} onCardOpen={(id) => modalSend({ type: 'OPEN', payload: id })} />
+
+      ) : localDimension === '3d' && isReady ? (
+        <Suspense fallback={
+          <div className="absolute inset-0 flex items-center justify-center" style={{ backgroundColor: 'var(--background)' }}>
+            <div className="flex flex-col items-center gap-4">
+              <Loader2 className="h-8 w-8 animate-spin" style={{ color: 'var(--accent-primary)' }} />
+              <p className="text-sm" style={{ color: 'var(--foreground-muted)' }}>Loading 3D renderer...</p>
+            </div>
+          </div>
+        }>
+          <ThreeGraphRenderer
+            nodes={graphData.nodes}
+            links={graphData.links}
+            dimensions={{ width: dimensions.width, height: dimensions.height }}
+            focusedNodeId={focusedNodeId}
+            minWeight={minWeight}
+            darkMode={darkMode}
+            onNodeClick={(id) => handleNodeClickById(id)}
+            onNodeHover={handleNodeHoverById}
+            onEngineStop={handleEngineStop}
+          />
+        </Suspense>
 
       ) : !isReady || !rendererComponent ? null : (
         <div
@@ -774,7 +800,7 @@ export function GraphClient({
       )}
 
       {/* Filter panel */}
-      {viewMode === 'graph' && graphSettled && (
+      {viewMode === 'graph' && (graphSettled || localDimension === '3d') && (
         <div className="absolute left-0 right-[252px] top-3 z-40 flex items-center justify-center pointer-events-none">
           <GraphFilterPanel
             minWeight={minWeight}
@@ -787,8 +813,8 @@ export function GraphClient({
         </div>
       )}
 
-      {/* Clusters button (placeholder — cluster save/load via API TBD) */}
-      {viewMode === 'graph' && graphSettled && (
+      {/* Clusters button */}
+      {viewMode === 'graph' && (graphSettled || localDimension === '3d') && (
         <button
           className="absolute bottom-6 left-4 z-40 flex items-center gap-1.5 sm:bottom-16 px-3 py-2 rounded-full text-sm font-medium select-none bg-[var(--surface-floating)] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)] text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface-hover)] transition-colors opacity-40 cursor-not-allowed"
           disabled
