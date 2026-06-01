@@ -9,10 +9,13 @@ class SaveCardAction
 {
     public function execute(string $userId, string $url, string $type = 'link', ?string $title = null, ?string $content = null, array $tags = [], ?string $imageUrl = null): Card
     {
+        $hasPreview = $imageUrl !== null || $type === 'note';
+
         $metadata = [
             'embedding_stored' => false,
             'processing' => true,
             'enrichment_stage' => 'pending',
+            'auto_archived' => $hasPreview ? false : true,
         ];
 
         $card = Card::create([
@@ -24,6 +27,7 @@ class SaveCardAction
             'image_url' => $imageUrl,
             'metadata' => $metadata,
             'tags' => $tags,
+            'archived_at' => $hasPreview ? null : now(),
         ]);
 
         dispatch(new EnrichCardJob($card->id))->onQueue('enrichment');

@@ -1,35 +1,19 @@
-// =============================================================================
-// Decision Tree — Effect-TS typed async boundaries
-//
-// Every async operation that crosses the machine boundary is modeled as an
-// Effect<Success, Error, Requirements>. Effects carry:
-//  - Success channel: what the operation produces
-//  - Error channel: what can go wrong (typed, not thrown)
-//  - Requirements: what services the effect needs (injectable)
-//
-// The machine invokes effects. React only sees snapshots — never raw promises.
-// =============================================================================
-
 import { Effect, Schedule, Duration, pipe } from 'effect'
-import type { Card, CardType } from './card'
-import type { CardMode, FeedError, SaveCardInput } from './types'
+import type { Card } from './card'
+import type { CardMode, FeedError, SaveCardInput, HttpClient } from './types'
 import { mkFeedError } from './types'
+import { computePreviewInfo, hasPreview } from './grouping'
 
 // =============================================================================
-// Requirements (services injected via Effect.provideService)
+// Requirements — injectable services
 // =============================================================================
 
-export class GraphQLClient extends Effect.Tag('GraphQLClient')<
-  GraphQLClient,
+export class ApiClient extends Effect.Tag('ApiClient')<
+  ApiClient,
   {
-    readonly query: <T>(query: string, variables?: Record<string, unknown>) => Promise<T>
-    readonly mutate: <T>(mutation: string, variables?: Record<string, unknown>) => Promise<T>
+    readonly fetch: (url: string, init?: RequestInit) => Promise<Response>
   }
 >() {}
-
-// =============================================================================
-// Retry policy — exponential backoff with 3 retries
-// =============================================================================
 
 const retryPolicy = Schedule.exponential(Duration.seconds(1)).pipe(
   Schedule.compose(Schedule.recurs(3)),
@@ -40,6 +24,8 @@ const retryPolicy = Schedule.exponential(Duration.seconds(1)).pipe(
     return false
   }),
 )
+
+const API_BASE = '/api'
 
 // =============================================================================
 // Fetch feed cards
@@ -56,40 +42,32 @@ export const fetchFeedCards = (
   page: number,
   pageSize: number,
   mode: CardMode,
-): Effect.Effect<PaginatedCards, FeedError, GraphQLClient> =>
+): Effect.Effect<PaginatedCards, FeedError, ApiClient> =>
   Effect.gen(function* () {
-    const client = yield* GraphQLClient
-    try {
-      const result = yield* Effect.tryPromise({
-        try: () =>
-          client.query<{ cards: PaginatedCards }>(
-            `
-            query CardsQuery($page: Int!, $pageSize: Int!, $mode: CardMode!) {
-              cards(page: $page, pageSize: $pageSize, mode: $mode) {
-                cards { id userId type title content url imageUrl metadata tags createdAt updatedAt archivedAt deletedAt }
-                total
-                page
-                pageSize
-              }
-            }
-          `,
-            { page, pageSize, mode },
-          ),
-        catch: (error) =>
-          mkFeedError(
-            error instanceof Error ? error.message : 'Failed to fetch cards',
-            'FETCH_ERROR',
-          ),
-      })
-      return result.cards
-    } catch (error) {
-      return yield* Effect.fail(
+    const client = yield* ApiClient
+
+    const params = new URLSearchParams({ page: String(page), per_page: String(pageSize) })
+    if (mode === 'ARCHIVE') params.set('archived', '1')
+    else if (mode === 'TRASH') params.set('trashed', '1')
+
+    const result = yield* Effect.tryPromise({
+      try: async () => {
+        const res = await client.fetch(`${API_BASE}/cards?${params}`, {
+          headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        })
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`)
+        const json = await res.json()
+        const cards = Array.isArray(json) ? json : json.data ?? []
+        return { cards, total: json.meta?.total ?? cards.length, page, pageSize }
+      },
+      catch: (error) =>
         mkFeedError(
-          error instanceof Error ? error.message : 'GraphQL query failed',
-          'GRAPHQL_ERROR',
+          error instanceof Error ? error.message : 'Failed to fetch cards',
+          'FETCH_ERROR',
         ),
-      )
-    }
+    })
+
+    return result
   }).pipe(
     Effect.retry(retryPolicy),
     Effect.timeout(Duration.seconds(15)),
@@ -104,37 +82,42 @@ export const fetchFeedCards = (
 
 export const saveCardEffect = (
   input: SaveCardInput,
-): Effect.Effect<Card, FeedError, GraphQLClient> =>
+): Effect.Effect<Card, FeedError, ApiClient> =>
   Effect.gen(function* () {
-    const client = yield* GraphQLClient
-    try {
-      const result = yield* Effect.tryPromise({
-        try: () =>
-          client.mutate<{ saveCard: Card }>(
-            `
-            mutation SaveCard($input: SaveCardInput!) {
-              saveCard(input: $input) {
-                id userId type title content url imageUrl metadata tags createdAt updatedAt archivedAt deletedAt
-              }
-            }
-          `,
-            { input },
-          ),
-        catch: (error) =>
-          mkFeedError(
-            error instanceof Error ? error.message : 'Failed to save card',
-            'SAVE_ERROR',
-          ),
-      })
-      return result.saveCard
-    } catch (error) {
-      return yield* Effect.fail(
+    const client = yield* ApiClient
+
+    const result = yield* Effect.tryPromise({
+      try: async () => {
+        const res = await client.fetch(`${API_BASE}/cards`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: JSON.stringify({
+            url: input.url,
+            type: input.type ?? 'link',
+            title: input.title,
+            content: input.content,
+            tags: input.tags,
+            ...(input.imageUrl ? { imageUrl: input.imageUrl } : {}),
+          }),
+        })
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}))
+          throw new Error(body.message ?? `HTTP ${res.status}`)
+        }
+        return (await res.json()).data ?? (await res.json())
+      },
+      catch: (error) =>
         mkFeedError(
-          error instanceof Error ? error.message : 'Save mutation failed',
-          'MUTATION_ERROR',
+          error instanceof Error ? error.message : 'Failed to save card',
+          'SAVE_ERROR',
         ),
-      )
-    }
+    })
+
+    return result as Card
   }).pipe(
     Effect.timeout(Duration.seconds(30)),
     Effect.catchTag('TimeoutException', () =>
@@ -143,7 +126,58 @@ export const saveCardEffect = (
   )
 
 // =============================================================================
-// Run an effect and produce a LoadingState transition
+// Validate card for save — reject cards that will have no visual preview
+// =============================================================================
+
+export interface ValidationResult {
+  readonly valid: boolean
+  readonly reason: string | null
+}
+
+export const validateCardForSave = (
+  input: SaveCardInput,
+): Effect.Effect<ValidationResult, never, never> =>
+  Effect.sync(() => {
+    if (!input.url && input.type !== 'note') {
+      return { valid: false, reason: 'URL is required for non-note cards' }
+    }
+
+    if (input.type === 'note') {
+      return { valid: true, reason: null }
+    }
+
+    if (input.imageUrl) {
+      return { valid: true, reason: null }
+    }
+
+    return { valid: true, reason: 'Card will be auto-archived until a preview is captured' }
+  })
+
+// =============================================================================
+// Partition cards by preview availability
+// =============================================================================
+
+export const partitionCardsByPreview = (
+  cards: readonly Card[],
+): Effect.Effect<{ visual: readonly Card[]; nonVisual: readonly Card[] }, never, never> =>
+  Effect.sync(() => {
+    const visual: Card[] = []
+    const nonVisual: Card[] = []
+
+    for (const card of cards) {
+      const preview = computePreviewInfo(card)
+      if (hasPreview(preview)) {
+        visual.push(card)
+      } else {
+        nonVisual.push(card)
+      }
+    }
+
+    return { visual, nonVisual }
+  })
+
+// =============================================================================
+// Run an effect and produce a result snapshot
 // =============================================================================
 
 export interface EffectResult<A, E = FeedError> {
@@ -152,10 +186,6 @@ export interface EffectResult<A, E = FeedError> {
   readonly error: E | null
 }
 
-/**
- * Execute an effect and return success/failure as data (never throws).
- * Used by the machine's invoked actors to feed results into context.
- */
 export function runEffect<A, E>(
   effect: Effect.Effect<A, E>,
 ): Effect.Effect<EffectResult<A, E>, never> {
@@ -175,9 +205,5 @@ export function runEffect<A, E>(
     }),
   )
 }
-
-// =============================================================================
-// Fiber — cancellable effect handle
-// =============================================================================
 
 export { Effect, Schedule, Duration, Fiber } from 'effect'

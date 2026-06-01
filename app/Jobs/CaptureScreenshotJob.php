@@ -29,8 +29,18 @@ class CaptureScreenshotJob implements ShouldQueue
 
         $screenshot = $screenshots->capture($this->url, $this->cardId);
         if ($screenshot) {
-            $metadata = array_merge($card->metadata ?? [], ['screenshot' => $screenshot]);
-            $card->update(['metadata' => $metadata]);
+            $metadata = array_merge($card->metadata ?? [], [
+                'screenshot' => $screenshot,
+                'auto_archived' => false,
+            ]);
+
+            $update = ['metadata' => $metadata, 'image_url' => $screenshot];
+
+            if ($card->archived_at && ($card->metadata['auto_archived'] ?? false)) {
+                $update['archived_at'] = null;
+            }
+
+            $card->update($update);
         }
     }
 

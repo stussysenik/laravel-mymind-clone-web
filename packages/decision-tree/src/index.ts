@@ -48,9 +48,11 @@ export type {
 } from './feedMachine'
 
 export {
-  GraphQLClient,
+  ApiClient,
   fetchFeedCards,
   saveCardEffect,
+  validateCardForSave,
+  partitionCardsByPreview,
   runEffect,
   Effect,
   Schedule,
@@ -61,4 +63,5 @@ export {
 export type {
   EffectResult,
   PaginatedCards,
+  ValidationResult,
 } from './effects'
