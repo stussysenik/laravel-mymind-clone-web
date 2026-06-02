@@ -1,5 +1,6 @@
 {
     "private": true,
+    "type": "module",
     "workspaces": {
         "packages": [
             "packages/decision-tree",
@@ -16,7 +17,8 @@
         "lint:fix": "oxlint --fix resources/js scripts playwright.config.ts cypress.config.ts jest.config.js",
         "format": "oxfmt --check resources/js package.json playwright.config.ts cypress.config.ts jest.config.js",
         "format:fix": "oxfmt resources/js package.json playwright.config.ts cypress.config.ts jest.config.js",
-        "quality": "pnpm run typecheck && pnpm run lint",
+        "check-db": "bash scripts/check-db-default.sh",
+        "quality": "pnpm run typecheck && pnpm run lint && pnpm run check-db",
         "quality:fix": "pnpm run lint:fix",
         "cypress:open": "cypress open",
         "cypress:run": "cypress run",
@@ -37,6 +39,14 @@
         "@types/react": "^18.0.28",
         "@types/react-dom": "^18.0.10",
         "@types/three": "^0.183.1",
+        "@unocss/preset-attributify": "^66.7.0",
+        "@unocss/preset-icons": "^66.7.0",
+        "@unocss/preset-typography": "^66.7.0",
+        "@unocss/preset-uno": "^66.7.0",
+        "@unocss/preset-web-fonts": "^66.7.0",
+        "@unocss/transformer-directives": "^66.7.0",
+        "@unocss/transformer-variant-group": "^66.7.0",
+        "@unocss/vite": "^66.7.0",
         "@vitejs/plugin-react": "^4.2.0",
         "autoprefixer": "^10.4.12",
         "axios": "^1.16.1",
@@ -52,8 +62,10 @@
         "rollup": "^4.20.0",
         "semantic-release": "^25.0.3",
         "tailwindcss": "^3.2.1",
+        "tsx": "^4.22.4",
         "turbo": "^2.9.6",
-        "typescript": "^5.0.2"
+        "typescript": "^5.0.2",
+        "unocss": "^66.7.0"
     },
     "engines": {
         "node": "=20.x"

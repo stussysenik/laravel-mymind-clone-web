@@ -23,9 +23,17 @@ it('updates user preferences', function () {
     $response = $this->patchJson('/api/user/preferences', [
         'theme' => 'dark',
         'graphRenderer' => 'three',
+        'graphViewMode' => 'list',
+        'graphDimension' => '3d',
     ]);
 
     $response->assertStatus(200);
+
+    $prefs = UserPreferences::find($this->user->id);
+    expect($prefs->theme)->toBe('dark');
+    expect($prefs->graph_renderer)->toBe('three');
+    expect($prefs->graph_view_mode)->toBe('list');
+    expect($prefs->graph_dimension)->toBe('3d');
 });
 
 it('requires auth for user endpoints', function () {

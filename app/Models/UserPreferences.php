@@ -22,6 +22,8 @@ class UserPreferences extends Model
         'user_id',
         'graph_renderer',
         'graph_dimension',
+        'theme',
+        'graph_view_mode',
     ];
 
     protected $casts = [

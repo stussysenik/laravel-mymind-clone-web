@@ -39,7 +39,7 @@ class Card extends Model
 
     protected $attributes = [
         'metadata' => '{}',
-        'tags' => '{}',
+        'tags' => '[]',
     ];
 
     protected $casts = [
@@ -62,5 +62,15 @@ class Card extends Model
     public function enrichmentReviewItems(): HasMany
     {
         return $this->hasMany(EnrichmentReviewItem::class, 'card_id');
+    }
+
+    public function scopeArchived($query)
+    {
+        return $query->whereNotNull('archived_at')->whereNull('deleted_at');
+    }
+
+    public function scopeTrashed($query)
+    {
+        return $query->whereNotNull('deleted_at');
     }
 }

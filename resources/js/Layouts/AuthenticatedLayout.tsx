@@ -3,9 +3,12 @@ import { LayoutGrid, Network, FolderOpen, Settings, Plus } from 'lucide-react';
 import { PropsWithChildren } from 'react';
 import Header from '@/Components/Header';
 import ToastContainer from '@/Components/ToastContainer';
+import AddCardModal from '@/Components/AddCardModal';
+import { useAppStore } from '@/lib/stores/appStore';
 
 export default function AuthenticatedLayout({ children }: PropsWithChildren) {
     const user = usePage().props.auth.user;
+    const setAddModalOpen = useAppStore((s) => s.setAddModalOpen);
 
     const isActive = (path: string) => window.location.pathname === path;
 
@@ -83,11 +86,14 @@ export default function AuthenticatedLayout({ children }: PropsWithChildren) {
                     color: 'white',
                     boxShadow: 'var(--shadow-lg)',
                 }}
-                onClick={() => {}}
+                onClick={() => setAddModalOpen(true)}
                 title="Add new card"
+                aria-label="Add new card"
             >
                 <Plus size={24} strokeWidth={2.5} />
             </button>
+
+            <AddCardModal />
 
             <ToastContainer />
         </div>

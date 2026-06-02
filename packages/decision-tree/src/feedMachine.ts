@@ -305,6 +305,9 @@ export const feedMachine = setup({
     // IDLE — machine started, no fetch yet
     // -----------------------------------------------------------------------
     idle: {
+      always: [
+        { guard: 'hasCards', target: 'checking' },
+      ],
       on: {
         FETCH_CARDS: {
           target: 'loading',

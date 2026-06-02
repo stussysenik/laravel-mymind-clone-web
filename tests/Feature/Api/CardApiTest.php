@@ -135,11 +135,17 @@ it('scopes cards to the authenticated user', function () {
     $response->assertJsonPath('data.0.id', $myCard->id);
 });
 
+it('returns similar cards', function () {
+    $card = Card::factory()->for($this->user)->create();
+
+    $response = $this->getJson("/api/cards/{$card->id}/similar");
+
+    $response->assertStatus(200);
+    $response->assertJsonStructure(['data']);
+});
+
 it('requires auth', function () {
     $this->app->get('auth')->forgetGuards();
-
-    $reflected = new ReflectionMethod($this, 'setUp');
-    $reflected->setAccessible(false);
 
     $this->getJson('/api/cards')->assertStatus(401);
 });

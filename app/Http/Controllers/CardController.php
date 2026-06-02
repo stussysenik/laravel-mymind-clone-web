@@ -71,8 +71,7 @@ class CardController extends Controller
     {
         $cards = Card::query()
             ->where('user_id', auth()->id() ?? 'demo-user')
-            ->whereNotNull('archived_at')
-            ->whereNull('deleted_at')
+            ->archived()
             ->orderBy('archived_at', 'desc')
             ->paginate(24);
 
@@ -85,7 +84,7 @@ class CardController extends Controller
     {
         $cards = Card::query()
             ->where('user_id', auth()->id() ?? 'demo-user')
-            ->whereNotNull('deleted_at')
+            ->trashed()
             ->orderBy('deleted_at', 'desc')
             ->paginate(24);
 

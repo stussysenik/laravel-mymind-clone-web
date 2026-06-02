@@ -145,6 +145,8 @@ trait RefreshTestDatabase
             $table->string('user_id')->primary();
             $table->string('graph_renderer')->default('canvas');
             $table->string('graph_dimension', 2)->default('2d');
+            $table->string('graph_view_mode')->default('graph');
+            $table->string('theme')->default('light');
             $table->timestamps();
         });
 

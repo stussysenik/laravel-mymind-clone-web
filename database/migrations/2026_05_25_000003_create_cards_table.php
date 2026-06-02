@@ -15,9 +15,11 @@ return new class extends Migration
             if ($driver === 'pgsql') {
                 $table->uuid('id')->primary()->default(DB::raw('gen_random_uuid()'));
                 $table->jsonb('metadata')->default('{}');
+                $table->jsonb('tags')->default('[]');
             } else {
                 $table->uuid('id')->primary();
                 $table->json('metadata')->default('{}');
+                $table->text('tags')->default('[]');
             }
 
             $table->string('user_id')->default('demo-user');
@@ -36,7 +38,6 @@ return new class extends Migration
             $table->timestamp('description_edited_at', 6)->nullable();
             $table->float('tag_confidence')->nullable();
             $table->timestamp('tags_edited_at', 6)->nullable();
-            $table->text('tags')->default('[]');
 
             $table->index(['user_id'], 'idx_cards_user');
             $table->index(['type'], 'idx_cards_type');
@@ -45,8 +46,8 @@ return new class extends Migration
 
         if (DB::connection()->getDriverName() === 'pgsql') {
             DB::statement('CREATE INDEX idx_cards_created ON cards (created_at DESC)');
-            DB::statement("CREATE INDEX idx_cards_tags ON cards USING GIN (tags)");
-            DB::statement("CREATE INDEX idx_cards_metadata ON cards USING GIN (metadata)");
+            DB::statement("CREATE INDEX idx_cards_tags ON cards USING GIN (tags jsonb_path_ops)");
+            DB::statement("CREATE INDEX idx_cards_metadata ON cards USING GIN (metadata jsonb_path_ops)");
         }
     }
 

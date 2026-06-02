@@ -32,9 +32,16 @@ class UserApiController extends Controller
             'theme' => 'sometimes|string|max:50',
         ]);
 
+        $data = [
+            'theme' => $validated['theme'] ?? null,
+            'graph_renderer' => $validated['graphRenderer'] ?? null,
+            'graph_dimension' => $validated['graphDimension'] ?? null,
+            'graph_view_mode' => $validated['graphViewMode'] ?? null,
+        ];
+
         UserPreferences::updateOrCreate(
             ['user_id' => $user->id],
-            $validated
+            array_filter($data, fn ($v) => $v !== null)
         );
 
         return response()->json(['message' => 'Preferences updated']);
