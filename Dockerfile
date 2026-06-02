@@ -6,12 +6,12 @@ WORKDIR /app
 COPY pnpm-lock.yaml package.json pnpm-workspace.yaml ./
 COPY packages/ packages/
 
-RUN pnpm install --frozen-lockfile --ignore-scripts
+RUN pnpm install --frozen-lockfile
 
 COPY vite.config.ts tsconfig.json postcss.config.js tailwind.config.js uno.config.ts ./
 COPY resources/ resources/
 
-RUN pnpm build
+RUN npx vite build
 
 FROM php:8.3-fpm
 
