@@ -10,15 +10,32 @@ class EnrichmentService
 {
     public function process(Card $card): void
     {
-        $card->update([
-            'metadata' => array_merge($card->metadata ?? [], [
-                'enrichment_stage' => 'scraping',
-            ]),
-        ]);
+        $meta = $card->metadata ?? [];
+        $alreadyScraped = ($meta['preview_source'] ?? null) === 'scraper';
 
         $scraped = null;
-        if ($card->url) {
-            $scraped = app(ScraperService::class)->scrape($card->url);
+        if ($card->url && ! $alreadyScraped) {
+            $card->update([
+                'metadata' => array_merge($card->metadata ?? [], [
+                    'enrichment_stage' => 'scraping',
+                ]),
+            ]);
+
+            try {
+                $scraped = app(ScraperService::class)->scrape($card->url);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[Enrichment] Scrape failed: ' . $e->getMessage());
+            }
+
+            if ($scraped && empty($card->title) && isset($scraped['title'])) {
+                $card->update(['title' => $scraped['title']]);
+            }
+            if ($scraped && empty($card->image_url) && isset($scraped['image_url'])) {
+                $card->update(['image_url' => $scraped['image_url']]);
+            }
+            if ($scraped && empty($card->content) && isset($scraped['description'])) {
+                $card->update(['content' => $scraped['description']]);
+            }
         }
 
         $hasImage = ! empty($card->image_url);
@@ -49,9 +66,9 @@ class EnrichmentService
                 $updateData['tag_confidence'] = $result['tag_confidence'] ?? null;
             }
 
-            if (isset($result['tags'])) {
+            if (isset($result['summary'])) {
                 $metadata = $card->metadata ?? [];
-                $metadata['summary'] = $result['summary'] ?? ($scraped['description'] ?? null);
+                $metadata['summary'] = $result['summary'];
                 $updateData['metadata'] = $metadata;
             }
 
@@ -66,10 +83,18 @@ class EnrichmentService
             ]),
         ]);
 
-        dispatch(new GenerateEmbeddingJob($card->id))->onQueue('embeddings');
+        try {
+            dispatch(new GenerateEmbeddingJob($card->id))->onQueue('embeddings');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[Enrichment] Embedding job dispatch failed: ' . $e->getMessage());
+        }
 
         if ($card->url && ! $hasImage) {
-            dispatch(new CaptureScreenshotJob($card->id, $card->url))->onQueue('screenshots');
+            try {
+                dispatch(new CaptureScreenshotJob($card->id, $card->url))->onQueue('screenshots');
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[Enrichment] Screenshot job dispatch failed: ' . $e->getMessage());
+            }
         }
 
         $card->update([

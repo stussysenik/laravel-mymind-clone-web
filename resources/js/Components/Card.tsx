@@ -1,12 +1,12 @@
-import { useState, useMemo, lazy, Suspense } from 'react'
+import { useState, useMemo } from 'react'
 import { ExternalLink, ImageOff, Globe, FileText, StickyNote, ShoppingBag, BookOpen, Play, Volume2, Users, Film } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import type { Card as CardType } from '@/lib/types'
 import TagDisplay from '@/Components/TagDisplay'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { detectPlatform } from '@/lib/platforms'
+import { CardActions } from './cards/CardActions'
 
-// Specialized components
 import TwitterCard from './cards/TwitterCard'
 import InstagramCard from './cards/InstagramCard'
 import YouTubeCard from './cards/YouTubeCard'
@@ -26,6 +26,8 @@ const cardVariants = cva(
         social: 'bg-white border-black/5 hover:border-black/10 shadow-sm hover:shadow-md',
         movie: 'bg-white border-black/5 hover:border-black/10 shadow-sm hover:shadow-md',
         website: 'bg-white border-black/5 hover:border-black/10 shadow-sm hover:shadow-md',
+        twitter: 'bg-white border-black/5 hover:border-black/10 shadow-sm hover:shadow-md',
+        instagram: 'bg-white border-black/5 hover:border-black/10 shadow-sm hover:shadow-md',
       },
       selected: {
         true: 'ring-2 ring-orange-500 ring-offset-2 z-10 scale-[1.02] shadow-xl',
@@ -42,6 +44,8 @@ const cardVariants = cva(
 interface CardProps extends VariantProps<typeof cardVariants> {
   card: CardType
   onSelect?: (card: CardType) => void
+  onArchive?: (id: string) => void
+  onDelete?: (id: string) => void
   className?: string
   isSelected?: boolean
 }
@@ -59,25 +63,46 @@ const TYPE_EMOJI: Record<string, string> = {
 }
 
 export default function Card(props: CardProps) {
-  const { card, onSelect, isSelected = false } = props
+  const { card, onSelect, onArchive, onDelete } = props
   const platform = detectPlatform(card.url)
 
-  // Dispatch to specialized renderers
   if (platform === 'twitter') {
-    return <TwitterCard {...props} onClick={() => onSelect?.(card)} />
+    return (
+      <TwitterCard
+        card={card}
+        onClick={() => onSelect?.(card)}
+        onArchive={onArchive ? () => onArchive(card.id) : undefined}
+        onDelete={onDelete ? () => onDelete(card.id) : undefined}
+      />
+    )
   }
   if (platform === 'instagram') {
-    return <InstagramCard {...props} onClick={() => onSelect?.(card)} />
+    return (
+      <InstagramCard
+        card={card}
+        onClick={() => onSelect?.(card)}
+        onArchive={onArchive ? () => onArchive(card.id) : undefined}
+        onDelete={onDelete ? () => onDelete(card.id) : undefined}
+      />
+    )
   }
   if (platform === 'youtube') {
-    return <YouTubeCard {...props} onClick={() => onSelect?.(card)} />
+    return (
+      <YouTubeCard
+        card={card}
+        onClick={() => onSelect?.(card)}
+        onArchive={onArchive ? () => onArchive(card.id) : undefined}
+        onDelete={onDelete ? () => onDelete(card.id) : undefined}
+      />
+    )
   }
 
   return <GenericCard {...props} />
 }
 
-function GenericCard({ card, onSelect, className, isSelected = false }: CardProps) {
+function GenericCard({ card, onSelect, onArchive, onDelete, className, isSelected = false }: CardProps) {
   const [imgError, setImgError] = useState(false)
+  const [isHovered, setIsHovered] = useState(false)
   const Icon = TYPE_ICONS[card.type] || Globe
 
   const isNote = card.type === 'note'
@@ -130,10 +155,22 @@ function GenericCard({ card, onSelect, className, isSelected = false }: CardProp
 
   return (
     <div
-      className={cn(cardVariants({ type: card.type as any, selected: isSelected }), className)}
+      className={cn(
+        cardVariants({ type: card.type as any, selected: false }),
+        isHovered && 'ring-2 ring-orange-500 z-10 shadow-xl',
+        className
+      )}
       onClick={() => onSelect?.(card)}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
     >
       {visual}
+
+      <CardActions
+        isHovered={isHovered}
+        onArchive={onArchive ? () => onArchive(card.id) : undefined}
+        onDelete={onDelete ? () => onDelete(card.id) : undefined}
+      />
 
       {!isNote && (
         <div className="p-3 space-y-1.5">
@@ -172,8 +209,7 @@ function GenericCard({ card, onSelect, className, isSelected = false }: CardProp
           )}
         </div>
       )}
-      
-      {/* Selection Overlay */}
+
       {isSelected && (
         <div className="absolute inset-0 pointer-events-none border-2 border-orange-500 br3 animate-pulse" />
       )}
