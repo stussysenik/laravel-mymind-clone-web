@@ -13,11 +13,11 @@ COPY resources/ resources/
 
 RUN npx vite build
 
-FROM php:8.3-fpm
+FROM php:8.4-fpm
 
 RUN apt-get update && apt-get install -y \
     nginx supervisor libpq-dev libzip-dev unzip curl \
-    && docker-php-ext-install pdo_pgsql pgsql zip \
+    && docker-php-ext-install pdo_pgsql pgsql zip pcntl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
