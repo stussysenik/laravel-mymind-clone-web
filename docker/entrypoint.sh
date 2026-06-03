@@ -3,6 +3,11 @@ set -e
 
 echo "=== BYOA Laravel Entrypoint ==="
 
+if [ ! -f /var/www/.env ]; then
+    echo "Creating .env from environment..."
+    env | grep -E '^(APP_|DB_|REDIS_|QUEUE_|CACHE_|SESSION_|LOG_|BROADCAST_|FILESYSTEM_|SANCTUM_|ZHIPU_|EMBEDDING_|GEMINI_|GOOGLE_|PINECONE_|DSPY_|VITE_)' > /var/www/.env
+fi
+
 if [ -z "$APP_KEY" ] || [ "$APP_KEY" = "base64:K1uRLEw/jICI71qNXFSkMWpjRpqNOkqXznwNQkYzXus=" ]; then
     echo "Generating fresh APP_KEY..."
     php artisan key:generate --force
