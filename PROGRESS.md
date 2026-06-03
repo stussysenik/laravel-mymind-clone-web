@@ -1,5 +1,36 @@
 # BYOA Progress Log
 
+## 2026-06-04 — Restore per-image card detail + enrichment progress visibility
+
+**Change:** `openspec/changes/restore-card-detail-media-and-progress-visibility` — presentation-only fix for two regressions from the Redwood → Laravel/Inertia port. No backend, schema, or pipeline changes; every signal consumed was already serialized to the client.
+
+**1. Multi-image posts are individually browsable again.**
+- Extracted the image-list + video-slide logic into pure, unit-tested helpers: `resources/js/lib/cardImages.ts` → `cardImageList(card)` (ordered, de-duped, original-frame-first) and `isVideoSlide(metadata, index, url)`.
+- `CardDetailModal.tsx` now renders a real carousel: `currentImageIndex` (reset on `card.id`, clamped on render), floating prev/next with wraparound, a clickable dots strip (orange-tinted on video slides), `←`/`→` keyboard nav (suppressed while editing a field or while the lightbox is open), and a per-slide "Video (thumbnail)" badge.
+- `ImageLightbox.tsx` repaired: it was a dead stub (fixed `current`, no-op prev/next). It now owns an internal index — working prev/next buttons + arrow keys + wraparound, `Esc` closes and reports the last index back so the inline carousel stays in sync.
+
+**2. A still-enriching card no longer reads as an empty, finished card.**
+- `CardDetailModal.tsx` derives one `isProcessing` / `isFailed` flag from the shared `getProcessingState(metadata)` + card `status`. Three-state fields: processing+empty → `TagShimmerPlaceholder` and "Fetching description…"; complete/failed+empty → the existing add-tag affordance + "No notes yet."; has-value → unchanged. `failed` is terminal (no fetching copy, no error banner — per the no-error-banner rule). The header shows the active stage via `AnalyzingIndicator showStage`.
+- Closed the preview parity gap: `Card.tsx`'s generic branch (website/article cards like theodinproject/plausible) now shows the same `CardProcessingBadge` + tag shimmer as `InstagramCard.tsx`, driven by the same `isCardProcessing` helper — the root of the "progresses differently" defect.
+
+### Files Created/Modified
+| File | Status | Description |
+|---|---|---|
+| `resources/js/lib/cardImages.ts` | New | Pure `cardImageList` + `isVideoSlide` helpers |
+| `resources/js/Components/CardDetailModal.tsx` | Modified | Carousel, lightbox wiring, 3-state fields, stage indicator |
+| `resources/js/Components/ImageLightbox.tsx` | Modified | Rewritten to own a working internal index |
+| `resources/js/Components/Card.tsx` | Modified | Processing badge + tag shimmer parity in the generic branch |
+| `e2e/image-lightbox.spec.ts` | Modified | Rewritten for carousel browse + wraparound + Escape |
+| `vitest.config.ts`, `resources/js/test/setup.ts` | New | Vite-native unit/RTL runner (none existed before) |
+| `resources/js/**/*.test.{ts,tsx}` (cardImages, ImageLightbox, CardDetailModal, Card) | New | 28 unit + RTL tests |
+| `package.json` | Modified | Added `test` / `test:watch` scripts + Vitest/RTL/jsdom devDeps |
+
+### Verification
+- `npm test` → **28 passing** (4 files). `npm run build` → succeeds. `npx tsc --noEmit` → no new errors in changed files. `oxlint` → clean.
+- Pending: live manual pass (task 7.3) and Playwright execution — both need a running dev server + seeded carousel card.
+
+---
+
 ## 2026-04-12 — Data Export Builder + Cloudflare R2 Transition
 
 **Feature: Data Export Builder**

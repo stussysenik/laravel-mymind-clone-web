@@ -2,14 +2,19 @@ import type { TestUser } from './support/fixtures'
 
 import { createCard, expect, login, test } from './support/fixtures'
 
-async function seedImageCard(testUser: TestUser, suffix: string) {
-  const imageUrl = `https://picsum.photos/seed/${suffix}/1200/800`
+/** Seed a multi-image carousel card (3 distinct frames). */
+async function seedCarouselCard(testUser: TestUser, suffix: string) {
+  const frames = [
+    `https://picsum.photos/seed/${suffix}-a/1200/800`,
+    `https://picsum.photos/seed/${suffix}-b/1200/800`,
+    `https://picsum.photos/seed/${suffix}-c/1200/800`,
+  ]
   return createCard(testUser, {
-    title: `Lightbox ${suffix}`,
-    url: `https://example.com/lightbox/${suffix}`,
-    imageUrl,
+    title: `Carousel ${suffix}`,
+    url: `https://example.com/carousel/${suffix}`,
+    imageUrl: frames[0],
     metadata: {
-      images: [imageUrl],
+      images: frames,
     },
     tags: ['visual-test'],
   })
@@ -21,11 +26,11 @@ test.describe('Image Lightbox', () => {
     await page.waitForLoadState('networkidle')
   })
 
-  test('lightbox opens on image click in card detail', async ({
+  test('opens at the clicked slide, browses with wraparound, and Escape closes it', async ({
     page,
     testUser,
   }) => {
-    const card = await seedImageCard(testUser, `open-${Date.now()}`)
+    const card = await seedCarouselCard(testUser, `browse-${Date.now()}`)
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 
@@ -33,27 +38,37 @@ test.describe('Image Lightbox', () => {
     await expect(cardImage).toBeVisible({ timeout: 5000 })
     await cardImage.click()
 
-    // Wait for card detail modal
-    const modal = page.locator('dialog, [role="dialog"]')
-    await expect(modal).toBeVisible({ timeout: 3000 })
+    // Card detail modal opens with the carousel.
+    const slide = page.locator('img.cursor-zoom-in').first()
+    await expect(slide).toBeVisible({ timeout: 3000 })
 
-    // Click the main image (should have cursor-zoom-in)
-    const zoomableImage = modal.locator('img.cursor-zoom-in').first()
-    if (await zoomableImage.isVisible({ timeout: 2000 })) {
-      await zoomableImage.click()
+    // Click the active slide → full-screen lightbox.
+    await slide.click()
+    const lightbox = page.getByRole('dialog', { name: 'Image viewer' })
+    await expect(lightbox).toBeVisible({ timeout: 2000 })
 
-      // Lightbox should show zoom controls
-      const zoomIn = page.locator('button[title="Zoom in"]')
-      await expect(zoomIn).toBeVisible({ timeout: 2000 })
+    const lightboxImg = lightbox.locator('img')
+    const firstSrc = await lightboxImg.getAttribute('src')
 
-      // Close with Escape
-      await page.keyboard.press('Escape')
-      await expect(zoomIn).not.toBeVisible({ timeout: 1000 })
-    }
+    // Next advances to a different image.
+    await lightbox.getByRole('button', { name: 'Next image' }).click()
+    await expect
+      .poll(async () => lightboxImg.getAttribute('src'))
+      .not.toBe(firstSrc)
+
+    // Wrap back around: 3 frames → Next twice more returns to the first.
+    await lightbox.getByRole('button', { name: 'Next image' }).click()
+    await lightbox.getByRole('button', { name: 'Next image' }).click()
+    await expect.poll(async () => lightboxImg.getAttribute('src')).toBe(firstSrc)
+
+    // Escape closes the lightbox but leaves the detail modal open.
+    await page.keyboard.press('Escape')
+    await expect(lightbox).not.toBeVisible({ timeout: 1000 })
+    await expect(page.locator('img.cursor-zoom-in').first()).toBeVisible()
   })
 
-  test('lightbox zoom controls work', async ({ page, testUser }) => {
-    const card = await seedImageCard(testUser, `zoom-${Date.now()}`)
+  test('arrow keys browse the lightbox', async ({ page, testUser }) => {
+    const card = await seedCarouselCard(testUser, `arrows-${Date.now()}`)
     await page.goto('/')
     await page.waitForLoadState('networkidle')
 
@@ -61,17 +76,22 @@ test.describe('Image Lightbox', () => {
     await expect(cardImage).toBeVisible({ timeout: 5000 })
     await cardImage.click()
 
-    const modal = page.locator('dialog, [role="dialog"]')
-    await expect(modal).toBeVisible({ timeout: 3000 })
+    const slide = page.locator('img.cursor-zoom-in').first()
+    await expect(slide).toBeVisible({ timeout: 3000 })
+    await slide.click()
 
-    const zoomableImage = modal.locator('img.cursor-zoom-in').first()
-    if (await zoomableImage.isVisible({ timeout: 2000 })) {
-      await zoomableImage.click()
+    const lightbox = page.getByRole('dialog', { name: 'Image viewer' })
+    await expect(lightbox).toBeVisible({ timeout: 2000 })
 
-      const zoomIn = page.locator('button[title="Zoom in"]')
-      const zoomOut = page.locator('button[title="Zoom out"]')
-      await expect(zoomIn).toBeVisible({ timeout: 2000 })
-      await expect(zoomOut).toBeVisible({ timeout: 2000 })
-    }
+    const lightboxImg = lightbox.locator('img')
+    const firstSrc = await lightboxImg.getAttribute('src')
+
+    await page.keyboard.press('ArrowRight')
+    await expect
+      .poll(async () => lightboxImg.getAttribute('src'))
+      .not.toBe(firstSrc)
+
+    await page.keyboard.press('ArrowLeft')
+    await expect.poll(async () => lightboxImg.getAttribute('src')).toBe(firstSrc)
   })
 })

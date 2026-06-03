@@ -1,9 +1,13 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react'
-import { X, ExternalLink, Clock, Trash2, Archive, ImageOff, RotateCcw, Loader2, Pencil, Check, Plus, Maximize2 } from 'lucide-react'
+import { X, ExternalLink, Clock, Trash2, Archive, ImageOff, RotateCcw, Loader2, Pencil, Check, Plus, Maximize2, ChevronLeft, ChevronRight, Play } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import type { Card } from '@/lib/types'
-import { getTagColor } from '@/Components/TagDisplay'
+import { getTagColor, TagShimmerPlaceholder } from '@/Components/TagDisplay'
+import { getProcessingState } from '@/lib/semantic'
+import { AnalyzingIndicator } from '@/Components/AnalyzingIndicator'
+import { cardImageList, isVideoSlide } from '@/lib/cardImages'
+import ImageLightbox from '@/Components/ImageLightbox'
 import axios from 'axios'
 
 interface CardDetailModalProps {
@@ -25,7 +29,8 @@ const TYPE_EMOJI: Record<string, string> = {
 
 export default function CardDetailModal({ card, loading, isOpen, onClose, onDelete, onArchive, onRestore }: CardDetailModalProps) {
   const [imgError, setImgError] = useState(false)
-  const [imageExpanded, setImageExpanded] = useState(false)
+  const [currentImageIndex, setCurrentImageIndex] = useState(0)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
   const [editorState, setEditorState] = useState<{
     editingTitle: boolean
     editingNote: boolean
@@ -59,7 +64,8 @@ export default function CardDetailModal({ card, loading, isOpen, onClose, onDele
         tagInput: '',
       }))
       setImgError(false)
-      setImageExpanded(false)
+      setCurrentImageIndex(0)
+      setLightboxOpen(false)
     }
   }, [card?.id])
 
@@ -124,16 +130,56 @@ export default function CardDetailModal({ card, loading, isOpen, onClose, onDele
     updateCard({ tags: newTags })
   }, [editorState.tagsValue, updateCard])
 
-  const images = (card?.metadata?.images as string[]) ?? (card?.imageUrl ? [card.imageUrl] : [])
+  const images = cardImageList(card)
+  const safeIndex = images.length > 0 ? Math.min(Math.max(currentImageIndex, 0), images.length - 1) : 0
+
+  const nextImage = useCallback((e?: React.MouseEvent) => {
+    e?.stopPropagation()
+    setCurrentImageIndex(i => images.length > 1 ? (i + 1) % images.length : i)
+  }, [images.length])
+
+  const prevImage = useCallback((e?: React.MouseEvent) => {
+    e?.stopPropagation()
+    setCurrentImageIndex(i => images.length > 1 ? (i - 1 + images.length) % images.length : i)
+  }, [images.length])
+
+  // Keyboard carousel navigation — only while the modal is open, the lightbox is
+  // closed, more than one image exists, and no text field is being edited.
+  useEffect(() => {
+    if (!isOpen || lightboxOpen || images.length <= 1) return
+    const onKey = (e: KeyboardEvent) => {
+      const ae = document.activeElement
+      const typing = ae instanceof HTMLInputElement || ae instanceof HTMLTextAreaElement
+      if (editorState.editingTitle || editorState.editingNote || typing) return
+      if (e.key === 'ArrowRight') { e.preventDefault(); nextImage() }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevImage() }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [isOpen, lightboxOpen, images.length, editorState.editingTitle, editorState.editingNote, nextImage, prevImage])
+
+  // Single source of truth for "is this card still being enriched?" — shared
+  // with the feed cards via getProcessingState. `failed` is terminal: treated
+  // as done-but-empty (no fetching copy, no error banner).
+  const processingState = getProcessingState(card?.metadata)
+  const isFailed = processingState === 'failed'
+  const isProcessing = !isFailed && (processingState !== 'idle' || (card?.status != null && card.status !== 'complete'))
 
   if (!card && !loading) return null
 
   const isTrashed = card?.deletedAt != null
   const isArchived = card?.archivedAt != null
 
+  const handleDialogClose = () => {
+    // While the lightbox is open it owns Escape / backdrop dismissal — close it
+    // first instead of the whole modal.
+    if (lightboxOpen) { setLightboxOpen(false); return }
+    onClose()
+  }
+
   return (
     <Transition show={!!(card && isOpen)} leave="duration-200">
-      <Dialog as="div" className="fixed inset-0 z-50 flex items-center justify-center p-4" onClose={onClose}>
+      <Dialog as="div" className="fixed inset-0 z-50 flex items-center justify-center p-4" onClose={handleDialogClose}>
         <TransitionChild
           enter="ease-out duration-300" enterFrom="opacity-0" enterTo="opacity-100"
           leave="ease-in duration-200" leaveFrom="opacity-100" leaveTo="opacity-0"
@@ -146,10 +192,7 @@ export default function CardDetailModal({ card, loading, isOpen, onClose, onDele
           leave="ease-in duration-200" leaveFrom="opacity-100 scale-100" leaveTo="opacity-0 scale-95"
         >
           <DialogPanel
-            className={cn(
-              "relative mx-auto rounded-xl overflow-hidden shadow-2xl transition-all duration-300",
-              imageExpanded ? "max-w-4xl w-full" : "max-w-2xl w-full"
-            )}
+            className="relative mx-auto rounded-xl overflow-hidden shadow-2xl transition-all duration-300 max-w-2xl w-full"
             style={{ backgroundColor: 'var(--surface-card)' }}
           >
             <button
@@ -161,36 +204,87 @@ export default function CardDetailModal({ card, loading, isOpen, onClose, onDele
               <X size={18} />
             </button>
 
-            {card?.imageUrl && !imgError && (
-              <div className="relative group">
-                <div
-                  className={cn(
-                    "w-full overflow-hidden",
-                    imageExpanded ? "max-h-[70vh]" : "max-h-80"
-                  )}
-                >
+            {images.length > 0 && !(images.length === 1 && imgError) && (
+              <div className="relative group bg-black/5">
+                <div className="relative w-full max-h-80 overflow-hidden flex items-center justify-center">
                   <img
-                    src={card.imageUrl}
-                    alt=""
-                    className={cn(
-                      "w-full object-cover cursor-pointer transition-all",
-                      imageExpanded ? "h-auto" : "h-full"
-                    )}
-                    onError={() => setImgError(true)}
-                    onClick={() => setImageExpanded(!imageExpanded)}
+                    key={images[safeIndex]}
+                    src={images[safeIndex]}
+                    alt={card?.title || ''}
+                    className="w-full max-h-80 object-cover cursor-zoom-in"
+                    onClick={() => setLightboxOpen(true)}
+                    onError={(e) => {
+                      if (images.length <= 1) setImgError(true)
+                      else (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'
+                    }}
                   />
+
+                  {isVideoSlide(card?.metadata, safeIndex, card?.url) && (
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-orange-500/90 shadow-xl">
+                        <Play size={22} fill="white" stroke="white" className="ml-0.5" />
+                      </div>
+                      <span className="absolute bottom-3 text-xs font-medium text-white bg-black/50 px-2.5 py-1 rounded-full backdrop-blur-sm">
+                        Video (thumbnail)
+                      </span>
+                    </div>
+                  )}
                 </div>
+
                 <button
-                  onClick={() => setImageExpanded(!imageExpanded)}
+                  onClick={() => setLightboxOpen(true)}
                   className="absolute bottom-2 right-2 p-1.5 rounded-lg bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                  aria-label={imageExpanded ? "Collapse image" : "Expand image"}
+                  aria-label="View full screen"
                 >
                   <Maximize2 size={14} />
                 </button>
+
+                {images.length > 1 && (
+                  <>
+                    <button
+                      onClick={prevImage}
+                      className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/30 hover:bg-black/50 text-white backdrop-blur-sm transition-all"
+                      aria-label="Previous image"
+                    >
+                      <ChevronLeft size={20} />
+                    </button>
+                    <button
+                      onClick={nextImage}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full bg-black/30 hover:bg-black/50 text-white backdrop-blur-sm transition-all"
+                      aria-label="Next image"
+                    >
+                      <ChevronRight size={20} />
+                    </button>
+
+                    <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 px-2 py-1 rounded-full bg-black/25 backdrop-blur-sm">
+                      {images.map((_, idx) => {
+                        const vid = isVideoSlide(card?.metadata, idx, card?.url)
+                        const active = idx === safeIndex
+                        return (
+                          <button
+                            key={idx}
+                            onClick={(e) => { e.stopPropagation(); setCurrentImageIndex(idx) }}
+                            data-video={vid ? 'true' : 'false'}
+                            data-active={active ? 'true' : 'false'}
+                            aria-label={`Go to ${vid ? 'video' : 'image'} ${idx + 1}`}
+                            title={vid ? 'Video (thumbnail)' : 'Image'}
+                            className={cn(
+                              'h-2 rounded-full transition-all',
+                              active ? 'w-4' : 'w-2',
+                              vid
+                                ? active ? 'bg-orange-400 ring-2 ring-orange-400/50' : 'bg-orange-400/70 hover:bg-orange-400'
+                                : active ? 'bg-white' : 'bg-white/50 hover:bg-white/80'
+                            )}
+                          />
+                        )
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
-            {card?.imageUrl && imgError && (
+            {images.length === 1 && imgError && (
               <div className="flex items-center justify-center h-48" style={{ backgroundColor: 'var(--surface-hover)' }}>
                 <ImageOff size={32} style={{ color: 'var(--foreground-muted)' }} />
               </div>
@@ -234,12 +328,22 @@ export default function CardDetailModal({ card, loading, isOpen, onClose, onDele
                           </button>
                         </div>
                       )}
-                      <span
-                        className="inline-block mt-1 text-xs font-medium px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: 'var(--surface-accent)', color: 'var(--accent-primary)' }}
-                      >
-                        {card.type}
-                      </span>
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
+                        <span
+                          className="inline-block text-xs font-medium px-2 py-0.5 rounded-full"
+                          style={{ backgroundColor: 'var(--surface-accent)', color: 'var(--accent-primary)' }}
+                        >
+                          {card.type}
+                        </span>
+                        {isProcessing && (
+                          <AnalyzingIndicator
+                            variant="light"
+                            size="sm"
+                            showStage
+                            serverStage={card.metadata?.enrichmentStage as string}
+                          />
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -253,6 +357,9 @@ export default function CardDetailModal({ card, loading, isOpen, onClose, onDele
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-medium" style={{ color: 'var(--foreground-muted)' }}>Tags</span>
                     </div>
+                    {isProcessing && editorState.tagsValue.length === 0 ? (
+                      <TagShimmerPlaceholder />
+                    ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {editorState.tagsValue.map(tag => {
                         const color = getTagColor(tag)
@@ -293,6 +400,7 @@ export default function CardDetailModal({ card, loading, isOpen, onClose, onDele
                         </button>
                       </div>
                     </div>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
@@ -337,9 +445,18 @@ export default function CardDetailModal({ card, loading, isOpen, onClose, onDele
                           </button>
                         </div>
                       </div>
+                    ) : card.metadata?.note ? (
+                      <p className="text-xs leading-relaxed" style={{ color: 'var(--foreground-muted)' }}>
+                        {card.metadata.note}
+                      </p>
+                    ) : isProcessing && !card.content ? (
+                      <p className="text-xs leading-relaxed flex items-center gap-1.5 animate-pulse" style={{ color: 'var(--foreground-muted)' }}>
+                        <Loader2 size={11} className="animate-spin" />
+                        Fetching description…
+                      </p>
                     ) : (
                       <p className="text-xs leading-relaxed" style={{ color: 'var(--foreground-muted)' }}>
-                        {card.metadata?.note || 'No notes yet.'}
+                        No notes yet.
                       </p>
                     )}
                   </div>
@@ -400,6 +517,17 @@ export default function CardDetailModal({ card, loading, isOpen, onClose, onDele
                 </>
               ) : null}
             </div>
+
+            {lightboxOpen && images.length > 0 && (
+              <ImageLightbox
+                images={images}
+                initialIndex={safeIndex}
+                onClose={(lastIndex) => {
+                  setLightboxOpen(false)
+                  setCurrentImageIndex(lastIndex)
+                }}
+              />
+            )}
           </DialogPanel>
         </TransitionChild>
       </Dialog>

@@ -2,10 +2,11 @@ import { useState, useMemo } from 'react'
 import { ExternalLink, ImageOff, Globe, FileText, StickyNote, ShoppingBag, BookOpen, Play, Volume2, Users, Film } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import type { Card as CardType } from '@/lib/types'
-import TagDisplay from '@/Components/TagDisplay'
+import TagDisplay, { TagShimmerPlaceholder } from '@/Components/TagDisplay'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { detectPlatform } from '@/lib/platforms'
 import { CardActions } from './cards/CardActions'
+import { CardProcessingBadge, isCardProcessing } from './cards/CardProcessingBadge'
 
 import TwitterCard from './cards/TwitterCard'
 import InstagramCard from './cards/InstagramCard'
@@ -166,6 +167,16 @@ function GenericCard({ card, onSelect, onArchive, onDelete, className, isSelecte
     >
       {visual}
 
+      {!isNote && (
+        <CardProcessingBadge
+          cardId={card.id}
+          metadata={card.metadata}
+          createdAt={card.createdAt}
+          accentColor="var(--accent-primary)"
+          variant="light"
+        />
+      )}
+
       <CardActions
         isHovered={isHovered}
         onArchive={onArchive ? () => onArchive(card.id) : undefined}
@@ -187,9 +198,11 @@ function GenericCard({ card, onSelect, onArchive, onDelete, className, isSelecte
             </p>
           )}
 
-          {card.tags.length > 0 && (
+          {card.tags.length > 0 ? (
             <TagDisplay tags={card.tags} max={3} />
-          )}
+          ) : isCardProcessing(card.metadata) ? (
+            <TagShimmerPlaceholder />
+          ) : null}
 
           {card.url && (
             <div className="flex items-center justify-between mt-auto pt-1">
