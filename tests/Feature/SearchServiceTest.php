@@ -54,6 +54,31 @@ it('returns empty results for non-matching query', function () {
     expect($result['cards'])->toHaveCount(0);
 });
 
+it('accepts a URL as a search query without crashing', function () {
+    // Regression: pasting an Instagram URL into the feed search built an invalid
+    // to_tsquery on Postgres (SQLSTATE 42601), failing the /feed request. Search
+    // must accept arbitrary user input — URLs and special chars included.
+    Card::factory()->for($this->user)->create(['title' => 'A saved post']);
+
+    $result = app(SearchService::class)->search('https://www.instagram.com/p/DYeglm7gbT-/');
+
+    expect($result['mode'])->toBe('search');
+    expect($result['cards'])->toHaveCount(0);
+});
+
+it('handles tsquery operator characters in the query on postgres', function () {
+    if (\Illuminate\Support\Facades\DB::connection()->getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('Full-text query path is Postgres-only.');
+    }
+
+    Card::factory()->for($this->user)->create(['title' => 'A saved post']);
+
+    foreach (['cat & dog | !bird', '(unbalanced', 'trailing space ', 'a:b/c'] as $q) {
+        $result = app(SearchService::class)->search($q);
+        expect($result['mode'])->toBe('search');
+    }
+});
+
 it('returns empty similar cards when card has no embedding', function () {
     $card = Card::factory()->for($this->user)->create();
 

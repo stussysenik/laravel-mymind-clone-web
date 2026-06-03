@@ -39,8 +39,12 @@ class SearchService
         if ($query) {
             $builder->where(function ($q) use ($query, $driver) {
                 if ($driver === 'pgsql') {
-                    $tsQuery = implode(' & ', array_map(fn ($w) => trim($w), explode(' ', $query)));
-                    $q->whereRaw("to_tsvector('english', coalesce(title, '') || ' ' || coalesce(content, '')) @@ to_tsquery('english', ?)", [$tsQuery])
+                    // websearch_to_tsquery parses arbitrary user input safely — URLs,
+                    // ':' '/' '&' '|' '!' '(' ')', quotes, trailing spaces. Plain
+                    // to_tsquery throws SQLSTATE 42601 on any of those (e.g. pasting
+                    // an Instagram URL into search), which surfaced as a failed /feed
+                    // request. Implicit-AND word semantics are preserved.
+                    $q->whereRaw("to_tsvector('english', coalesce(title, '') || ' ' || coalesce(content, '')) @@ websearch_to_tsquery('english', ?)", [$query])
                       ->orWhere('title', 'ilike', '%' . $query . '%')
                       ->orWhere('content', 'ilike', '%' . $query . '%');
                 } else {
