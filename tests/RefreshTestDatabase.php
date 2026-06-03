@@ -109,6 +109,7 @@ trait RefreshTestDatabase
             $table->uuid('id')->primary();
             $table->string('user_id')->default('demo-user');
             $table->string('type');
+            $table->string('status')->default('complete');
             $table->string('title')->nullable();
             $table->text('content')->nullable();
             $table->text('url')->nullable();
@@ -128,6 +129,7 @@ trait RefreshTestDatabase
             $table->index(['user_id'], 'idx_cards_user');
             $table->index(['type'], 'idx_cards_type');
             $table->index(['archived_at'], 'idx_cards_archived');
+            $table->index(['user_id', 'status'], 'idx_cards_user_status');
         });
 
         Schema::create('spaces', function ($table) {

@@ -124,10 +124,13 @@ export interface CardMetadata {
   }
 }
 
+export type CardStatus = 'incomplete' | 'processing' | 'complete'
+
 export interface Card {
   id: string
   userId: string
   type: CardType
+  status?: CardStatus
   title: string | null
   content: string | null
   url: string | null

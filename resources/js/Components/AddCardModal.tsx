@@ -2,11 +2,13 @@ import { useState, useCallback } from 'react'
 import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react'
 import { X, Link, Loader2, AlertCircle } from 'lucide-react'
 import { useAppStore } from '@/lib/stores/appStore'
+import { useGraphStore } from '@/lib/stores/graphStore'
 import axios from 'axios'
 
 export default function AddCardModal() {
   const addModalOpen = useAppStore((s) => s.addModalOpen)
   const setAddModalOpen = useAppStore((s) => s.setAddModalOpen)
+  const addToast = useGraphStore((s) => s.addToast)
 
   const [url, setUrl] = useState('')
   const [saving, setSaving] = useState(false)
@@ -50,6 +52,7 @@ export default function AddCardModal() {
       const card = res.data.data ?? res.data
 
       window.dispatchEvent(new CustomEvent('card-saved', { detail: card }))
+      addToast({ id: crypto.randomUUID(), message: 'Saved to your mind', variant: 'success' })
 
       setAddModalOpen(false)
       setUrl('')

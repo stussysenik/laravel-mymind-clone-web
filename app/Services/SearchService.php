@@ -7,14 +7,22 @@ use Illuminate\Support\Facades\DB;
 
 class SearchService
 {
-    public function search(string $query, ?string $type = null, ?string $tag = null, int $perPage = 24): array
+    public function search(string $query, ?string $type = null, ?string $tag = null, int $perPage = 24, bool $includeIncomplete = false): array
     {
         $userId = auth()->id() ?? 'demo-user';
         $driver = DB::connection()->getDriverName();
 
         $builder = Card::query()
             ->where('user_id', $userId)
-            ->whereNull('deleted_at');
+            ->whereNull('deleted_at')
+            ->whereNull('archived_at');
+
+        // The feed/search surface is "protected": only complete cards by default.
+        // Incomplete ones are still in the DB (never lost) and surface when the
+        // caller explicitly opts in (the "show incomplete" ledger toggle).
+        if (! $includeIncomplete) {
+            $builder->where('status', 'complete');
+        }
 
         if ($type) {
             $builder->where('type', $type);

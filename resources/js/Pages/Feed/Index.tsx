@@ -5,8 +5,21 @@ import Card from '@/Components/Card';
 import type { Card as CardType } from '@/lib/types';
 import CardDetailModal from '@/Components/CardDetailModal';
 import axios from 'axios';
-import { LayoutGrid, List } from 'lucide-react';
+import { LayoutGrid, List, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { useGraphStore } from '@/lib/stores/graphStore';
+
+const JSON_HEADERS = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+
+function StatusPill({ status }: { status?: string }) {
+    if (!status || status === 'complete') return null;
+    const label = status === 'processing' ? 'Enriching…' : 'Incomplete';
+    return (
+        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 whitespace-nowrap">
+            {label}
+        </span>
+    );
+}
 
 interface Props {
     cards: { 
@@ -28,7 +41,9 @@ export default function FeedIndex({ cards: serverCards, query: initialQuery }: P
     const [loadingMore, setLoadingMore] = useState(false);
     const [activeCardId, setActiveCardId] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+    const [showIncomplete, setShowIncomplete] = useState(false);
     const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+    const addToast = useGraphStore((s) => s.addToast);
 
     // Sync with server data changes (like pagination/initial load)
     useEffect(() => {
@@ -50,6 +65,53 @@ export default function FeedIndex({ cards: serverCards, query: initialQuery }: P
             setActiveCardId(highlightId);
         }
     }, []);
+
+    // A just-saved card appears instantly at the top of the feed (optimistic),
+    // then — if enrichment is still in flight — we poll until it graduates to
+    // 'complete', swap in the enriched version, and notify the user it's ready.
+    // All timers are tracked and cleared on unmount (own the thread, clean up).
+    useEffect(() => {
+        const timers: ReturnType<typeof setTimeout>[] = [];
+
+        const handleCardSaved = (e: Event) => {
+            const detail = (e as CustomEvent).detail as CardType | undefined;
+            if (!detail?.id) return;
+
+            setDisplayCards((prev) =>
+                prev.some((c) => c.id === detail.id) ? prev : [detail, ...prev]
+            );
+
+            if (detail.status && detail.status !== 'complete') {
+                let tries = 0;
+                const poll = async () => {
+                    tries += 1;
+                    try {
+                        const res = await axios.get(`/api/cards/${detail.id}`, { headers: JSON_HEADERS });
+                        const fresh = res.data.data ?? res.data;
+                        if (fresh?.status === 'complete') {
+                            setDisplayCards((prev) => prev.map((c) => (c.id === fresh.id ? fresh : c)));
+                            addToast({
+                                id: crypto.randomUUID(),
+                                message: `“${fresh.title || 'Your card'}” is ready`,
+                                variant: 'success',
+                            });
+                            return;
+                        }
+                    } catch {
+                        /* transient — keep polling within the budget */
+                    }
+                    if (tries < 10) timers.push(setTimeout(poll, 3000));
+                };
+                timers.push(setTimeout(poll, 3000));
+            }
+        };
+
+        window.addEventListener('card-saved', handleCardSaved);
+        return () => {
+            window.removeEventListener('card-saved', handleCardSaved);
+            timers.forEach(clearTimeout);
+        };
+    }, [addToast]);
 
     const performSearch = useCallback((value: string) => {
         router.get('/feed', { q: value || undefined }, {
@@ -114,14 +176,36 @@ export default function FeedIndex({ cards: serverCards, query: initialQuery }: P
         }
     }, [handleCloseModal]);
 
+    // Binary "show incomplete" toggle: reveals the full ledger (incomplete +
+    // complete) or restores the protected feed (complete only).
+    const handleToggleIncomplete = useCallback(async () => {
+        const next = !showIncomplete;
+        setShowIncomplete(next);
+        try {
+            const response = await axios.get('/api/cards', {
+                params: {
+                    per_page: serverCards.per_page,
+                    q: searchQuery || undefined,
+                    include_incomplete: next ? 1 : undefined,
+                },
+                headers: JSON_HEADERS,
+            });
+            setDisplayCards(response.data.data);
+            setCurrentPage(1);
+            setHasMore(response.data.meta ? (response.data.meta.current_page < response.data.meta.last_page) : false);
+        } catch (err) {
+            console.error('[Feed] Toggle incomplete failed:', err);
+        }
+    }, [showIncomplete, serverCards.per_page, searchQuery]);
+
     const handleLoadMore = useCallback(async () => {
         if (loadingMore || !hasMore) return;
         setLoadingMore(true);
         try {
             const nextPage = currentPage + 1;
             const response = await axios.get('/api/cards', {
-                params: { page: nextPage, per_page: serverCards.per_page, q: searchQuery || undefined },
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                params: { page: nextPage, per_page: serverCards.per_page, q: searchQuery || undefined, include_incomplete: showIncomplete ? 1 : undefined },
+                headers: JSON_HEADERS,
             });
             const newCards = response.data.data;
             setDisplayCards(prev => [...prev, ...newCards]);
@@ -132,7 +216,7 @@ export default function FeedIndex({ cards: serverCards, query: initialQuery }: P
         } finally {
             setLoadingMore(false);
         }
-    }, [loadingMore, hasMore, currentPage, serverCards.per_page, searchQuery, serverCards.last_page]);
+    }, [loadingMore, hasMore, currentPage, serverCards.per_page, searchQuery, serverCards.last_page, showIncomplete]);
 
     const activeCard = activeCardId 
         ? displayCards.find(c => c.id === activeCardId) ?? null
@@ -187,6 +271,20 @@ export default function FeedIndex({ cards: serverCards, query: initialQuery }: P
                                 <List size={18} />
                             </button>
                         </div>
+                        <button
+                            onClick={handleToggleIncomplete}
+                            className={cn(
+                                "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border",
+                                showIncomplete
+                                    ? "bg-orange-500 text-white border-orange-500"
+                                    : "text-gray-500 hover:text-gray-700 border-[var(--border-default)]"
+                            )}
+                            style={!showIncomplete ? { backgroundColor: 'var(--surface-hover)' } : undefined}
+                            title={showIncomplete ? 'Hide incomplete posts' : 'Show incomplete posts'}
+                        >
+                            {showIncomplete ? <Eye size={14} /> : <EyeOff size={14} />}
+                            {showIncomplete ? 'Showing all' : 'Complete only'}
+                        </button>
                     </div>
                 </div>
 
@@ -201,7 +299,12 @@ export default function FeedIndex({ cards: serverCards, query: initialQuery }: P
                     viewMode === 'grid' ? (
                         <div className="masonry-grid">
                             {displayCards.map((card: any) => (
-                                <div key={card.id} className="masonry-item mb-4">
+                                <div key={card.id} className="masonry-item mb-4 relative">
+                                    {card.status && card.status !== 'complete' && (
+                                        <div className="absolute top-2 left-2 z-10">
+                                            <StatusPill status={card.status} />
+                                        </div>
+                                    )}
                                     <Card
                                         card={card as CardType}
                                         onSelect={handleSelect}
@@ -228,7 +331,10 @@ export default function FeedIndex({ cards: serverCards, query: initialQuery }: P
                                         </div>
                                     )}
                                     <div className="flex-1 min-w-0">
-                                        <h3 className="font-medium truncate text-lg">{card.title || 'Untitled'}</h3>
+                                        <div className="flex items-center gap-2">
+                                            <h3 className="font-medium truncate text-lg">{card.title || 'Untitled'}</h3>
+                                            <StatusPill status={card.status} />
+                                        </div>
                                         <p className="text-sm text-gray-500 truncate">{card.url || card.content || 'No description'}</p>
                                         <div className="flex gap-1 mt-1">
                                             {card.tags?.slice(0, 3).map((tag: string) => (

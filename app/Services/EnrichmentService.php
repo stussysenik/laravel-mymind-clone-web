@@ -10,6 +10,11 @@ class EnrichmentService
 {
     public function process(Card $card): void
     {
+        // Own the card's lifecycle for the duration of enrichment: mark it
+        // 'processing' up front so the feed/sweep know it's in flight, and
+        // graduate (or settle) its status at the end.
+        $card->update(['status' => 'processing']);
+
         $meta = $card->metadata ?? [];
         $alreadyScraped = ($meta['preview_source'] ?? null) === 'scraper';
 
@@ -97,7 +102,18 @@ class EnrichmentService
             }
         }
 
+        // Graduate to 'complete' if enrichment filled the required metadata,
+        // otherwise settle as 'incomplete' so the autocomplete sweep can retry.
+        $card->refresh();
+        $finalStatus = Card::determineStatus([
+            'type' => $card->type,
+            'title' => $card->title,
+            'content' => $card->content,
+            'image_url' => $card->image_url,
+        ]);
+
         $card->update([
+            'status' => $finalStatus,
             'metadata' => array_merge($card->metadata ?? [], [
                 'processing' => false,
                 'enrichment_stage' => 'complete',

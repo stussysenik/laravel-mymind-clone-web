@@ -23,9 +23,11 @@ class CardApiController extends Controller
         $type = $request->query('type');
         $tag = $request->query('tag');
         $perPage = min((int) $request->query('per_page', 24), 100);
+        // Binary "show incomplete" toggle from the UI reveals the full ledger.
+        $includeIncomplete = $request->boolean('include_incomplete');
 
         if ($query || $type || $tag) {
-            $result = app(SearchService::class)->search($query ?? '', $type, $tag, $perPage);
+            $result = app(SearchService::class)->search($query ?? '', $type, $tag, $perPage, $includeIncomplete);
             return CardResource::collection($result['cards']);
         }
 
@@ -33,6 +35,7 @@ class CardApiController extends Controller
             ->where('user_id', auth()->id() ?? 'demo-user')
             ->whereNull('archived_at')
             ->whereNull('deleted_at')
+            ->when(! $includeIncomplete, fn ($q) => $q->complete())
             ->orderBy('created_at', 'desc')
             ->paginate($perPage);
 

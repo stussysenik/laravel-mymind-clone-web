@@ -41,13 +41,27 @@ class SaveCardAction
         $resolvedTitle = $title ?? $scraped['title'] ?? null;
         $resolvedImageUrl = $imageUrl ?? $scraped['image_url'] ?? null;
         $resolvedContent = $content ?? $scraped['description'] ?? '';
-        $hasPreview = $resolvedImageUrl !== null || $resolvedTitle !== null || $type === 'note';
+
+        // A card the user explicitly added is NEVER silently archived. Instead we
+        // record completeness as a first-class status: a fully-previewed card is
+        // 'complete' immediately; anything missing metadata enters 'processing'
+        // while enrichment runs (and the self-healing sweep retries) until it
+        // either graduates to 'complete' or settles as 'incomplete'.
+        $completeness = Card::determineStatus([
+            'type' => $platformType,
+            'title' => $resolvedTitle,
+            'content' => $resolvedContent,
+            'image_url' => $resolvedImageUrl,
+        ]);
+        $willEnrich = $platformType !== 'note' && $url;
+        $status = $completeness === 'complete'
+            ? 'complete'
+            : ($willEnrich ? 'processing' : 'incomplete');
 
         $metadata = [
             'embedding_stored' => false,
-            'processing' => false,
+            'processing' => $status === 'processing',
             'enrichment_stage' => $scraped ? 'scraped' : 'pending',
-            'auto_archived' => $hasPreview ? false : true,
             'platform' => $platform['id'] ?? 'unknown',
             'preview_source' => $scraped ? 'scraper' : 'none',
         ];
@@ -55,21 +69,30 @@ class SaveCardAction
         $card = Card::create([
             'user_id' => $userId,
             'type' => $platformType,
+            'status' => $status,
             'title' => $resolvedTitle ?? '',
             'content' => $resolvedContent,
             'url' => $url,
             'image_url' => $resolvedImageUrl,
             'metadata' => $metadata,
             'tags' => $tags,
-            'archived_at' => $hasPreview ? null : now(),
         ]);
+
+        if (! $willEnrich) {
+            return $card;
+        }
 
         try {
             dispatch(new EnrichCardJob($card->id))->onQueue('enrichment');
         } catch (\Throwable $e) {
             Log::warning('[SaveCard] Failed to dispatch enrichment job: ' . $e->getMessage());
+            // Enrichment won't run, so settle the card at its true completeness
+            // rather than leaving it stuck in 'processing'. The autocomplete
+            // sweep will retry it later.
             $card->update([
+                'status' => $completeness,
                 'metadata' => array_merge($card->metadata ?? [], [
+                    'processing' => false,
                     'enrichment_error' => 'Queue dispatch failed: ' . $e->getMessage(),
                 ]),
             ]);

@@ -20,6 +20,7 @@ class Card extends Model
     protected $fillable = [
         'user_id',
         'type',
+        'status',
         'title',
         'content',
         'url',
@@ -72,6 +73,40 @@ class Card extends Model
     public function scopeTrashed($query)
     {
         return $query->whereNotNull('deleted_at');
+    }
+
+    /**
+     * The protected feed shows only complete cards.
+     */
+    public function scopeComplete($query)
+    {
+        return $query->where('status', 'complete');
+    }
+
+    /**
+     * Single source of truth for card completeness.
+     *
+     * A card is "complete" when it carries enough metadata to render richly in
+     * the protected feed. Notes only need text; every other type needs a title
+     * AND an image. This is a pure function of the given attributes — the
+     * transient 'processing' state (enrichment in flight) is owned by the write
+     * paths, not derived here.
+     *
+     * @param  array{type?: ?string, title?: ?string, content?: ?string, image_url?: ?string}  $attrs
+     * @return 'complete'|'incomplete'
+     */
+    public static function determineStatus(array $attrs): string
+    {
+        $type = $attrs['type'] ?? null;
+        $title = trim((string) ($attrs['title'] ?? ''));
+        $content = trim((string) ($attrs['content'] ?? ''));
+        $imageUrl = $attrs['image_url'] ?? null;
+
+        if ($type === 'note') {
+            return ($title !== '' || $content !== '') ? 'complete' : 'incomplete';
+        }
+
+        return ($title !== '' && ! empty($imageUrl)) ? 'complete' : 'incomplete';
     }
 
     public function toArray(): array

@@ -37,9 +37,13 @@ class ScraperService
             'http' => [
                 'method' => 'GET',
                 'timeout' => 10,
-                'header' => "User-Agent: Mozilla/5.0 (compatible; BYOA/1.0)\r\n",
+                // A real browser UA — many SSR sites (are.na, etc.) return 403 or
+                // strip metadata for obvious bot agents, which is what made these
+                // links land without a preview.
+                'header' => "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36\r\n"
+                    . "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8\r\n",
                 'follow_location' => true,
-                'max_redirects' => 3,
+                'max_redirects' => 5,
             ],
             'ssl' => [
                 'verify_peer' => false,
@@ -78,6 +82,24 @@ class ScraperService
         }
         if (preg_match('/<meta[^>]+property=["\']og:type["\'][^>]+content=["\']([^"\']*)["\']/si', $html, $m)) {
             $result['type'] = $m[1];
+        }
+
+        // Fallbacks for sites that use Twitter cards or name= (not property=) — so
+        // a missing og:image doesn't leave the card without a preview.
+        if (! $result['image_url'] && preg_match('/<meta[^>]+name=["\']twitter:image["\'][^>]+content=["\']([^"\']*)["\']/si', $html, $m)) {
+            $result['image_url'] = $m[1];
+        }
+        if (! $result['title'] && preg_match('/<meta[^>]+name=["\']twitter:title["\'][^>]+content=["\']([^"\']*)["\']/si', $html, $m)) {
+            $result['title'] = $m[1];
+        }
+        if (! $result['description'] && preg_match('/<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']*)["\']/si', $html, $m)) {
+            $result['description'] = $m[1];
+        }
+
+        foreach (['title', 'description', 'site_name'] as $field) {
+            if ($result[$field] !== null) {
+                $result[$field] = html_entity_decode(trim($result[$field]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
         }
 
         return $result;

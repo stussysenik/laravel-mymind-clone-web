@@ -76,18 +76,26 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Mobile-first: one column by default, grow with viewport (Tachyons-style
+   breakpoints — ns ≥30em, m ≥60em, l ≥80em). */
 .masonry-grid {
-  columns: 2;
+  columns: 1;
   column-gap: 16px;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 30em) {
+  .masonry-grid {
+    columns: 2;
+  }
+}
+
+@media (min-width: 60em) {
   .masonry-grid {
     columns: 3;
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 80em) {
   .masonry-grid {
     columns: 4;
   }
