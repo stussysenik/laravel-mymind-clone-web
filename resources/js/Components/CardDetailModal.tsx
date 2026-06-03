@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react'
-import { X, ExternalLink, Clock, Tag, Trash2, Archive, ImageOff, RefreshCw, RotateCcw, Loader2 } from 'lucide-react'
+import { X, ExternalLink, Clock, Tag, Trash2, Archive, ImageOff, RotateCcw, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import type { Card } from '@/lib/types'
 import TagDisplay from '@/Components/TagDisplay'
@@ -23,10 +23,10 @@ const TYPE_EMOJI: Record<string, string> = {
 export default function CardDetailModal({ card, loading, onClose, onDelete, onArchive, onRestore }: CardDetailModalProps) {
   const [imgError, setImgError] = useState(false)
 
+  if (!card && !loading) return null
+
   const isTrashed = card?.deletedAt != null
   const isArchived = card?.archivedAt != null
-
-  if (!card && !loading) return null
 
   return (
     <Transition show={!!card} leave="duration-200">
@@ -55,7 +55,7 @@ export default function CardDetailModal({ card, loading, onClose, onDelete, onAr
               <X size={18} />
             </button>
 
-            {card.imageUrl && !imgError ? (
+            {card?.imageUrl && !imgError ? (
               <div className="w-full max-h-80 overflow-hidden">
                 <img
                   src={card.imageUrl}
@@ -64,7 +64,7 @@ export default function CardDetailModal({ card, loading, onClose, onDelete, onAr
                   onError={() => setImgError(true)}
                 />
               </div>
-            ) : card.imageUrl && imgError ? (
+            ) : card?.imageUrl && imgError ? (
               <div className="flex items-center justify-center h-48" style={{ backgroundColor: 'var(--surface-hover)' }}>
                 <ImageOff size={32} style={{ color: 'var(--foreground-muted)' }} />
               </div>

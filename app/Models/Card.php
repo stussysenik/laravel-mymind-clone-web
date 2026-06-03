@@ -73,4 +73,33 @@ class Card extends Model
     {
         return $query->whereNotNull('deleted_at');
     }
+
+    public function toArray(): array
+    {
+        $array = parent::toArray();
+
+        $camelMap = [
+            'user_id' => 'userId',
+            'image_url' => 'imageUrl',
+            'created_at' => 'createdAt',
+            'updated_at' => 'updatedAt',
+            'deleted_at' => 'deletedAt',
+            'archived_at' => 'archivedAt',
+            'title_confidence' => 'titleConfidence',
+            'description_confidence' => 'descriptionConfidence',
+            'title_edited_at' => 'titleEditedAt',
+            'description_edited_at' => 'descriptionEditedAt',
+            'tag_confidence' => 'tagConfidence',
+            'tags_edited_at' => 'tagsEditedAt',
+            'image_path' => 'imagePath',
+        ];
+
+        foreach ($camelMap as $snake => $camel) {
+            if (array_key_exists($snake, $array)) {
+                $array[$camel] = $array[$snake];
+            }
+        }
+
+        return $array;
+    }
 }

@@ -5,6 +5,7 @@ import Card from '@/Components/Card';
 import type { Card as CardType } from '@/lib/types';
 import { useFeedMachine } from '@/hooks/useFeedMachine';
 import CardDetailModal from '@/Components/CardDetailModal';
+import axios from 'axios';
 
 interface Props {
     cards: { 
@@ -17,21 +18,20 @@ interface Props {
     query?: string;
 }
 
-export default function FeedIndex({ cards, query: initialQuery }: Props) {
+export default function FeedIndex({ cards: serverCards, query: initialQuery }: Props) {
     const [searchQuery, setSearchQuery] = useState(initialQuery ?? '');
-    const [state, send] = useFeedMachine(cards.data, cards);
+    const [displayCards, setDisplayCards] = useState(serverCards.data);
+    const [currentPage, setCurrentPage] = useState(serverCards.current_page);
+    const [hasMore, setHasMore] = useState(!!serverCards.next_page_url);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const [state, send] = useFeedMachine();
     const debounceRef = useRef<ReturnType<typeof setTimeout>>();
 
-    // Initial fetch if idle
-    useEffect(() => {
-        if (state.matches('idle')) {
-            send({ type: 'FETCH_CARDS' });
-        }
-    }, [send, state]);
-
-    // Sync query param and handle highlight
     useEffect(() => {
         setSearchQuery(initialQuery ?? '');
+        setDisplayCards(serverCards.data);
+        setCurrentPage(serverCards.current_page);
+        setHasMore(!!serverCards.next_page_url);
         
         const params = new URLSearchParams(window.location.search);
         const highlightId = params.get('highlight');
@@ -62,6 +62,26 @@ export default function FeedIndex({ cards, query: initialQuery }: Props) {
         send({ type: 'CLOSE_CARD' });
     }, [send]);
 
+    const handleLoadMore = useCallback(async () => {
+        if (loadingMore || !hasMore) return;
+        setLoadingMore(true);
+        try {
+            const nextPage = currentPage + 1;
+            const response = await axios.get('/api/cards', {
+                params: { page: nextPage, per_page: serverCards.per_page, q: searchQuery || undefined },
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            const newCards = response.data.data;
+            setDisplayCards(prev => [...prev, ...newCards]);
+            setCurrentPage(nextPage);
+            setHasMore(response.data.meta.current_page < response.data.meta.last_page);
+        } catch (err) {
+            console.error('[Feed] Load more failed:', err);
+        } finally {
+            setLoadingMore(false);
+        }
+    }, [loadingMore, hasMore, currentPage, serverCards.per_page, searchQuery]);
+
     const activeCard = state.context.activeCardId 
         ? state.context.cards.find(c => c.id === state.context.activeCardId) 
         : null;
@@ -71,7 +91,6 @@ export default function FeedIndex({ cards, query: initialQuery }: Props) {
             <Head title="Feed" />
 
             <div className="px-4 sm:px-6 pt-6 pb-20" style={{ maxWidth: 1200, margin: '0 auto' }}>
-                {/* Search Bar — Mymind style */}
                 <div className="pb-8">
                     <input
                         type="text"
@@ -87,7 +106,7 @@ export default function FeedIndex({ cards, query: initialQuery }: Props) {
                     />
                 </div>
 
-                {state.context.cards.length === 0 ? (
+                {displayCards.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-32 text-center">
                         <p className="font-serif text-2xl italic mb-2" style={{ color: 'var(--foreground-muted)' }}>
                             Your mind is quiet.
@@ -96,7 +115,7 @@ export default function FeedIndex({ cards, query: initialQuery }: Props) {
                     </div>
                 ) : (
                     <div className="masonry-grid">
-                        {state.context.cards.map((card: any) => (
+                        {displayCards.map((card: any) => (
                             <div key={card.id} className="masonry-item mb-4">
                                 <Card
                                     card={card as CardType}
@@ -108,14 +127,14 @@ export default function FeedIndex({ cards, query: initialQuery }: Props) {
                     </div>
                 )}
                 
-                {/* Pagination placeholder */}
-                {cards.next_page_url && (
+                {hasMore && (
                     <div className="mt-12 flex justify-center">
                         <button 
-                            className="pa3 br-pill fw6 text-sm ba b--black-10 hover:bg-black-5 transition-colors"
-                            onClick={() => send({ type: 'NEXT_PAGE' })}
+                            className="pa3 br-pill fw6 text-sm ba b--black-10 hover:bg-black-5 transition-colors disabled:opacity-40"
+                            onClick={handleLoadMore}
+                            disabled={loadingMore}
                         >
-                            Load more
+                            {loadingMore ? 'Loading...' : `Load more (${serverCards.total - displayCards.length} remaining)`}
                         </button>
                     </div>
                 )}

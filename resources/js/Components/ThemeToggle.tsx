@@ -13,6 +13,10 @@ const THEMES: { name: ThemeName; label: string }[] = [
   { name: 'muji', label: 'Muji' },
   { name: 'brutalist', label: 'Brutalist' },
   { name: 'glassmorphism', label: 'Glass' },
+  { name: 'nasa', label: 'NASA' },
+  { name: 'neubrutalism', label: 'NeoBrut' },
+  { name: 'retro-terminal', label: 'Retro' },
+  { name: 'byoa', label: 'BYOA' },
 ]
 
 function applyTheme(name: ThemeName) {

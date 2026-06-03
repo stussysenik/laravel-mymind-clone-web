@@ -13,7 +13,7 @@ services:
       - DB_PORT=${DB_PORT:-5432}
       - DB_DATABASE=${DB_DATABASE:-byoa}
       - DB_USERNAME=${DB_USERNAME:-byoa}
-      - DB_PASSWORD=${DB_PASSWORD:-secret}
+      - DB_PASSWORD=${DB_PASSWORD:-byoa_2026_prod_DB!}
       - QUEUE_CONNECTION=${QUEUE_CONNECTION:-redis}
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=${REDIS_PORT:-6379}
@@ -49,7 +49,7 @@ services:
     environment:
       POSTGRES_DB: byoa
       POSTGRES_USER: byoa
-      POSTGRES_PASSWORD: secret
+      POSTGRES_PASSWORD: byoa_2026_prod_DB!
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
@@ -83,7 +83,7 @@ services:
       - DB_PORT=${DB_PORT:-5432}
       - DB_DATABASE=${DB_DATABASE:-byoa}
       - DB_USERNAME=${DB_USERNAME:-byoa}
-      - DB_PASSWORD=${DB_PASSWORD:-secret}
+      - DB_PASSWORD=${DB_PASSWORD:-byoa_2026_prod_DB!}
       - QUEUE_CONNECTION=${QUEUE_CONNECTION:-redis}
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=${REDIS_PORT:-6379}
@@ -108,7 +108,7 @@ services:
       - DB_PORT=${DB_PORT:-5432}
       - DB_DATABASE=${DB_DATABASE:-byoa}
       - DB_USERNAME=${DB_USERNAME:-byoa}
-      - DB_PASSWORD=${DB_PASSWORD:-secret}
+      - DB_PASSWORD=${DB_PASSWORD:-byoa_2026_prod_DB!}
       - QUEUE_CONNECTION=${QUEUE_CONNECTION:-redis}
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=${REDIS_PORT:-6379}

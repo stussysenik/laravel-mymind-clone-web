@@ -1,7 +1,8 @@
 /**
- * machines/index — Central export for all XState machines.
+ * machines/index — Central export for all XState decision machines.
  *
  * Architecture:
+ *   enrichmentMachine   — AI pipeline: save → scrape → classify → embed → complete
  *   graphMachine        — graph data/renderer/simulation lifecycle
  *   animationMachine    — all animated state transitions
  *   notificationMachine — toast queue with auto-dismiss
@@ -12,6 +13,9 @@
  *
  * Rule: components SEND EVENTS. They never own the logic.
  */
+
+export { enrichmentMachine } from './enrichmentMachine'
+export type { EnrichmentContext, EnrichmentStage, EnrichmentEvent } from './enrichmentMachine'
 
 export { graphMachine, GRAPH_PHASE_LABELS } from './graphMachine'
 export type { GraphMachineContext, GraphMachineEvent } from './graphMachine'

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type ThemeName = 'default' | 'brutalist' | 'glassmorphism' | 'muji' | 'nasa' | 'neubrutalism' | 'nord' | 'retro-terminal'
+export type ThemeName = 'default' | 'brutalist' | 'byoa' | 'glassmorphism' | 'muji' | 'nasa' | 'neubrutalism' | 'nord' | 'retro-terminal'
 
 interface AppState {
   activeTheme: ThemeName

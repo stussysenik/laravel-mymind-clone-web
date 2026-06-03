@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, router } from '@inertiajs/react'
-import { FolderOpen, Settings, LogOut } from 'lucide-react'
+import { Archive, FolderOpen, Settings, LogOut, Trash2, Shuffle } from 'lucide-react'
 import { Transition } from '@headlessui/react'
 
 interface UserMenuProps {
@@ -62,6 +62,17 @@ export default function UserMenu({ user }: UserMenuProps) {
           }}
         >
           <Link
+            href={route('feed')}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors"
+            style={{ color: 'var(--foreground)' }}
+            onClick={() => setOpen(false)}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--surface-hover)'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+          >
+            <FolderOpen size={16} style={{ color: 'var(--foreground-muted)' }} />
+            Feed
+          </Link>
+          <Link
             href={route('spaces')}
             className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors"
             style={{ color: 'var(--foreground)' }}
@@ -72,6 +83,41 @@ export default function UserMenu({ user }: UserMenuProps) {
             <FolderOpen size={16} style={{ color: 'var(--foreground-muted)' }} />
             Spaces
           </Link>
+          <Link
+            href={route('serendipity')}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors"
+            style={{ color: 'var(--foreground)' }}
+            onClick={() => setOpen(false)}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--surface-hover)'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+          >
+            <Shuffle size={16} style={{ color: 'var(--foreground-muted)' }} />
+            Serendipity
+          </Link>
+          <div style={{ height: '1px', backgroundColor: 'var(--border-default)', margin: '4px 0' }} />
+          <Link
+            href={route('archive')}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors"
+            style={{ color: 'var(--foreground)' }}
+            onClick={() => setOpen(false)}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--surface-hover)'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+          >
+            <Archive size={16} style={{ color: 'var(--foreground-muted)' }} />
+            Archive
+          </Link>
+          <Link
+            href={route('trash')}
+            className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors"
+            style={{ color: 'var(--foreground)' }}
+            onClick={() => setOpen(false)}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--surface-hover)'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+          >
+            <Trash2 size={16} style={{ color: 'var(--foreground-muted)' }} />
+            Trash
+          </Link>
+          <div style={{ height: '1px', backgroundColor: 'var(--border-default)', margin: '4px 0' }} />
           <Link
             href={route('settings')}
             className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors"
