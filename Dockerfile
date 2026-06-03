@@ -11,7 +11,7 @@ RUN pnpm install --frozen-lockfile
 COPY vite.config.ts tsconfig.json postcss.config.js tailwind.config.js uno.config.ts ./
 COPY resources/ resources/
 
-RUN npx vite build
+RUN pnpm build
 
 FROM php:8.4-fpm
 
