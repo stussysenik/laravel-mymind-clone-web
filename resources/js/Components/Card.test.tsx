@@ -53,7 +53,7 @@ describe('Card preview — processing parity', () => {
       <Card card={makeCard({ url: 'https://www.theodinproject.com', metadata: { ...base } })} />,
     )
     const instagram = render(
-      <Card card={makeCard({ type: 'instagram', url: 'https://www.instagram.com/p/abc/', metadata: { ...base } })} />,
+      <Card card={makeCard({ url: 'https://www.instagram.com/p/abc/', metadata: { ...base } })} />,
     )
 
     // both surface the same stage label
