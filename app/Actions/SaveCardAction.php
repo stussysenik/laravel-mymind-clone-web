@@ -23,9 +23,11 @@ class SaveCardAction
         }
 
         $platform = $url ? app(PlatformService::class)->detect($url) : null;
+        // Stored type must satisfy the cards_type_check DB constraint. Platform-specific
+        // rendering (Twitter/Instagram cards) is resolved from the URL on the client via
+        // detectPlatform(), so social platforms persist as the allowed 'social' type.
         $platformType = match ($platform['id'] ?? null) {
-            'twitter' => 'twitter',
-            'instagram' => 'instagram',
+            'twitter', 'instagram' => 'social',
             'youtube' => 'video',
             'reddit' => 'social',
             'spotify' => 'audio',
