@@ -4,6 +4,11 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
+        <!-- PWA: installable + offline-tolerant saves -->
+        <link rel="manifest" href="/manifest.webmanifest">
+        <meta name="theme-color" content="#0f0f10">
+        <link rel="icon" type="image/svg+xml" href="/icon.svg">
+
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
         <!-- Fonts -->

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\CardStreamController;
 use App\Http\Controllers\GraphController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
@@ -23,6 +24,8 @@ Route::get('/', function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/feed', [CardController::class, 'index'])->name('feed');
+    // SSE: live enrichment-stage stream for the authenticated owner's cards.
+    Route::get('/cards/stream', [CardStreamController::class, 'stream'])->name('cards.stream');
     Route::redirect('/dashboard', '/feed')->name('dashboard');
     Route::get('/search', [CardController::class, 'search'])->name('search');
     Route::get('/card/{id}/similar', [CardController::class, 'similar'])->name('card.similar');

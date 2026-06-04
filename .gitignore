@@ -41,3 +41,10 @@ cypress/downloads/
 _ide_helper.php
 Homestead.json
 Homestead.yaml
+
+# Redis snapshot
+/dump.rdb
+
+# QA / debug screenshots
+/qa_*.png
+/verify_*.png

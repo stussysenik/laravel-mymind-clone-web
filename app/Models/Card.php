@@ -25,6 +25,7 @@ class Card extends Model
         'content',
         'url',
         'image_url',
+        'idempotency_key',
         'metadata',
         'tags',
         'embedding',
@@ -54,6 +55,23 @@ class Card extends Model
         'description_edited_at' => 'datetime',
         'tags_edited_at' => 'datetime',
     ];
+
+    /**
+     * Broadcast a single graduation event whenever a card leaves 'processing'
+     * for a terminal status — regardless of which path settled it (enrichment
+     * job, failed() handler, or the reconciler sweep). This is the one source
+     * of truth for the feed's real-time group -> wall migration.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (Card $card): void {
+            if ($card->wasChanged('status')
+                && $card->getOriginal('status') === 'processing'
+                && in_array($card->status, ['complete', 'incomplete'], true)) {
+                \App\Events\CardGraduated::dispatch($card);
+            }
+        });
+    }
 
     public function user(): BelongsTo
     {

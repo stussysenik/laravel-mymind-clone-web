@@ -710,6 +710,12 @@ export function normalizeEnrichmentStage(
       return 'scraping'
     case 'classifying':
       return 'analyzing'
+    // Backend writes `embedding` for the vector/insight phase; the client's
+    // canonical progress vocabulary calls it `extracting`.
+    case 'embedding':
+      return 'extracting'
+    case 'incomplete':
+      return 'complete'
     case 'fallback':
       return 'complete'
     default: {

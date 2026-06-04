@@ -474,6 +474,20 @@ BYOA uses a **pluggable AI provider architecture** (`app/Services/AI/`). All AI 
 
 **Decision orchestration:** Every complex flow (enrichment, card lifecycle, graph, search, modals) is managed by an **XState v5 state machine** in `resources/js/machines/`. Components only send events — they never own logic.
 
+### Durable Save Flow
+
+Saving is **acknowledge-first**: `POST /api/cards` does no network I/O. `SaveCardAction` persists the card as `processing` and enqueues `EnrichCardJob` (on the `enrichment` queue), then returns immediately — scraping and metadata extraction happen in the job, not the request.
+
+| Property | How |
+|----------|-----|
+| **Idempotent** | `App\Support\UrlNormalizer` canonicalizes the URL (drop `www`, tracking params, trailing slash, fragment; sort query) → `sha256(user + url)` stored as `idempotency_key`, unique per `(user_id, key)`. Repeat saves return the existing card; concurrent saves are race-safe via a unique-violation catch. |
+| **No zombies** | `EnrichCardJob` runs with `$tries=3` + backoff; on permanent failure `failed()` settles the card to its true completeness (`complete`/`incomplete`) so it never stays wedged in `processing`. The `cards:autocomplete` sweep is the last-resort net. |
+| **Graduation** | A `Card::booted()` hook fires `App\Events\CardGraduated` on any `processing → complete\|incomplete` transition — one source of truth across the job, `failed()`, and the reconciler. |
+| **Real-time feed** | `CardGraduated` broadcasts on the private `user.{id}` channel via **Laravel Reverb**; `Feed/Index.tsx` subscribes (`@laravel/echo-react`) and migrates the card group → wall on receipt. The old 3s poll is demoted to a fallback for when the socket is down. |
+| **Offline saves** | A service worker (`public/sw.js`) queues `POST /api/cards` in IndexedDB when offline and replays on reconnect (Background Sync on Chrome/Android; `online`/`visibilitychange` flush on iOS). Replay re-POSTs through the same idempotency guard, so it can't double-save. `AddCardModal` shows a calm "saved offline" state. |
+
+> **Deploy dependencies (see `openspec/changes/make-link-save-durable`):** the real-time hop needs a Reverb server process and the queue needs a `queue:work` worker — both alongside a provisioned Redis. Locally these run via `php artisan reverb:start` + `queue:work` + a brew Redis. The end-to-end browser verification (offline replay, live socket graduation) is the one remaining manual step.
+
 ### AI Enrichment Pipeline
 
 BYOA has a **dual-pathway enrichment system** that processes cards asynchronously:

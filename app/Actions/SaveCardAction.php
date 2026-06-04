@@ -5,23 +5,26 @@ namespace App\Actions;
 use App\Jobs\EnrichCardJob;
 use App\Models\Card;
 use App\Services\PlatformService;
-use App\Services\ScraperService;
+use App\Support\UrlNormalizer;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
 
 class SaveCardAction
 {
     public function execute(string $userId, string $url, string $type = 'link', ?string $title = null, ?string $content = null, array $tags = [], ?string $imageUrl = null): Card
     {
-        $scraped = null;
+        // Idempotency: a save is a pure function of (user, normalized url). Repeat
+        // submits, queue retries, and offline replays all converge to a single
+        // card. Notes carry no URL identity, so they are never deduped.
+        $idempotencyKey = ($type !== 'note' && $url)
+            ? UrlNormalizer::key($userId, $url)
+            : null;
 
-        if ($type !== 'note' && $url) {
-            try {
-                $scraped = app(ScraperService::class)->scrape($url);
-            } catch (\Throwable $e) {
-                Log::warning('[SaveCard] Scrape failed for ' . $url . ': ' . $e->getMessage());
-            }
+        if ($idempotencyKey && $existing = $this->findByKey($userId, $idempotencyKey)) {
+            return $existing;
         }
 
+        // PlatformService::detect is local pattern-matching (no network).
         $platform = $url ? app(PlatformService::class)->detect($url) : null;
         // Stored type must satisfy the cards_type_check DB constraint. Platform-specific
         // rendering (Twitter/Instagram cards) is resolved from the URL on the client via
@@ -38,15 +41,16 @@ class SaveCardAction
             default => $type !== 'note' ? 'website' : 'note',
         };
 
-        $resolvedTitle = $title ?? $scraped['title'] ?? null;
-        $resolvedImageUrl = $imageUrl ?? $scraped['image_url'] ?? null;
-        $resolvedContent = $content ?? $scraped['description'] ?? '';
+        // The save endpoint is a fast, durable acknowledgment — it performs NO
+        // blocking network I/O. Scraping, screenshotting, and classification all
+        // run inside EnrichCardJob, so the request returns immediately and the
+        // work survives the client disconnecting. A freshly added link therefore
+        // starts with only what the caller passed (usually nothing) and enters
+        // 'processing' until enrichment graduates it.
+        $resolvedTitle = $title;
+        $resolvedImageUrl = $imageUrl;
+        $resolvedContent = $content ?? '';
 
-        // A card the user explicitly added is NEVER silently archived. Instead we
-        // record completeness as a first-class status: a fully-previewed card is
-        // 'complete' immediately; anything missing metadata enters 'processing'
-        // while enrichment runs (and the self-healing sweep retries) until it
-        // either graduates to 'complete' or settles as 'incomplete'.
         $completeness = Card::determineStatus([
             'type' => $platformType,
             'title' => $resolvedTitle,
@@ -61,22 +65,31 @@ class SaveCardAction
         $metadata = [
             'embedding_stored' => false,
             'processing' => $status === 'processing',
-            'enrichment_stage' => $scraped ? 'scraped' : 'pending',
+            'enrichment_stage' => 'pending',
             'platform' => $platform['id'] ?? 'unknown',
-            'preview_source' => $scraped ? 'scraper' : 'none',
+            'preview_source' => 'none',
         ];
 
-        $card = Card::create([
-            'user_id' => $userId,
-            'type' => $platformType,
-            'status' => $status,
-            'title' => $resolvedTitle ?? '',
-            'content' => $resolvedContent,
-            'url' => $url,
-            'image_url' => $resolvedImageUrl,
-            'metadata' => $metadata,
-            'tags' => $tags,
-        ]);
+        try {
+            $card = Card::create([
+                'user_id' => $userId,
+                'type' => $platformType,
+                'status' => $status,
+                'title' => $resolvedTitle ?? '',
+                'content' => $resolvedContent,
+                'url' => $url,
+                'image_url' => $resolvedImageUrl,
+                'idempotency_key' => $idempotencyKey,
+                'metadata' => $metadata,
+                'tags' => $tags,
+            ]);
+        } catch (QueryException $e) {
+            // A concurrent duplicate won the unique-index race; return the winner.
+            if ($idempotencyKey && $winner = $this->findByKey($userId, $idempotencyKey)) {
+                return $winner;
+            }
+            throw $e;
+        }
 
         if (! $willEnrich) {
             return $card;
@@ -99,5 +112,13 @@ class SaveCardAction
         }
 
         return $card;
+    }
+
+    private function findByKey(string $userId, string $idempotencyKey): ?Card
+    {
+        return Card::query()
+            ->where('user_id', $userId)
+            ->where('idempotency_key', $idempotencyKey)
+            ->first();
     }
 }

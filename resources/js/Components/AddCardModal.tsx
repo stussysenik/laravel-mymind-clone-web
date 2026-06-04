@@ -1,6 +1,6 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react'
-import { X, Link, Loader2, AlertCircle } from 'lucide-react'
+import { X, Link, Loader2, AlertCircle, CloudOff } from 'lucide-react'
 import { useAppStore } from '@/lib/stores/appStore'
 import { useGraphStore } from '@/lib/stores/graphStore'
 import axios from 'axios'
@@ -13,12 +13,20 @@ export default function AddCardModal() {
   const [url, setUrl] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Distinct from `error`: a calm "we'll save it when you're back" state for an
+  // offline save the service worker has queued. Never a red banner.
+  const [queued, setQueued] = useState(false)
+  const closeTimer = useRef<ReturnType<typeof setTimeout>>()
+
+  useEffect(() => () => clearTimeout(closeTimer.current), [])
 
   const handleClose = useCallback(() => {
     if (saving) return
+    clearTimeout(closeTimer.current)
     setAddModalOpen(false)
     setUrl('')
     setError(null)
+    setQueued(false)
   }, [saving, setAddModalOpen])
 
   const isValidUrl = (str: string) => {
@@ -44,10 +52,32 @@ export default function AddCardModal() {
     setSaving(true)
     setError(null)
 
+    // A calm offline confirmation: hold the modal briefly so the user sees the
+    // queued state, then close. The service worker replays on reconnect.
+    const acknowledgeQueued = () => {
+      setQueued(true)
+      addToast({
+        id: crypto.randomUUID(),
+        message: "Saved offline — we'll sync it when you're back online",
+        variant: 'success',
+      })
+      closeTimer.current = setTimeout(() => {
+        setAddModalOpen(false)
+        setUrl('')
+        setQueued(false)
+      }, 1600)
+    }
+
     try {
       const res = await axios.post('/api/cards', { url: trimmed }, {
         headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
       })
+
+      // The service worker buffered the save while offline (HTTP 202).
+      if (res.status === 202 || res.data?.queued) {
+        acknowledgeQueued()
+        return
+      }
 
       const card = res.data.data ?? res.data
 
@@ -57,6 +87,11 @@ export default function AddCardModal() {
       setAddModalOpen(false)
       setUrl('')
     } catch (err: unknown) {
+      // Offline with no SW interception yet — still calm, not a hard error.
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        acknowledgeQueued()
+        return
+      }
       const msg =
         err instanceof Error
           ? err.message
@@ -67,7 +102,7 @@ export default function AddCardModal() {
     } finally {
       setSaving(false)
     }
-  }, [url, setAddModalOpen])
+  }, [url, setAddModalOpen, addToast])
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -143,10 +178,17 @@ export default function AddCardModal() {
                 </div>
               </div>
 
-              {error && (
+              {error && !queued && (
                 <div className="flex items-center gap-2 text-sm" style={{ color: '#ef4444' }}>
                   <AlertCircle size={14} />
                   <span>{error}</span>
+                </div>
+              )}
+
+              {queued && (
+                <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--foreground-muted)' }}>
+                  <CloudOff size={14} />
+                  <span>Saved offline — we'll sync it when you're back online.</span>
                 </div>
               )}
 
