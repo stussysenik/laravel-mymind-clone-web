@@ -7,11 +7,11 @@
 - [x] 0.4 Undefined `--border` token corrected to `--border-default` in Twitter/Instagram/YouTube cards.
 
 ## 1. Design tokens & layout-mode framework
-- [ ] 1.1 Define the shared token system in CSS/config: fluid spacing scale, constrained type scale, hairline rule tokens (`--border-subtle`), caption styles. Ground every value in Refactoring UI (no ad-hoc px).
-- [ ] 1.2 Add `feedLayoutMode` to `user_preferences` (`gallery | masonry | editorial`, default `gallery`); expose read/write via the preferences API.
-- [ ] 1.3 Add the layout-mode selector to the Settings page.
-- [ ] 1.4 Create a `LayoutMode` registry: mode → grid container + item-span strategy. Feed reads the active mode and renders accordingly.
-- [ ] 1.5 **Verify:** switching modes in Settings re-arranges the same cards; choice persists across reload (Chrome DevTools).
+- [x] 1.1 Define the shared token system in CSS/config: fluid spacing scale (`--feed-gap*`), caption styles (`--caption-*`, `.feed-caption`), hairline rule tokens (`--border-subtle`). Layout-mode gaps reference tokens, not ad-hoc px.
+- [x] 1.2 Add `feedLayoutMode` to `user_preferences` (`gallery | masonry | editorial`, default `gallery`); expose read/write via the preferences API (validated `in:gallery,masonry,editorial`) and share it globally via Inertia props.
+- [x] 1.3 Add the layout-mode selector to the Settings page (persists via `PATCH /api/user/preferences`, reloads the shared mode prop).
+- [x] 1.4 Create a `LayoutMode` registry (`resources/js/lib/feedLayout.ts`): mode → container class + per-item class (editorial hero rhythm). Feed reads the active mode and renders accordingly.
+- [ ] 1.5 **Verify (Chrome DevTools — needs running app + login):** switching modes in Settings re-arranges the same cards; choice persists across reload. Code paths above are build- and unit-verified.
 
 ## 2. Artifact fidelity (de-crop + zero CLS)
 - [ ] 2.1 Persist intrinsic image dimensions to `card.metadata.image_dimensions` during enrichment/screenshot; expose via `CardResource`.

@@ -12,6 +12,7 @@ import {
     ENRICHMENT_PROGRESS_STAGES,
     toProgressEnrichmentStage,
 } from '@/lib/semantic';
+import { resolveFeedLayoutMode } from '@/lib/feedLayout';
 
 const JSON_HEADERS = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
 
@@ -58,8 +59,15 @@ export default function FeedIndex({ cards: serverCards, query: initialQuery }: P
     const [showIncomplete, setShowIncomplete] = useState(false);
     const debounceRef = useRef<ReturnType<typeof setTimeout>>();
     const addToast = useGraphStore((s) => s.addToast);
-    const { auth } = usePage().props as { auth?: { user?: { id?: string } } };
+    const { auth, feedLayoutMode } = usePage().props as {
+        auth?: { user?: { id?: string } };
+        feedLayoutMode?: string;
+    };
     const userId = auth?.user?.id;
+    // The active layout-mode arrangement (gallery | masonry | editorial),
+    // resolved from the shared user preference. Drives the grid container +
+    // per-item classes below; legacy/unknown values fall back to gallery.
+    const layout = resolveFeedLayoutMode(feedLayoutMode);
     // Cards already migrated group → wall, so the SSE stream and the poll
     // fallback never double-apply or double-toast for the same graduation.
     const graduatedRef = useRef<Set<string>>(new Set());
@@ -400,9 +408,9 @@ export default function FeedIndex({ cards: serverCards, query: initialQuery }: P
                     </div>
                 ) : (
                     viewMode === 'grid' ? (
-                        <div className="masonry-grid">
-                            {displayCards.map((card: any) => (
-                                <div key={card.id} className="masonry-item mb-4 relative">
+                        <div className={layout.containerClass}>
+                            {displayCards.map((card: any, index: number) => (
+                                <div key={card.id} className={cn(layout.itemClass(index), 'relative')}>
                                     {card.status && card.status !== 'complete' && (
                                         <div className="absolute top-2 left-2 z-10">
                                             <StatusPill status={card.status} />

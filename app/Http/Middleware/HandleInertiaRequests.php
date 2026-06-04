@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\UserPreferences;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,6 +45,12 @@ class HandleInertiaRequests extends Middleware
                 'name' => config('app.name'),
                 'env' => config('app.env'),
             ],
+            // The active feed layout mode is a global user preference, so it
+            // rides shared props rather than being threaded through every
+            // page's controller. Defaults to the are.na 'gallery' north-star.
+            'feedLayoutMode' => $request->user()
+                ? (UserPreferences::query()->whereKey($request->user()->id)->value('feed_layout_mode') ?? 'gallery')
+                : 'gallery',
         ];
     }
 }

@@ -1,15 +1,20 @@
 import { useState } from 'react'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout'
-import { Head } from '@inertiajs/react'
+import { Head, router } from '@inertiajs/react'
 import ThemeToggle from '@/Components/ThemeToggle'
-import { apiPost } from '@/lib/apiClient'
+import { apiPost, apiPatch } from '@/lib/apiClient'
 import { useGraphStore } from '@/lib/stores/graphStore'
-import type { ThemeName } from '@/lib/stores/appStore'
 import { useAppStore } from '@/lib/stores/appStore'
+import {
+  FEED_LAYOUT_MODE_LIST,
+  resolveFeedLayoutMode,
+  type FeedLayoutMode,
+} from '@/lib/feedLayout'
 
 interface Preferences {
   graph_renderer: string | null
   graph_dimension: string | null
+  feed_layout_mode: string | null
 }
 
 interface Props {
@@ -20,6 +25,29 @@ export default function Settings({ preferences }: Props) {
   const addToast = useGraphStore((s) => s.addToast)
   const activeTheme = useAppStore((s) => s.activeTheme)
   const [exporting, setExporting] = useState(false)
+  const [layoutMode, setLayoutMode] = useState<FeedLayoutMode>(
+    resolveFeedLayoutMode(preferences?.feed_layout_mode).mode,
+  )
+  const [savingLayout, setSavingLayout] = useState(false)
+
+  const handleLayoutMode = async (mode: FeedLayoutMode) => {
+    if (mode === layoutMode || savingLayout) return
+    const previous = layoutMode
+    setLayoutMode(mode)
+    setSavingLayout(true)
+    try {
+      await apiPatch('/api/user/preferences', { feedLayoutMode: mode })
+      // Refresh the shared feedLayoutMode prop so the feed reflects the
+      // choice on the next visit without a full reload.
+      router.reload({ only: ['feedLayoutMode'] })
+      addToast({ id: crypto.randomUUID(), message: 'Feed layout updated', variant: 'success' })
+    } catch {
+      setLayoutMode(previous)
+      addToast({ id: crypto.randomUUID(), message: 'Could not save layout', variant: 'error' })
+    } finally {
+      setSavingLayout(false)
+    }
+  }
 
   const handleExport = async () => {
     setExporting(true)
@@ -53,6 +81,32 @@ export default function Settings({ preferences }: Props) {
           <section>
             <h2 className="text-sm font-medium mb-3" style={{ color: 'var(--foreground)' }}>Theme</h2>
             <ThemeToggle />
+          </section>
+
+          {/* Feed Layout */}
+          <section>
+            <h2 className="text-sm font-medium mb-3" style={{ color: 'var(--foreground)' }}>Feed Layout</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {FEED_LAYOUT_MODE_LIST.map((m) => {
+                const active = m.mode === layoutMode
+                return (
+                  <button
+                    key={m.mode}
+                    onClick={() => handleLayoutMode(m.mode)}
+                    disabled={savingLayout}
+                    aria-pressed={active}
+                    className="text-left rounded-lg p-4 transition-colors disabled:opacity-60"
+                    style={{
+                      backgroundColor: active ? 'var(--surface-accent)' : 'var(--surface-hover)',
+                      border: `1px solid ${active ? 'var(--accent-primary)' : 'var(--border-default)'}`,
+                    }}
+                  >
+                    <span className="block text-sm font-medium" style={{ color: 'var(--foreground)' }}>{m.label}</span>
+                    <span className="block text-xs mt-1" style={{ color: 'var(--foreground-muted)' }}>{m.description}</span>
+                  </button>
+                )
+              })}
+            </div>
           </section>
 
           {/* Graph Preferences */}

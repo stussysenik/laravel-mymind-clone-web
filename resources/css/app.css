@@ -40,6 +40,18 @@
   --touch-target-comfortable: 48px;
   --duration-fast: 150ms;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Feed design tokens (craft-artifact-grade-feed) — Refactoring UI: a
+     non-linear, fluid spacing scale for the wall gaps, a constrained caption
+     type scale, and hairline rules. Layout modes reference these instead of
+     ad-hoc px so the rhythm stays consistent across arrangements. */
+  --feed-gap-tight: 16px;
+  --feed-gap: clamp(18px, 2vw, 24px);
+  --feed-gap-roomy: clamp(20px, 2.5vw, 32px);
+  --caption-size: 0.8125rem; /* 13px — single constrained caption step */
+  --caption-leading: 1.4;
+  --caption-weight: 500;
+  --caption-color: var(--foreground-muted);
 }
 
 .dark {
@@ -104,6 +116,82 @@ body {
 .masonry-item {
   break-inside: avoid;
   margin-bottom: 16px;
+}
+
+/* Feed layout modes — one shared design-token system, three arrangements.
+   The feed reads the active mode from resources/js/lib/feedLayout.ts and
+   applies the container + item classes below. */
+
+/* gallery (are.na): natural ratios, fewer/wider columns, generous gap */
+.feed-gallery {
+  columns: 1;
+  column-gap: var(--feed-gap-roomy);
+}
+
+@media (min-width: 40em) {
+  .feed-gallery {
+    columns: 2;
+  }
+}
+
+@media (min-width: 72em) {
+  .feed-gallery {
+    columns: 3;
+  }
+}
+
+.feed-gallery .masonry-item {
+  margin-bottom: var(--feed-gap-roomy);
+}
+
+/* masonry (Pinterest): dense column packing, tight gap */
+.feed-masonry {
+  columns: 2;
+  column-gap: var(--feed-gap-tight);
+}
+
+@media (min-width: 60em) {
+  .feed-masonry {
+    columns: 3;
+  }
+}
+
+@media (min-width: 80em) {
+  .feed-masonry {
+    columns: 4;
+  }
+}
+
+/* editorial (Pentagram/NYT): asymmetric grid, hero cells span two columns */
+.feed-editorial {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--feed-gap);
+  align-items: start;
+}
+
+@media (min-width: 72em) {
+  .feed-editorial {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.feed-editorial .masonry-item {
+  margin-bottom: 0;
+}
+
+.feed-editorial-hero {
+  grid-column: span 2;
+}
+
+/* Single muted caption beneath an artifact (title · source). The constant
+   typographic treatment across all layout modes; Section 3 layers progressive
+   disclosure on top. */
+.feed-caption {
+  font-size: var(--caption-size);
+  line-height: var(--caption-leading);
+  font-weight: var(--caption-weight);
+  color: var(--caption-color);
 }
 
 .tactile-btn {
