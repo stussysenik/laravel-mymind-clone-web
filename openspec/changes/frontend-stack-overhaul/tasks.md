@@ -10,6 +10,10 @@
 - [ ] 2.2 Create `unocss.config.ts` with the Tachyons preset and theme tokens
 - [ ] 2.3 Refactor the primary React Button component to use CVA and UnoCSS classes
 - [ ] 2.4 Verify the UnoCSS extraction pipeline works for the React build
+- [ ] 2.5 Define the 12pt baseline rhythm grid: set UnoCSS theme spacing tokens to the `12/24/36/48/60` scale and align line-height tokens to 12px multiples (replaces the current 4px-step `pa*` shortcuts in `uno.config.ts`).
+- [ ] 2.6 Migrate existing vertical margins/paddings/gaps and line-heights to the 12pt tokens; remove ad-hoc vertical px values.
+- [ ] 2.7 Add a dev-only baseline-grid overlay toggle for visual auditing; confirm it never renders for end users.
+- [ ] 2.8 **Verify:** body text (16/24) and captions (12/12) sit on the 12px baseline; a fluid type size still resolves to a 12px-multiple line-height (DevTools computed styles).
 
 ## 3. XState Integration
 

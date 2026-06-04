@@ -4,7 +4,7 @@ The current monolithic React frontend structure relies on disjointed state manag
 
 ## What Changes
 
-- **Styling Unification**: Transition to UnoCSS (with Tachyons preset) combined with Class Variance Authority (CVA) for building composable, utility-driven components.
+- **Styling Unification**: Transition to UnoCSS (with Tachyons preset) combined with Class Variance Authority (CVA) for building composable, utility-driven components, governed by an invisible **12pt baseline rhythm grid** so all vertical spacing and line-heights snap to a 12px multiple (a consistency discipline, not a visual change).
 - **State Determinism**: Adopt `XState` strictly for UI component state machines, eliminating implicit react state bugs.
 - **Functional Side-Effects**: Adopt `Effect.ts` for all server-syncing, data-fetching, and asynchronous domain logic to ensure strict error handling and composability.
 - **Dual-Frontend Setup**: Scaffold a parallel Angular application environment that consumes the same design tokens and backend, allowing the platform to seamlessly switch between React and Angular UI paradigms.
