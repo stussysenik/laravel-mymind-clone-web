@@ -36,6 +36,25 @@ it('updates user preferences', function () {
     expect($prefs->graph_dimension)->toBe('3d');
 });
 
+it('updates the feed layout mode preference', function () {
+    UserPreferences::factory()->for($this->user)->create();
+
+    $response = $this->patchJson('/api/user/preferences', [
+        'feedLayoutMode' => 'editorial',
+    ]);
+
+    $response->assertStatus(200);
+    expect(UserPreferences::find($this->user->id)->feed_layout_mode)->toBe('editorial');
+});
+
+it('rejects an unknown feed layout mode', function () {
+    UserPreferences::factory()->for($this->user)->create();
+
+    $this->patchJson('/api/user/preferences', [
+        'feedLayoutMode' => 'spreadsheet',
+    ])->assertStatus(422);
+});
+
 it('requires auth for user endpoints', function () {
     $this->app->get('auth')->forgetGuards();
     $this->getJson('/api/user')->assertStatus(401);

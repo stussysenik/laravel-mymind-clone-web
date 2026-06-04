@@ -30,6 +30,7 @@ class UserApiController extends Controller
             'graphDimension' => 'sometimes|in:2d,3d',
             'graphRenderer' => 'sometimes|in:canvas,webgl,three',
             'theme' => 'sometimes|string|max:50',
+            'feedLayoutMode' => 'sometimes|in:gallery,masonry,editorial',
         ]);
 
         $data = [
@@ -37,6 +38,7 @@ class UserApiController extends Controller
             'graph_renderer' => $validated['graphRenderer'] ?? null,
             'graph_dimension' => $validated['graphDimension'] ?? null,
             'graph_view_mode' => $validated['graphViewMode'] ?? null,
+            'feed_layout_mode' => $validated['feedLayoutMode'] ?? null,
         ];
 
         UserPreferences::updateOrCreate(

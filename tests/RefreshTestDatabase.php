@@ -151,6 +151,7 @@ trait RefreshTestDatabase
             $table->string('graph_dimension', 2)->default('2d');
             $table->string('graph_view_mode')->default('graph');
             $table->string('theme')->default('light');
+            $table->string('feed_layout_mode')->default('gallery');
             $table->timestamps();
         });
 
