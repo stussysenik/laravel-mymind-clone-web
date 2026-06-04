@@ -87,7 +87,7 @@ export function TwitterCard({ card, index, onDelete, onArchive, onRestore, onCli
 
                         {hasImage && (
                                 <div
-                                        className="relative aspect-video w-full overflow-hidden border-t border-[var(--border)]"
+                                        className="relative aspect-video w-full overflow-hidden border-t border-[var(--border-default)]"
                                         style={{ backgroundColor: card.metadata?.colors?.[0] || 'rgb(243, 244, 246)' }}
                                 >
                                         <img
@@ -112,9 +112,9 @@ export function TwitterCard({ card, index, onDelete, onArchive, onRestore, onCli
                                 </div>
 
                                 {card.tags && card.tags.length > 0 ? (
-                                        <TagDisplay tags={card.tags} className="mt-2 pt-2 border-t border-[var(--border)]" />
+                                        <TagDisplay tags={card.tags} className="mt-2 pt-2 border-t border-[var(--border-default)]" />
                                 ) : isCardProcessing(card.metadata) ? (
-                                        <TagShimmerPlaceholder className="mt-2 pt-2 border-t border-[var(--border)]" />
+                                        <TagShimmerPlaceholder className="mt-2 pt-2 border-t border-[var(--border-default)]" />
                                 ) : null}
                         </div>
 

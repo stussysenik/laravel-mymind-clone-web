@@ -156,6 +156,7 @@ docker run -p 8080:8080 --env-file .env byoa
 | Claim | Status | Detail |
 |-------|--------|--------|
 | Production running | ✅ | `https://byoa.stussysenik.com` — online |
+| Auto-deploy on push | ✅ | GitHub webhook (id `635856255`) → Coolify manual endpoint; ping `200`, `main`→deploy verified 2026-06-04 |
 | Cards in DB | ✅ | **3,114** total (2,218 active, ~896 archived/trashed) |
 | DB type | ✅ | PostgreSQL 16 + pgvector (self-hosted on Hetzner) |
 | DB host | `s1w2j8oxy05xdomwpyf8m2oc` | Docker container `pgvector/pgvector:pg16` |
@@ -535,6 +536,63 @@ Multi-stage build:
 
 BYOA runs on a **Hetzner VPS** managed by **Coolify** — self-hosted PaaS. Coolify handles git-based deploys, SSL (Let's Encrypt), reverse proxy, and env management.
 
+#### Auto-Deploy: how a push to `main` ships (the Vercel-style loop)
+
+Deploys are triggered by a **GitHub webhook → Coolify's manual deploy endpoint**. The byoa app
+in Coolify (application id `2`, uuid `jy82miu5jpjwetpclk7gi2et`) uses Coolify's *manual git
+webhook* source — **not** a full GitHub App install — so the webhook is registered directly on
+the GitHub repo:
+
+| Item | Value |
+|------|-------|
+| GitHub webhook | repo **Settings → Webhooks** (id `635856255`) |
+| Payload URL | `http://178.105.136.131:8000/webhooks/source/github/events/manual` |
+| Content type | `application/json` — **required** (Coolify treats any other type as form-urlencoded and fails to parse the push) |
+| Events | `push` |
+| Secret | the **decrypted** plaintext of `applications.manual_webhook_secret_github` for app id 2 (40-char string). Stored *encrypted* in Coolify's DB — **never commit the value here.** |
+
+Flow: GitHub POSTs the push → Coolify matches the app by `git_repository` + `git_branch=main`,
+validates `X-Hub-Signature-256` = `HMAC-SHA256(raw body, secret)`, then queues a Dockerfile
+build and swaps the container. Right after a swap, hashed assets may briefly 404 for a few
+seconds while the new container warms up — this is normal and self-resolves.
+
+> ⚠️ The webhook secret is the **decrypted** value, not the raw DB column (which is Laravel-
+> encrypted ciphertext). Using the ciphertext yields `Invalid signature` on every push.
+
+**Recreate / rotate the webhook** (run from a machine with `gh` authed to the repo):
+
+```bash
+# 1. read the DECRYPTED plaintext secret from Coolify.
+#    Run via a PHP file inside the container — `tinker --execute` over SSH mangles the
+#    backslashes in \App\Models\... and silently returns empty.
+ssh -i ~/.ssh/opencode_deploy root@178.105.136.131 'bash -s' <<'SH'
+cat > /tmp/gs.php <<'PHP'
+<?php echo \App\Models\Application::find(2)->manual_webhook_secret_github;
+PHP
+docker cp /tmp/gs.php coolify:/tmp/gs.php
+docker exec coolify php artisan tinker /tmp/gs.php
+docker exec -u root coolify rm -f /tmp/gs.php; rm -f /tmp/gs.php
+SH
+
+# 2. (re)create the GitHub webhook with that plaintext secret
+gh api -X POST repos/stussysenik/redwood-mymind-clone-web/hooks \
+  -f name=web -F active=true -f 'events[]=push' \
+  -f 'config[url]=http://178.105.136.131:8000/webhooks/source/github/events/manual' \
+  -f 'config[content_type]=json' -f 'config[secret]=<plaintext-secret>'
+```
+
+**Verify** auto-deploy after a push:
+
+```bash
+# delivery should show status: OK / 200
+gh api repos/stussysenik/redwood-mymind-clone-web/hooks/635856255/deliveries
+
+# and a new build appears in Coolify → byoa → Deployments
+ssh -i ~/.ssh/opencode_deploy root@178.105.136.131 \
+  'PGPASS=$(docker exec coolify-db printenv POSTGRES_PASSWORD); docker exec -e PGPASSWORD="$PGPASS" \
+   coolify-db psql -U coolify -d coolify -c "SELECT status, created_at FROM application_deployment_queues ORDER BY created_at DESC LIMIT 3;"'
+```
+
 #### First-Time Access
 
 1. **Login:** Browser to `https://coolify.<your-domain>` → admin email/password.
@@ -719,8 +777,8 @@ BYOA supports 3 pluggable renderer backends for the knowledge graph:
 
 ### CI/CD & Release
 
-- **CI:** GitHub Actions — lint, typecheck, test (PHP + JS), build.
-- **CD:** Coolify auto-deploys on push to `main` (or configured branch).
+- **CI:** GitHub Actions (`.github/workflows/release.yml`) — runs on push to `main`: typecheck, `vite build`, then `semantic-release`. (Note: this workflow does **not** deploy.)
+- **CD:** **Coolify auto-deploys on every push to `main`** via a GitHub webhook → Coolify's manual deploy endpoint (see [Auto-Deploy](#auto-deploy-how-a-push-to-main-ships-the-vercel-style-loop)). Each deploy rebuilds the root `Dockerfile` (Vite `pnpm build` → PHP image) and swaps the container.
 - **Releases:** `semantic-release` for versioned changelogs and git tags.
 
 ```bash

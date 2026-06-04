@@ -121,9 +121,9 @@ export function YouTubeCard({ card, index, onDelete, onArchive, onRestore, onCli
                                 </div>
 
                                 {card.tags.length > 0 ? (
-                                        <TagDisplay tags={card.tags} className="mt-2 pt-2 border-t border-[var(--border)]" />
+                                        <TagDisplay tags={card.tags} className="mt-2 pt-2 border-t border-[var(--border-default)]" />
                                 ) : isCardProcessing(card.metadata) ? (
-                                        <TagShimmerPlaceholder className="mt-2 pt-2 border-t border-[var(--border)]" />
+                                        <TagShimmerPlaceholder className="mt-2 pt-2 border-t border-[var(--border-default)]" />
                                 ) : null}
                         </div>
                 </article>
