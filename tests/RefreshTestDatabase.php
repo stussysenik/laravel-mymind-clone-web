@@ -114,6 +114,7 @@ trait RefreshTestDatabase
             $table->text('content')->nullable();
             $table->text('url')->nullable();
             $table->text('image_url')->nullable();
+            $table->string('idempotency_key')->nullable();
             $table->json('metadata')->default('{}');
             $table->timestamp('created_at', 6)->nullable();
             $table->timestamp('updated_at', 6)->nullable();
@@ -130,6 +131,7 @@ trait RefreshTestDatabase
             $table->index(['type'], 'idx_cards_type');
             $table->index(['archived_at'], 'idx_cards_archived');
             $table->index(['user_id', 'status'], 'idx_cards_user_status');
+            $table->unique(['user_id', 'idempotency_key'], 'uniq_cards_user_idempotency');
         });
 
         Schema::create('spaces', function ($table) {

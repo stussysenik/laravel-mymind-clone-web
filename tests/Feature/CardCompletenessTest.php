@@ -40,16 +40,19 @@ describe('SaveCardAction never silently loses a card', function () {
         Queue::assertPushed(EnrichCardJob::class);
     });
 
-    it('marks a fully-previewed card complete immediately', function () {
+    it('defers completeness to enrichment — the save never scrapes in-request', function () {
         Queue::fake();
-        $this->mock(ScraperService::class, fn ($m) => $m->shouldReceive('scrape')->andReturn([
-            'title' => 'Cool Thing', 'image_url' => 'https://img/x.jpg', 'description' => 'desc',
-        ]));
+        // The save path must not touch the network: scraping moved into EnrichCardJob,
+        // so completeness is determined when the job runs, not at save time.
+        $this->mock(ScraperService::class, fn ($m) => $m->shouldNotReceive('scrape'));
 
         $card = app(SaveCardAction::class)->execute('test-user-id', 'https://example.com/post');
 
-        expect($card->status)->toBe('complete')
+        expect($card->status)->toBe('processing')
+            ->and($card->title)->toBe('')
+            ->and($card->image_url)->toBeNull()
             ->and($card->archived_at)->toBeNull();
+        Queue::assertPushed(EnrichCardJob::class);
     });
 });
 
