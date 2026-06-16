@@ -1,6 +1,20 @@
 # BYOA — Build Your Own Algorithm
 
-> **🚀 PORTFOLIO READY — Laravel 13 + Inertia.js + React 18 stack, deployed on Hetzner via Coolify.**
+> ## ⚠️ DEPRECATED — not the canonical product
+>
+> This repo is a **frozen backend experiment** (Laravel 13 + Inertia, self-hosted on Hetzner/Coolify
+> at `byoa.stussysenik.com`). Despite the repo name, it is *not* a RedwoodJS app — Redwood and the
+> original Next.js era live only in this repo's git history.
+>
+> **The canonical, actively-developed product is the Next.js app:**
+> [`stussysenik/mymind-clone-web`](https://github.com/stussysenik/mymind-clone-web) →
+> live at **https://curate-your-own-network.stussysenik.com**
+>
+> This repo's `openspec/` proposals are **historical** and will not be implemented. Do new work in
+> the canonical repo. (Background: this was a heavier-backend exploration; the product line
+> deliberately stayed lean on Next.js + Supabase + Vercel.)
+
+> **🚀 Laravel 13 + Inertia.js + React 18 stack, deployed on Hetzner via Coolify.**
 
 A visual knowledge engine for saving, organizing, and rediscovering everything that inspires you. Paste any URL, image, or text — BYOA auto-extracts metadata, generates AI tags, pulls dominant colors, and connects your content through a force-directed knowledge graph. Built for creative professionals who think in images and need to rediscover things months later.
 
