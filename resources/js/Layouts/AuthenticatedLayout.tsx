@@ -4,6 +4,7 @@ import { PropsWithChildren } from 'react';
 import Header from '@/Components/Header';
 import ToastContainer from '@/Components/ToastContainer';
 import AddCardModal from '@/Components/AddCardModal';
+import StepBadge from '@/Components/StepBadge';
 import { useAppStore } from '@/lib/stores/appStore';
 
 export default function AuthenticatedLayout({ children }: PropsWithChildren) {
@@ -94,6 +95,8 @@ export default function AuthenticatedLayout({ children }: PropsWithChildren) {
             </button>
 
             <AddCardModal />
+
+            <StepBadge />
 
             <ToastContainer />
         </div>

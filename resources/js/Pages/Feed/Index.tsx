@@ -13,6 +13,7 @@ import {
     toProgressEnrichmentStage,
 } from '@/lib/semantic';
 import { resolveFeedLayoutMode } from '@/lib/feedLayout';
+import { run as runStep } from '@/lib/useStepFeedback';
 
 const JSON_HEADERS = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
 
@@ -252,38 +253,53 @@ export default function FeedIndex({ cards: serverCards, query: initialQuery }: P
     }, []);
 
     const handleArchive = useCallback(async (id: string) => {
-        try {
-            await axios.post(`/api/cards/${id}/archive`, {}, {
+        // Optimistic remove with rollback, driven through the shared step machine.
+        let snapshot: any[] = [];
+        await runStep(
+            () => axios.post(`/api/cards/${id}/archive`, {}, {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            });
-            setDisplayCards(prev => prev.filter(c => c.id !== id));
-            handleCloseModal();
-        } catch (err) {
-            console.error('[Feed] Archive failed:', err);
-        }
+            }),
+            {
+                optimistic: () => {
+                    setDisplayCards(prev => {
+                        snapshot = prev;
+                        return prev.filter(c => c.id !== id);
+                    });
+                    handleCloseModal();
+                },
+                rollback: () => setDisplayCards(snapshot),
+            },
+        );
     }, [handleCloseModal]);
 
     const handleDelete = useCallback(async (id: string) => {
-        try {
-            await axios.delete(`/api/cards/${id}`, {
+        let snapshot: any[] = [];
+        await runStep(
+            () => axios.delete(`/api/cards/${id}`, {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            });
-            setDisplayCards(prev => prev.filter(c => c.id !== id));
-            handleCloseModal();
-        } catch (err) {
-            console.error('[Feed] Delete failed:', err);
-        }
+            }),
+            {
+                optimistic: () => {
+                    setDisplayCards(prev => {
+                        snapshot = prev;
+                        return prev.filter(c => c.id !== id);
+                    });
+                    handleCloseModal();
+                },
+                rollback: () => setDisplayCards(snapshot),
+            },
+        );
     }, [handleCloseModal]);
 
     const handleRestore = useCallback(async (id: string) => {
-        try {
-            await axios.post(`/api/cards/${id}/restore`, {}, {
+        const result = await runStep(
+            () => axios.post(`/api/cards/${id}/restore`, {}, {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            });
+            }),
+            { optimistic: () => handleCloseModal() },
+        );
+        if (result) {
             window.dispatchEvent(new Event('card-saved'));
-            handleCloseModal();
-        } catch (err) {
-            console.error('[Feed] Restore failed:', err);
         }
     }, [handleCloseModal]);
 

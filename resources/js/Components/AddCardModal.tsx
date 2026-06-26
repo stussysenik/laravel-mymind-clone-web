@@ -3,6 +3,7 @@ import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/re
 import { X, Link, Loader2, AlertCircle, CloudOff } from 'lucide-react'
 import { useAppStore } from '@/lib/stores/appStore'
 import { useGraphStore } from '@/lib/stores/graphStore'
+import { run as runStep } from '@/lib/useStepFeedback'
 import axios from 'axios'
 
 export default function AddCardModal() {
@@ -69,9 +70,14 @@ export default function AddCardModal() {
     }
 
     try {
-      const res = await axios.post('/api/cards', { url: trimmed }, {
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      })
+      // Route the save through the shared step machine so the global StepBadge
+      // animates queued → working → settling → done in lockstep with the request.
+      const res = await runStep(
+        () => axios.post('/api/cards', { url: trimmed }, {
+          headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        }),
+      )
+      if (!res) throw new Error('Failed to save. Try again.')
 
       // The service worker buffered the save while offline (HTTP 202).
       if (res.status === 202 || res.data?.queued) {

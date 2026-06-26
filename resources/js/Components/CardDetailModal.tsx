@@ -8,6 +8,7 @@ import { getProcessingState } from '@/lib/semantic'
 import { AnalyzingIndicator } from '@/Components/AnalyzingIndicator'
 import { cardImageList, isVideoSlide } from '@/lib/cardImages'
 import ImageLightbox from '@/Components/ImageLightbox'
+import { run as runStep } from '@/lib/useStepFeedback'
 import axios from 'axios'
 
 interface CardDetailModalProps {
@@ -86,10 +87,14 @@ export default function CardDetailModal({ card, loading, isOpen, onClose, onDele
     if (!card) return
     setEditorState(s => ({ ...s, saving: true }))
     try {
-      await axios.put(`/api/cards/${card.id}`, data, {
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-      })
-      window.dispatchEvent(new CustomEvent('card-saved', { detail: { ...card, ...data } }))
+      const res = await runStep(
+        () => axios.put(`/api/cards/${card.id}`, data, {
+          headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        }),
+      )
+      if (res) {
+        window.dispatchEvent(new CustomEvent('card-saved', { detail: { ...card, ...data } }))
+      }
     } catch (err) {
       console.error('[CardDetail] Update failed:', err)
     } finally {
