@@ -22,6 +22,22 @@ A visual knowledge engine for saving, organizing, and rediscovering everything t
 
 ---
 
+## Data backend
+
+Card, search, and graph data is owned by the shared **`mymind-api`** service —
+[`github.com/stussysenik/mymind-api`](https://github.com/stussysenik/mymind-api)
+(Elysia on Bun + SurrealDB Cloud), the single data source for all five mymind stack
+repos. This Laravel app is a **thin client**: it consumes `mymind-api` over that
+service's **OpenAPI contract** (`GET /openapi/json`) via a generated PHP client, and
+authenticates with a native SurrealDB JWT (`Authorization: Bearer <jwt>`).
+
+The app's own Postgres/pgvector + Eloquent card layer is being retired in favor of
+this backend (see the `consume-mymind-api` OpenSpec change). Card data persists only
+in `mymind-api`; the app does not function standalone for card data when the backend
+is unreachable. Configure the backend with `MYMIND_API_URL`.
+
+---
+
 ## ⚡ Engineering Cheatsheet
 
 > Everything you need to operate this project. **Pin this section.**
